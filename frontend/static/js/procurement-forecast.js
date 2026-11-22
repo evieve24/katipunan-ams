@@ -117,7 +117,7 @@ function pfFiltered(all){
   return all.filter(a=>
     pfInWindow(a.b,pfState.win)&&
     (pfState.prio==='all'||a.p===pfState.prio)&&
-    (!q||[a.eq.id,a.eq.name,a.eq.brand,a.owner,a.eq.serial].join(' ').toLowerCase().includes(q)));
+    (!q||[a.eq.id,a.eq.name,a.eq.brand,a.eq.model,a.owner,a.eq.serial].join(' ').toLowerCase().includes(q)));
 }
 
 function pfRender(){
@@ -174,7 +174,7 @@ function pfRender(){
       const stCls=a.st==='Serviceable'?'gso-chip-green':a.st==='Damaged'?'gso-chip-orange':'gso-chip-red';
       return `<tr>
         <td><span class="gso-chip pf-p-${a.p}">${a.p.toUpperCase()}</span></td>
-        <td><b>${pfEsc(a.eq.name)}</b><div class="pf-sub">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}</div></td>
+        <td><b>${pfEsc(a.eq.name)}</b><div class="pf-sub">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}${a.eq.model?' '+pfEsc(a.eq.model):''}</div></td>
         <td>${pfEsc(a.owner)}</td>
         <td><span class="gso-chip ${stCls}">${pfEsc(a.st)}</span></td>
         <td>${a.acq?a.acq.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}):'<span class="pf-sub">Not recorded</span>'}</td>
@@ -215,7 +215,7 @@ function pfReportContent(){
   const col={critical:'#c0392b',high:'#b7791f',medium:'#2b5ca8',low:'#2d7d46'};
   const body=`<p style="font-size:0.74rem;color:#4a5568;margin-bottom:10px;font-family:serif"><i>Decision-support report only. It does not constitute a purchase request, bidding document or approval, and does not replace the LGU's existing procurement procedures.</i></p>
   <table><thead><tr><th>Priority</th><th>Item ID</th><th>Equipment</th><th>Accountable</th><th>Condition</th><th>Acquired</th><th>Useful Life</th><th>Remaining</th><th>Repairs</th><th>Score</th><th>Forecast</th><th>Est. Cost</th></tr></thead><tbody>`+
-  rows.map(a=>`<tr><td style="font-weight:700;color:${col[a.p]}">${a.p.toUpperCase()}</td><td>${pfEsc(a.eq.id)}</td><td>${pfEsc(a.eq.name)}<br><span style="color:#718096">${pfEsc(a.eq.brand||'')}</span></td><td>${pfEsc(a.owner)}</td><td>${pfEsc(a.st)}</td>
+  rows.map(a=>`<tr><td style="font-weight:700;color:${col[a.p]}">${a.p.toUpperCase()}</td><td>${pfEsc(a.eq.id)}</td><td>${pfEsc(a.eq.name)}<br><span style="color:#718096">${pfEsc(a.eq.brand||'')}${a.eq.model?' '+pfEsc(a.eq.model):''}</span></td><td>${pfEsc(a.owner)}</td><td>${pfEsc(a.st)}</td>
     <td>${a.acq?a.acq.toLocaleDateString('en-PH'):'N/A'}</td><td>${a.life} yrs${a.lifeDefault?'*':''}</td><td>${a.rul===null?'—':a.rul<=0?'Overdue '+pfYears(a.rul):pfYears(a.rul)}</td>
     <td>${a.repCount}${a.repCost?' ('+pfPeso(a.repCost)+')':''}</td><td>${a.score}</td><td>${PF_BUCKETS[a.b]}</td><td>${a.estCost?pfPeso(a.estCost):'—'}</td></tr>`).join('')+
   `</tbody></table><div style="font-size:0.78rem;margin-top:10px;font-family:serif"><b>Assets listed:</b> ${rows.length} &nbsp; <b>Estimated replacement cost:</b> ${pfPeso(budget)}</div>

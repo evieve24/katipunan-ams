@@ -126,7 +126,8 @@ def dept_office_key(dept) -> str:
 
 ASSET_FIELD_LABELS = {
     "name": "Equipment",
-    "brand": "Brand/Model",
+    "brand": "Brand",
+    "model": "Model",
     "serial": "Serial No.",
     "status": "Condition",
     "location": "Location",
@@ -280,6 +281,7 @@ def asset_snapshot(eq: dict, person: dict | None = None, dept: str = "") -> dict
     return {
         "name": _text(eq.get("name")),
         "brand": _text(eq.get("brand")),
+        "model": _text(eq.get("model")),
         "serial": _text(eq.get("serial")),
         "status": _text(eq.get("status")),
         "location": _text(eq.get("location")),
@@ -348,6 +350,7 @@ def diff_asset_snapshot(
     fields = (
         "name",
         "brand",
+        "model",
         "serial",
         "status",
         "location",
@@ -393,6 +396,7 @@ def _asset_events(old_state: dict[str, str], new_state: dict[str, str]) -> list[
             for field in (
                 "name",
                 "brand",
+                "model",
                 "serial",
                 "status",
                 "location",

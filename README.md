@@ -220,7 +220,7 @@ Default Project/
 
 - Each asset's **QR** button opens a printable government-property tag. The code
   contains a compact JSON payload (asset ID, name, serial, owner, brand,
-  status, location, acquisition date, amount, LGU).
+  model, status, location, acquisition date, amount, LGU).
 - **Download QR** saves the tag as a 456×586 PNG with a banner and asset label.
   On phones it opens the Share/Save sheet when supported; otherwise it
   downloads `QR_<asset-id>.png`. The download button stays visible while the
@@ -329,7 +329,7 @@ Each Drive backup creates two files in **My Drive**:
 | File | Purpose |
 | --- | --- |
 | `LGU_Assets_Backup_YYYY-MM-DD.json` | Machine-readable snapshot used by **Restore from Backup**. Keep this file. |
-| `LGU_Assets_List_YYYY-MM-DD` (Google Sheet) | Human-readable inventory: asset ID, equipment, brand/model, serial, condition, category, department/office, accountable person and position, location, acquisition date and cost, remarks, last scan. |
+| `LGU_Assets_List_YYYY-MM-DD` (Google Sheet) | Human-readable inventory: asset ID, equipment, brand, model, serial, condition, category, department/office, accountable person and position, location, acquisition date and cost, remarks, last scan. |
 
 Open the Google Sheet directly in Drive to review or print the asset and
 accountability list. The JSON file is what the app restores; the sheet is a
@@ -549,7 +549,7 @@ require `Authorization: Bearer <token>`.
 | POST | `/api/state/reset` | Wipe state (GSO-OIC, `{"confirm":"RESET"}`) |
 | GET | `/api/assets` | Flattened asset list (`q`, `status`, `dept`, `limit`, `offset`) |
 | GET | `/api/assets/{id}` | Asset detail with repairs/transfers/borrows |
-| PATCH | `/api/assets/{id}` | Update status, location, amount, date, remarks |
+| PATCH | `/api/assets/{id}` | Update status, location, amount, date, remarks, brand, model |
 | POST | `/api/scans` | Save one QR scan (idempotent `scan_id`; validated coordinates) |
 | GET | `/api/scans` | Asset scan and location history (`asset_id`, `limit`) |
 | GET | `/api/stats` | Asset / personnel / repair totals |

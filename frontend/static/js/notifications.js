@@ -201,7 +201,7 @@
             (office ? ' · ' + esc(office) : '') +
             '</div>' +
             '<div class="notif-item-details">' +
-            esc((eq.brand || '') + (eq.serial ? ' · S/N: ' + eq.serial : '')) +
+            esc((eq.brand || '') + (eq.model ? ' · ' + eq.model : '') + (eq.serial ? ' · S/N: ' + eq.serial : '')) +
             '</div>' +
             '</div>'
           );

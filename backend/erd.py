@@ -387,6 +387,7 @@ def _sync_erd(
                         to_coordinate(eq.get("longitude"), eq.get("regLng")),
                         "synced",
                         str(eq.get("brand") or "")[:190] or None,
+                        str(eq.get("model") or "")[:190] or None,
                         str(person.get("id") or "")[:60] or None,
                         str(person.get("name") or "")[:190] or None,
                         str(person.get("pos") or "")[:190] or None,
@@ -459,15 +460,15 @@ def _sync_erd(
     con.executemany(
         "INSERT INTO assets (asset_id, user_id, asset_name, property_no, serial_no, qr_code,"
         " category, `condition`, office, acquisition_date, acquisition_cost, useful_life,"
-        " latitude, longitude, is_trashed, sync_status, brand, staff_id, owner_name,"
+        " latitude, longitude, is_trashed, sync_status, brand, model, staff_id, owner_name,"
         " owner_position, location, last_scan_date, last_scan_location, created_at, updated_at)"
-        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
         " ON DUPLICATE KEY UPDATE asset_name=VALUES(asset_name),"
         " property_no=VALUES(property_no), serial_no=VALUES(serial_no), qr_code=VALUES(qr_code),"
         " category=VALUES(category), `condition`=VALUES(`condition`), office=VALUES(office),"
         " acquisition_date=VALUES(acquisition_date), acquisition_cost=VALUES(acquisition_cost),"
         " useful_life=VALUES(useful_life), latitude=VALUES(latitude), longitude=VALUES(longitude),"
-        " is_trashed=0, sync_status=VALUES(sync_status), brand=VALUES(brand),"
+        " is_trashed=0, sync_status=VALUES(sync_status), brand=VALUES(brand), model=VALUES(model),"
         " staff_id=VALUES(staff_id), owner_name=VALUES(owner_name),"
         " owner_position=VALUES(owner_position), location=VALUES(location),"
         " last_scan_date=VALUES(last_scan_date), last_scan_location=VALUES(last_scan_location),"

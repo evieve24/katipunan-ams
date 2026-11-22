@@ -1139,7 +1139,8 @@
             <div class="ad-section-label"><i class="ti ti-info-circle"></i> Asset Information</div>
             <div class="info-row"><span class="info-label">Asset ID</span><span class="info-val" style="color:var(--gold);font-weight:700" id="res-detail-id">KAT-2024-0087</span></div>
             <div class="info-row"><span class="info-label">Serial No.</span><span class="info-val" id="res-serial">DLAT54-2024-00123</span></div>
-            <div class="info-row"><span class="info-label">Brand / Model</span><span class="info-val" id="res-brand">Dell Latitude 5540</span></div>
+            <div class="info-row"><span class="info-label">Brand</span><span class="info-val" id="res-brand">Dell</span></div>
+            <div class="info-row"><span class="info-label">Model</span><span class="info-val" id="res-model">Latitude 5540</span></div>
             <div class="info-row"><span class="info-label">Category</span><span class="info-val" id="res-category"><span style="background:rgba(13,27,62,.5);border:.5px solid rgba(201,168,76,.3);border-radius:6px;padding:1px 7px;font-size:10px;color:var(--gold)">PPE</span> ₱50,000 &amp; above</span></div>
             <div class="info-row"><span class="info-label">Acquired</span><span class="info-val" id="res-acquired">Mar 15, 2024</span></div>
             <div class="info-row"><span class="info-label">Purchase Price</span><span class="info-val" id="res-amount">₱68,500.00</span></div>
@@ -1585,7 +1586,8 @@
     <div class="qr-asset-detail" id="qrAssetDetail">
       <div class="qr-detail-row"><span class="qr-detail-key">Asset ID</span><span class="qr-detail-val" id="qrDetailId">—</span></div>
       <div class="qr-detail-row"><span class="qr-detail-key">Equipment</span><span class="qr-detail-val" id="qrDetailName">—</span></div>
-      <div class="qr-detail-row"><span class="qr-detail-key">Brand/Model</span><span class="qr-detail-val" id="qrDetailBrand">—</span></div>
+      <div class="qr-detail-row"><span class="qr-detail-key">Brand</span><span class="qr-detail-val" id="qrDetailBrand">—</span></div>
+      <div class="qr-detail-row"><span class="qr-detail-key">Model</span><span class="qr-detail-val" id="qrDetailModel">—</span></div>
       <div class="qr-detail-row"><span class="qr-detail-key">Serial No.</span><span class="qr-detail-val" id="qrDetailSerial">—</span></div>
       <div class="qr-detail-row"><span class="qr-detail-key">Owner/Custodian</span><span class="qr-detail-val" id="qrDetailOwner">—</span></div>
       <div class="qr-detail-row"><span class="qr-detail-key">Assigned Location</span><span class="qr-detail-val" id="qrDetailAssignedLoc">—</span></div>
@@ -1614,7 +1616,8 @@
       <div class="modal-form-row"><label>Item ID</label><input id="addEqId" placeholder="Auto (e.g. LAP-0001)" readonly aria-readonly="true" style="cursor:default"><div style="font-size:0.63rem;color:var(--text-light);margin-top:3px">Automatically generated from the equipment type.</div></div>
       <div class="modal-form-row"><label>Equipment</label><input id="addEqName" placeholder="e.g. Desktop Computer" oninput="autoFillAddEqId()"></div>
       <div class="modal-form-row"><label>Description</label><input id="addEqDesc" placeholder="Short description of the asset"></div>
-      <div class="modal-form-row"><label>Brand/Model</label><input id="addEqBrand" placeholder="e.g. Dell OptiPlex"></div>
+      <div class="modal-form-row"><label>Brand</label><input id="addEqBrand" placeholder="e.g. Dell"></div>
+      <div class="modal-form-row"><label>Model</label><input id="addEqModel" placeholder="e.g. OptiPlex 7010"></div>
       <div class="modal-form-row"><label>Serial No.</label><input id="addEqSerial" placeholder="Serial No."></div>
       <div class="modal-form-row"><label>Expected Useful Life (yrs)</label><input type="number" min="1" max="60" step="1" id="addEqLife" placeholder="Default by type"></div>
       <div class="modal-form-row"><label>Acquired</label><input type="date" id="addEqAcquired"></div>
@@ -1650,7 +1653,8 @@
     <div class="modal-form-grid">
       <div class="modal-form-row"><label>Item ID</label><input id="scanAddAssetId" readonly></div>
       <div class="modal-form-row"><label>Equipment</label><input id="scanAddAssetName" placeholder="e.g. Laptop"></div>
-      <div class="modal-form-row"><label>Brand / Model</label><input id="scanAddAssetBrand" placeholder="e.g. Dell Latitude"></div>
+      <div class="modal-form-row"><label>Brand</label><input id="scanAddAssetBrand" placeholder="e.g. Dell"></div>
+      <div class="modal-form-row"><label>Model</label><input id="scanAddAssetModel" placeholder="e.g. Latitude 5540"></div>
       <div class="modal-form-row"><label>Serial No.</label><input id="scanAddAssetSerial" placeholder="Serial number"></div>
       <div class="modal-form-row"><label>Status</label>
         <select id="scanAddAssetStatus">
@@ -1684,7 +1688,8 @@
     <div class="modal-form-grid">
       <div class="modal-form-row"><label>Item ID</label><input id="editEqId"></div>
       <div class="modal-form-row"><label>Equipment</label><input id="editEqName"></div>
-      <div class="modal-form-row"><label>Brand/Model</label><input id="editEqBrand"></div>
+      <div class="modal-form-row"><label>Brand</label><input id="editEqBrand"></div>
+      <div class="modal-form-row"><label>Model</label><input id="editEqModel"></div>
       <div class="modal-form-row"><label>Serial No.</label><input id="editEqSerial"></div>
       <div class="modal-form-row"><label>Expected Useful Life (yrs)</label><input type="number" min="1" max="60" step="1" id="editEqLife" placeholder="Default by type"></div>
       <div class="modal-form-row"><label>Acquired</label><input type="date" id="editEqAcquired"></div>
@@ -1801,7 +1806,8 @@
       <div style="font-size:0.78rem;font-weight:700;color:var(--green);margin-bottom:8px">✅ QR Code Detected — Asset Information</div>
       <div class="sr-field"><span class="sr-key">Asset ID</span><span class="sr-val" id="scanResId">—</span></div>
       <div class="sr-field"><span class="sr-key">Name</span><span class="sr-val" id="scanResName">—</span></div>
-      <div class="sr-field"><span class="sr-key">Brand/Model</span><span class="sr-val" id="scanResBrand">—</span></div>
+      <div class="sr-field"><span class="sr-key">Brand</span><span class="sr-val" id="scanResBrand">—</span></div>
+      <div class="sr-field"><span class="sr-key">Model</span><span class="sr-val" id="scanResModel">—</span></div>
       <div class="sr-field"><span class="sr-key">Serial</span><span class="sr-val" id="scanResSerial">—</span></div>
       <div class="sr-field"><span class="sr-key">Owner</span><span class="sr-val" id="scanResOwner">—</span></div>
       <div class="sr-field"><span class="sr-key">Assigned Location</span><span class="sr-val" id="scanResLocation">—</span></div>

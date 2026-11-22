@@ -1170,6 +1170,7 @@ async function onQRScanSuccess(decodedText){
     if(found.eq){
       data.name=found.eq.name||data.name;
       data.brand=found.eq.brand||data.brand;
+      data.model=found.eq.model||data.model||'';
       data.serial=found.eq.serial||data.serial;
       data.owner=found.staff?found.staff.name:data.owner;
       data.location=found.eq.location||data.location;
@@ -1180,6 +1181,7 @@ async function onQRScanSuccess(decodedText){
     document.getElementById('scanResId').textContent=data.id||'—';
     document.getElementById('scanResName').textContent=data.name||'—';
     document.getElementById('scanResBrand').textContent=data.brand||'—';
+    document.getElementById('scanResModel').textContent=data.model||'—';
     document.getElementById('scanResSerial').textContent=data.serial||'—';
     document.getElementById('scanResOwner').textContent=data.owner||'—';
     document.getElementById('scanResLocation').textContent=data.location||'—';
@@ -1357,13 +1359,13 @@ function renderDashAssets(){
   const stKey=e=>['Serviceable','Damaged','Unserviceable','Lost','Missing'].includes(e.status)?e.status:'none';
   const all=getAllEquipment().map(e=>({...e,office:dashDeptName(e.dept)}));
   const q=dashAssetState.q.trim().toLowerCase(),st=dashAssetState.st;
-  const rows=all.filter(e=>(st==='all'||stKey(e)===st)&&(!q||[e.id,e.name,e.brand,e.serial,e.owner,e.office].some(v=>String(v||'').toLowerCase().includes(q))))
+  const rows=all.filter(e=>(st==='all'||stKey(e)===st)&&(!q||[e.id,e.name,e.brand,e.model,e.serial,e.owner,e.office].some(v=>String(v||'').toLowerCase().includes(q))))
     .sort((a,b)=>{const x=sev[a.status]??(a.status==='Serviceable'?9:8),y=sev[b.status]??(b.status==='Serviceable'?9:8);return x-y||String(a.office).localeCompare(b.office)||String(a.name).localeCompare(b.name);});
   const cnt=document.getElementById('dashAssetCount');if(cnt)cnt.textContent=rows.length===all.length?all.length:rows.length+' of '+all.length;
   if(!rows.length){el.innerHTML='<div class="empty-state"><div class="es-icon">🔎</div><p>No assets match your search.</p></div>';return;}
   const shown=rows.slice(0,dashAssetState.limit);
-  el.innerHTML=`<table class="pf-table" style="min-width:820px"><thead><tr><th style="text-align:left">Asset ID</th><th style="text-align:left">Asset</th><th style="text-align:left">Brand / Model</th><th style="text-align:left">Serial No.</th><th style="text-align:left">Accountable</th><th style="text-align:left">Office · Section</th><th>Status</th></tr></thead><tbody>`+
-    shown.map(e=>`<tr><td>${dashEsc(e.id)}</td><td><b>${dashEsc(e.name)}</b></td><td>${dashEsc(e.brand)}</td><td>${dashEsc(e.serial||'—')}</td><td>${dashEsc(e.owner)}</td><td>${dashEsc(e.office||'—')}</td><td style="text-align:center"><span class="eq-status ${e.status?getStatusClass(e.status):''}" style="font-size:0.62rem${e.status?'':';background:#a0aec0;color:#fff'}">${dashEsc(e.status||'No status')}</span></td></tr>`).join('')+
+  el.innerHTML=`<table class="pf-table" style="min-width:900px"><thead><tr><th style="text-align:left">Asset ID</th><th style="text-align:left">Asset</th><th style="text-align:left">Brand</th><th style="text-align:left">Model</th><th style="text-align:left">Serial No.</th><th style="text-align:left">Accountable</th><th style="text-align:left">Office · Section</th><th>Status</th></tr></thead><tbody>`+
+    shown.map(e=>`<tr><td>${dashEsc(e.id)}</td><td><b>${dashEsc(e.name)}</b></td><td>${dashEsc(e.brand||'—')}</td><td>${dashEsc(e.model||'—')}</td><td>${dashEsc(e.serial||'—')}</td><td>${dashEsc(e.owner)}</td><td>${dashEsc(e.office||'—')}</td><td style="text-align:center"><span class="eq-status ${e.status?getStatusClass(e.status):''}" style="font-size:0.62rem${e.status?'':';background:#a0aec0;color:#fff'}">${dashEsc(e.status||'No status')}</span></td></tr>`).join('')+
     `</tbody></table>`+(rows.length>shown.length?`<div style="text-align:center;padding:10px"><button class="pf-btn primary" onclick="dashAssetMore()">Show more (${rows.length-shown.length} remaining)</button></div>`:'');
 }
 function updateDashStats(){
@@ -1428,7 +1430,7 @@ function openAlertsModal(){
   else c.innerHTML=alerts.map(a=>`
     <div class="alert-item ${a.status==='Damaged'?'warn':'danger'}" style="margin-bottom:6px">
       <span class="ai-icon">${getStatusIcon(a.status)}</span>
-      <div class="ai-text"><strong>${a.name}</strong> (${a.id})<br><span style="font-size:0.68rem">${a.brand} · S/N: ${a.serial||a.id} · Owner: ${a.owner}${dashDeptName(a.dept)?' · '+dashEsc(dashDeptName(a.dept)):''}</span></div>
+      <div class="ai-text"><strong>${a.name}</strong> (${a.id})<br><span style="font-size:0.68rem">${a.brand||'—'}${a.model?' '+a.model:''} · S/N: ${a.serial||a.id} · Owner: ${a.owner}${dashDeptName(a.dept)?' · '+dashEsc(dashDeptName(a.dept)):''}</span></div>
       <span class="eq-status ${getStatusClass(a.status)}" style="font-size:0.62rem">${a.status}</span>
     </div>`).join('');
   document.getElementById('alertsModal').classList.add('open');
@@ -1571,7 +1573,8 @@ function showProfile(staff){
     return`<tr>
       <td><span class="eq-id-cell">${eq.id}</span></td>
       <td><div class="eq-name-cell">${eq.name}</div></td>
-      <td><div class="eq-sub-cell" style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${eq.brand}</div></td>
+      <td><div class="eq-sub-cell" style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${eq.brand||'—'}</div></td>
+      <td><div class="eq-sub-cell" style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${eq.model||'—'}</div></td>
       <td><span class="eq-serial-cell">${eq.serial}</span></td>
       <td style="font-size:0.9rem;color:rgba(196,208,228,0.8);white-space:nowrap">${acquiredDate}${window.pfProfileChip?pfProfileChip(eq):''}</td>
       <td><span class="eq-amount-cell">${formatAmt(amount)||'—'}</span></td>
@@ -1627,7 +1630,8 @@ function showProfile(staff){
           <thead><tr>
             <th>Item ID</th>
             <th>Equipment</th>
-            <th>Brand/Model</th>
+            <th>Brand</th>
+            <th>Model</th>
             <th>Serial No.</th>
             <th>Acquired</th>
             <th>Amount (₱)</th>
@@ -1643,7 +1647,7 @@ function showProfile(staff){
             ${(function(){const gc=window.getGlobalColStore?window.getGlobalColStore('equipment'):[];return gc.map(c=>`<th style="white-space:nowrap;background:rgba(201,168,76,0.07)">${c.label}</th>`).join('');})()}
             <th>Actions</th>
           </tr></thead>
-          <tbody>${eqRows||`<tr><td colspan="${14+getCustomColCount(staff.id)+(window.getGlobalColStore?window.getGlobalColStore('equipment').length:0)}" style="text-align:center;color:rgba(168,184,212,0.4);padding:32px;font-size:0.8rem">No equipment assigned</td></tr>`}</tbody>
+          <tbody>${eqRows||`<tr><td colspan="${16+getCustomColCount(staff.id)+(window.getGlobalColStore?window.getGlobalColStore('equipment').length:0)}" style="text-align:center;color:rgba(168,184,212,0.4);padding:32px;font-size:0.8rem">No equipment assigned</td></tr>`}</tbody>
         </table>
       </div>
       <div class="eq-legend">
@@ -1773,7 +1777,8 @@ function deleteCustomCol(staffId, colKey) {
 const EQ_DEFAULT_COLS = [
   { key:'col_itemid',    label:'Item ID',      deletable: false },
   { key:'col_name',      label:'Equipment',    deletable: true  },
-  { key:'col_brand',     label:'Brand/Model',  deletable: true  },
+  { key:'col_brand',     label:'Brand',        deletable: true  },
+  { key:'col_model',     label:'Model',        deletable: true  },
   { key:'col_serial',    label:'Serial No.',   deletable: true  },
   { key:'col_acquired',  label:'Acquired',     deletable: true  },
   { key:'col_amount',    label:'Amount (₱)',   deletable: true  },
@@ -1878,7 +1883,7 @@ function applyHiddenCols() {
   // Remove old style
   let st = document.getElementById('mets-hidden-cols-style');
   if (!st) { st = document.createElement('style'); st.id='mets-hidden-cols-style'; document.head.appendChild(st); }
-  const colIndexMap = { col_itemid:1, col_name:2, col_brand:3, col_serial:4, col_acquired:5, col_amount:6, col_category:7, col_location:8, col_status:9, col_photo:10, col_qr:11, col_chain:12, col_repairs:13, col_borrow:14 };
+  const colIndexMap = { col_itemid:1, col_name:2, col_brand:3, col_model:4, col_serial:5, col_acquired:6, col_amount:7, col_category:8, col_location:9, col_status:10, col_photo:11, col_qr:12, col_chain:13, col_repairs:14, col_borrow:15 };
   const rules = hidden.map(k => {
     const i = colIndexMap[k];
     return i ? `.equip-table th:nth-child(${i}),.equip-table td:nth-child(${i}){display:none!important;}` : '';
@@ -2120,12 +2125,12 @@ function renderEquipmentMaster(){
     </div>
     <div class="equip-table-wrap">
       <table class="equip-table">
-        <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th>Transfer</th><th>Repairs</th><th>Borrow</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th>Transfer</th><th>Repairs</th><th>Borrow</th><th>Actions</th></tr></thead>
         <tbody>${filtered.map(eq=>{
           const eqPhoto=photoStore[`eq_${eq.id}`];
           const cat=getCategory(eq);
           return`<tr>
-            <td><strong>${eq.id}</strong></td><td>${eq.name}</td><td>${eq.brand}</td>
+            <td><strong>${eq.id}</strong></td><td>${eq.name}</td><td>${eq.brand||'—'}</td><td>${eq.model||'—'}</td>
             <td><code style="font-size:0.8rem;color:var(--text-mid)">${eq.serial}</code></td>
             <td>${eq.owner}</td>
             <td style="font-size:0.9rem">${eq.acquiredDate||'N/A'}</td>
@@ -2277,11 +2282,11 @@ function performSearch(query){
       if(staffName.toLowerCase().includes(q)||staffPos.toLowerCase().includes(q))
         results.push({type:'staff',icon:'👤',name:staffName,meta:`${staffPos} · ${deptId.replace(/_/g,' ')}`,action:()=>{showStaff(deptId);setTimeout(()=>showProfile(s),150);}});
       for(const eq of (s.equipment||[])){
-        const eqName=String(eq.name||''),eqBrand=String(eq.brand||''),eqSerial=String(eq.serial||''),eqId=String(eq.id||'');
+        const eqName=String(eq.name||''),eqBrand=String(eq.brand||''),eqModel=String(eq.model||''),eqSerial=String(eq.serial||''),eqId=String(eq.id||'');
         const typeInfo=assetTypeInfo(eq);
-        if(eqName.toLowerCase().includes(q)||eqBrand.toLowerCase().includes(q)||eqSerial.toLowerCase().includes(q)||eqId.toLowerCase().includes(q)||typeInfo.label.toLowerCase().includes(q)||typeInfo.term.toLowerCase().includes(q)){
+        if(eqName.toLowerCase().includes(q)||eqBrand.toLowerCase().includes(q)||eqModel.toLowerCase().includes(q)||eqSerial.toLowerCase().includes(q)||eqId.toLowerCase().includes(q)||typeInfo.label.toLowerCase().includes(q)||typeInfo.term.toLowerCase().includes(q)){
           equipmentMatches.push(eq);
-          results.push({type:'equipment',icon:'🖥️',name:eqName||'Unnamed asset',meta:`${eqId} · ${eqBrand} · S/N ${eqSerial} · ${staffName}`,badge:eq.status,action:()=>{showStaff(deptId);setTimeout(()=>showProfile(s),150);}});
+          results.push({type:'equipment',icon:'🖥️',name:eqName||'Unnamed asset',meta:`${eqId} · ${eqBrand}${eqModel?' '+eqModel:''} · S/N ${eqSerial} · ${staffName}`,badge:eq.status,action:()=>{showStaff(deptId);setTimeout(()=>showProfile(s),150);}});
         }
       }
     }
@@ -2388,6 +2393,7 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
     document.getElementById('qrDetailId').textContent=eq.id;
     document.getElementById('qrDetailName').textContent=eq.name;
     document.getElementById('qrDetailBrand').textContent=eq.brand||'—';
+    document.getElementById('qrDetailModel').textContent=eq.model||'—';
     document.getElementById('qrDetailSerial').textContent=eq.serial||'—';
     document.getElementById('qrDetailOwner').textContent=staff?staff.name:'—';
     document.getElementById('qrDetailAssignedLoc').textContent=eq.location||'Not Set';
@@ -2407,7 +2413,7 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
   // and the app resolves the rest from its own records when scanned.
   const payload=JSON.stringify({
     id:eqId,name:eqName,serial,owner:ownerName,
-    brand:eq?eq.brand:'',status:eq?eq.status:'',
+    brand:eq?eq.brand:'',model:eq?eq.model:'',status:eq?eq.status:'',
     location:eq&&eq.location?eq.location:'Not Set',
     acquiredDate:eq&&eq.acquiredDate?eq.acquiredDate:'N/A',
     amount:eq&&eq.amount?eq.amount:'',
@@ -2613,7 +2619,7 @@ function bkCsvCell(value){
   return '"'+text.replace(/"/g,'""')+'"';
 }
 function bkAssetCsv(){
-  const rows=[['Asset ID','Equipment','Brand / Model','Serial No.','Condition','Category','Department / Office','Accountable Person','Position','Location','Acquisition Date','Acquisition Cost','Remarks','Last Scanned']];
+  const rows=[['Asset ID','Equipment','Brand','Model','Serial No.','Condition','Category','Department / Office','Accountable Person','Position','Location','Acquisition Date','Acquisition Cost','Remarks','Last Scanned']];
   getAllEquipment().forEach(eq=>{
     let position='';
     try{
@@ -2621,7 +2627,7 @@ function bkAssetCsv(){
       if(person)position=person.pos||person.position||'';
     }catch(e){}
     rows.push([
-      eq.id,eq.name,eq.brand,eq.serial,eq.status,getCategory(eq),
+      eq.id,eq.name,eq.brand,eq.model||'',eq.serial,eq.status,getCategory(eq),
       (typeof dashDeptName==='function'?dashDeptName(eq.dept):eq.dept)||eq.dept,
       eq.owner,position,eq.location,eq.acquiredDate||eq.acquisitionDate||'',
       eq.amount,eq.remarks,eq.lastScanDate||eq.lastScannedLocation||''
@@ -2643,21 +2649,21 @@ function reportServiceableBody(){
       <div style="font-size:0.7rem">Total Serviceable</div>
     </div>
   </div>
-  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
   <tbody>${reportTableRows(all)}</tbody></table>`;
 }
 function reportUnserviceableBody(){
   const all=getAllEquipment().filter(e=>e.status!=='Serviceable');
-  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>`;
+  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>`;
 }
 function reportPPEBody(){
   const all=getAllEquipment().filter(e=>getCategory(e)==='PPE');
-  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
     <div style="margin-top:14px;font-size:0.8rem">Total PPE Items: <strong>${all.length}</strong></div>`;
 }
 function reportSemiExpendableBody(){
   const all=getAllEquipment().filter(e=>getCategory(e)==='Semi-Expendable');
-  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
     <div style="margin-top:14px;font-size:0.8rem">Total Semi-Expendable Items: <strong>${all.length}</strong></div>`;
 }
 function reportByOfficeBody(officeIds){
@@ -2688,7 +2694,7 @@ function reportByOfficeBody(officeIds){
         <span>🏷️ PPE: <strong>${ppe.length}</strong></span>
         <span>📦 Semi-Exp: <strong>${semi.length}</strong></span>
       </div>
-      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
       <tbody>${reportTableRows(eqs)}</tbody></table>
     </div>`;
   }
@@ -2709,7 +2715,7 @@ function reportOverallBody(){
     <div style="text-align:center;border:1px solid #8b0000;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#8b0000">${lost}</div><div style="font-size:0.7rem">🔴 Lost</div></div>
     <div style="text-align:center;border:1px solid #7a5c00;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#7a5c00">${missing}</div><div style="font-size:0.7rem">🟡 Missing</div></div>
   </div>
-  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
   <tbody>${reportTableRows(all)}</tbody></table>`;
 }
 
@@ -2921,7 +2927,8 @@ function printOverallReport(){
   const rows=allEq.map(eq=>`<tr>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.id}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.name}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.brand}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.brand||'—'}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.model||'—'}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.serial}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.acquiredDate||'N/A'}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${formatAmt(eq.amount)}</td>
@@ -2944,7 +2951,7 @@ function printOverallReport(){
     <div style="text-align:center;border:1px solid #8b0000;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#8b0000">${lost}</div><div style="font-size:0.7rem">🔴 Lost</div></div>
     <div style="text-align:center;border:1px solid #7a5c00;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#7a5c00">${missing}</div><div style="font-size:0.7rem">🟡 Missing</div></div>
   </div>
-  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Date Acquired</th><th>Amount (₱)</th><th>Category</th><th>Assigned To</th><th>Status</th></tr></thead>
+  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Date Acquired</th><th>Amount (₱)</th><th>Category</th><th>Assigned To</th><th>Status</th></tr></thead>
   <tbody>${rows}</tbody></table>
   ${getSignatureLine()}
   </body></html>`);
@@ -3043,7 +3050,7 @@ function renderRecycleBin(){
       <div style="font-size:1.4rem">${getStatusIcon(item.status)}</div>
       <div class="bin-item-info">
         <div class="bin-item-name">${item.name} <span class="tag tag-blue">${item.id}</span></div>
-        <div class="bin-item-meta">${item.brand} · S/N: ${item.serial} · Owner: ${item._ownerName||'—'} · Deleted: ${new Date(item._deletedAt).toLocaleString('en-PH')}</div>
+        <div class="bin-item-meta">${item.brand||'—'}${item.model?' '+item.model:''} · S/N: ${item.serial} · Owner: ${item._ownerName||'—'} · Deleted: ${new Date(item._deletedAt).toLocaleString('en-PH')}</div>
         <div class="bin-item-meta" style="margin-top:3px">
           <span class="eq-status ${getStatusClass(item.status)}">${item.status}</span>
           ${item.amount?` · ${formatAmt(item.amount)}`:''}
@@ -3244,7 +3251,7 @@ function openAddEquipmentModal(staffId){
     if(s){staffName=s.name;staffDeptId=deptId;break;}
   }
   document.getElementById('addEqStaffName').textContent=`Adding equipment for: ${staffName}`;
-  ['addEqId','addEqName','addEqBrand','addEqSerial','addEqAcquired','addEqLife','addEqAmount','addEqCalibration','addEqExpiration','addEqRemarks'].forEach(id=>{document.getElementById(id).value='';})
+  ['addEqId','addEqName','addEqBrand','addEqModel','addEqSerial','addEqAcquired','addEqLife','addEqAmount','addEqCalibration','addEqExpiration','addEqRemarks'].forEach(id=>{document.getElementById(id).value='';})
   const addIdEl=document.getElementById('addEqId');
   if(addIdEl)addIdEl.dataset.auto='1';
   document.getElementById('addEqStatus').value='Serviceable';
@@ -3279,6 +3286,7 @@ function saveAddEquipment(){
     regLat:(typeof currentLocation!=='undefined'&&currentLocation)?currentLocation.lat:null,
     regLng:(typeof currentLocation!=='undefined'&&currentLocation)?currentLocation.lng:null,
     brand:document.getElementById('addEqBrand').value.trim()||'—',
+    model:(document.getElementById('addEqModel')||{}).value?.trim()||'',
     serial:document.getElementById('addEqSerial').value.trim()||'N/A',
     status:document.getElementById('addEqStatus').value,
     location:document.getElementById('addEqLocation').value,
@@ -3321,6 +3329,7 @@ function openEditEquipmentModal(staffId,eqId){
   document.getElementById('editEqId').value=eq.id;
   document.getElementById('editEqName').value=eq.name;
   document.getElementById('editEqBrand').value=eq.brand;
+  document.getElementById('editEqModel').value=eq.model||'';
   document.getElementById('editEqSerial').value=eq.serial;
   document.getElementById('editEqStatus').value=eq.status;
   document.getElementById('editEqCategory').value=eq.category||'Semi-Expendable';
@@ -3403,6 +3412,7 @@ function saveEditEquipment(){
           eq.id=document.getElementById('editEqId').value.trim()||origId;
           eq.name=document.getElementById('editEqName').value.trim()||eq.name;
           eq.brand=document.getElementById('editEqBrand').value.trim()||eq.brand;
+          eq.model=(document.getElementById('editEqModel')||{}).value?.trim()||'';
           eq.serial=document.getElementById('editEqSerial').value.trim()||eq.serial;
           eq.status=document.getElementById('editEqStatus').value;
           eq.amount=document.getElementById('editEqAmount').value.trim();
@@ -3489,7 +3499,8 @@ function reportTableRows(eqList){
   return eqList.map(eq=>`<tr>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.id}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.name}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.brand}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.brand||'—'}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.model||'—'}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.serial}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.acquiredDate||'N/A'}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${formatAmt(eq.amount)}</td>
@@ -3514,7 +3525,7 @@ function printReportServiceable(){
 
   // Single unified table
   const tableContent=`
-    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
     <tbody>${reportTableRows(all)}</tbody></table>`;
 
   openReportWindow('SERVICEABLE ASSETS REPORT','All Serviceable Equipment', summary+tableContent);
@@ -3526,7 +3537,8 @@ function reportTableRowsNoCategory(eqList){
   return eqList.map(eq=>`<tr>
     <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.id}</td>
     <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.name}</td>
-    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.brand}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.brand||'—'}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.model||'—'}</td>
     <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.serial}</td>
     <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.acquiredDate||'N/A'}</td>
     <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${formatAmt(eq.amount)}</td>
@@ -3539,7 +3551,7 @@ function reportTableRowsNoCategory(eqList){
 function printReportUnserviceable(){
   const all=getAllEquipment().filter(e=>e.status!=='Serviceable');
   openReportWindow('UNSERVICEABLE ASSETS REPORT','Damaged / Unserviceable / Lost / Missing Equipment',`
-    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
   `);
   logAction('Printed Unserviceable Assets Report');
 }
@@ -3586,7 +3598,7 @@ function printSelectedOfficeReport(){
         <span>🏷️ PPE: <strong>${ppe.length}</strong></span>
         <span>📦 Semi-Exp: <strong>${semi.length}</strong></span>
       </div>
-      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
       <tbody>${reportTableRows(eqs)}</tbody></table>
     </div>`;
   }
@@ -3617,7 +3629,7 @@ function printReportByOffice(officeId){
         <span style="color:#c0392b">❌ Unserviceable/Other: ${unsvc.length}</span>
         <span>Total: ${eqs.length}</span>
       </div>
-      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
       <tbody>${reportTableRows(eqs)}</tbody></table></div>`;
   }
   openReportWindow('EQUIPMENT REPORT BY OFFICE',officeId==='all'?'All Offices':officeData[officeId]?.name||officeId,sections);
@@ -3627,7 +3639,7 @@ function printReportByOffice(officeId){
 function printPPEReport(){
   const all=getAllEquipment().filter(e=>getCategory(e)==='PPE');
   openReportWindow('PROPERTY, PLANT & EQUIPMENT (PPE) REPORT','Items Valued ₱50,000 & Above',`
-    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
     <div style="margin-top:14px;font-size:0.8rem">Total PPE Items: <strong>${all.length}</strong></div>
   `);
   logAction('Printed PPE Report');
@@ -3636,7 +3648,7 @@ function printPPEReport(){
 function printSemiExpendableReport(){
   const all=getAllEquipment().filter(e=>getCategory(e)==='Semi-Expendable');
   openReportWindow('SEMI-EXPENDABLE REPORT','Items Valued Below ₱50,000',`
-    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+    <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
     <div style="margin-top:14px;font-size:0.8rem">Total Semi-Expendable Items: <strong>${all.length}</strong></div>
   `);
   logAction('Printed Semi-Expendable Report');
@@ -4402,6 +4414,7 @@ function renderAuditAlertsTab(c){
     <div class="gso-detail-grid">
       <div class="gso-detail-row"><div class="gso-detail-label">Owner</div><div class="gso-detail-val">${eq.owner||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Brand</div><div class="gso-detail-val">${eq.brand||'—'}</div></div>
+      <div class="gso-detail-row"><div class="gso-detail-label">Model</div><div class="gso-detail-val">${eq.model||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Status</div><div class="gso-detail-val">${eq.status||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
     </div>
@@ -4602,21 +4615,21 @@ const GSO_CREDS = [
 
 /* ── ASSET DATA ── */
 const ALL_ASSETS = [
-  {id:'KAT-2024-0087',name:'Laptop Computer',  brand:'Dell Latitude 5540',   status:'Serviceable',   location:'Accounting Office',  serial:'DLAT54-2024-00123', owner:'L. Lapinig',    amount:68500,  acq:'Mar 15, 2024', scanned:true,  updated:true},
-  {id:'KAT-2024-0088',name:'Desktop Computer', brand:'HP ProDesk 400',       status:'Serviceable',   location:'Budget Office',      serial:'HP400-2024-00045',  owner:'R. Batoto',     amount:55000,  acq:'Mar 15, 2024', scanned:true,  updated:true},
-  {id:'KAT-2024-0091',name:'Printer',          brand:'Epson L6490',          status:'Damaged',       location:"Mayor's Office",     serial:'EPS-6490-00219',    owner:'A. Villanueva', amount:28500,  acq:'Jun 3, 2024',  scanned:true,  updated:false},
-  {id:'KAT-2024-0095',name:'Air Conditioner',  brand:'Carrier 1.5HP',        status:'Serviceable',   location:"Treasurer's Office", serial:'CAR-15-2024-0031',  owner:'C. Ramos',      amount:38000,  acq:'Jul 10, 2024', scanned:true,  updated:false},
-  {id:'KAT-2024-0099',name:'Projector',        brand:'Epson EB-X51',         status:'Serviceable',   location:'MPDC Office',        serial:'EPX51-2024-0010',   owner:'B. Flores',     amount:34000,  acq:'Aug 1, 2024',  scanned:true,  updated:true},
-  {id:'KAT-2024-0102',name:'Filing Cabinet',   brand:'Steel 4-Drawer',       status:'Serviceable',   location:'HR Office',          serial:'FC4D-2024-0055',    owner:'N. Cruz',       amount:12000,  acq:'Sep 1, 2024',  scanned:true,  updated:false},
-  {id:'KAT-2024-0107',name:'CCTV System',      brand:'Hikvision 8-ch',       status:'Unserviceable', location:'GSO',                serial:'HIK-8CH-2024-001',  owner:'GSO',           amount:75000,  acq:'Oct 5, 2024',  scanned:true,  updated:true},
-  {id:'KAT-2024-0110',name:'Laptop Computer',  brand:'Acer Aspire 5',        status:'Serviceable',   location:'Civil Registrar',    serial:'ACR-A5-2024-022',   owner:'P. Domingo',    amount:35000,  acq:'Oct 15, 2024', scanned:false, updated:false},
-  {id:'KAT-2024-0113',name:'Photocopier',      brand:'Konica Minolta 215i',  status:'Serviceable',   location:'Budget Office',      serial:'KM-215-2024-007',   owner:'F. Sabino',     amount:88000,  acq:'Nov 1, 2024',  scanned:false, updated:false},
-  {id:'KAT-2024-0118',name:'Refrigerator',     brand:'Sharp 8cu.ft',         status:'Serviceable',   location:'RHU',                serial:'SHP-8CF-2024-003',  owner:'Dr. Manalo',    amount:22000,  acq:'Nov 10, 2024', scanned:false, updated:false},
-  {id:'KAT-2024-0121',name:'Motorcycle',       brand:'Honda XRM 125',        status:'Serviceable',   location:'LDRRMO',             serial:'HXR125-2024-009',   owner:'E. Salgado',    amount:90000,  acq:'Dec 1, 2024',  scanned:false, updated:false},
-  {id:'KAT-2024-0126',name:'Generator Set',    brand:'Denyo 10KVA',          status:'Damaged',       location:'Engineering Office', serial:'DNY-10K-2024-001',  owner:'Engr. Santos',  amount:185000, acq:'Dec 15, 2024', scanned:false, updated:false},
-  {id:'KAT-2024-0130',name:'PA System',        brand:'Toa 60W',              status:'Missing',       location:"Mayor's Office",     serial:'TOA60-2024-004',    owner:'A. Villanueva', amount:18500,  acq:'Jan 5, 2025',  scanned:false, updated:false},
-  {id:'KAT-2024-0134',name:'UPS',              brand:'APC 1500VA',           status:'Serviceable',   location:'Accounting Office',  serial:'APC15-2025-011',    owner:'L. Lapinig',    amount:9500,   acq:'Jan 20, 2025', scanned:false, updated:false},
-  {id:'KAT-2024-0137',name:'Water Dispenser',  brand:'Standard 2-tap',       status:'Serviceable',   location:'MSWDO Office',       serial:'STD2T-2025-019',    owner:'T. Aquino',     amount:6500,   acq:'Feb 3, 2025',  scanned:false, updated:false},
+  {id:'KAT-2024-0087',name:'Laptop Computer',  brand:'Dell', model:'Latitude 5540', status:'Serviceable',   location:'Accounting Office',  serial:'DLAT54-2024-00123', owner:'L. Lapinig',    amount:68500,  acq:'Mar 15, 2024', scanned:true,  updated:true},
+  {id:'KAT-2024-0088',name:'Desktop Computer', brand:'HP', model:'ProDesk 400', status:'Serviceable',   location:'Budget Office',      serial:'HP400-2024-00045',  owner:'R. Batoto',     amount:55000,  acq:'Mar 15, 2024', scanned:true,  updated:true},
+  {id:'KAT-2024-0091',name:'Printer',          brand:'Epson', model:'L6490', status:'Damaged',       location:"Mayor's Office",     serial:'EPS-6490-00219',    owner:'A. Villanueva', amount:28500,  acq:'Jun 3, 2024',  scanned:true,  updated:false},
+  {id:'KAT-2024-0095',name:'Air Conditioner',  brand:'Carrier', model:'1.5HP', status:'Serviceable',   location:"Treasurer's Office", serial:'CAR-15-2024-0031',  owner:'C. Ramos',      amount:38000,  acq:'Jul 10, 2024', scanned:true,  updated:false},
+  {id:'KAT-2024-0099',name:'Projector',        brand:'Epson', model:'EB-X51', status:'Serviceable',   location:'MPDC Office',        serial:'EPX51-2024-0010',   owner:'B. Flores',     amount:34000,  acq:'Aug 1, 2024',  scanned:true,  updated:true},
+  {id:'KAT-2024-0102',name:'Filing Cabinet',   brand:'Steel', model:'4-Drawer', status:'Serviceable',   location:'HR Office',          serial:'FC4D-2024-0055',    owner:'N. Cruz',       amount:12000,  acq:'Sep 1, 2024',  scanned:true,  updated:false},
+  {id:'KAT-2024-0107',name:'CCTV System',      brand:'Hikvision', model:'8-ch', status:'Unserviceable', location:'GSO',                serial:'HIK-8CH-2024-001',  owner:'GSO',           amount:75000,  acq:'Oct 5, 2024',  scanned:true,  updated:true},
+  {id:'KAT-2024-0110',name:'Laptop Computer',  brand:'Acer', model:'Aspire 5', status:'Serviceable',   location:'Civil Registrar',    serial:'ACR-A5-2024-022',   owner:'P. Domingo',    amount:35000,  acq:'Oct 15, 2024', scanned:false, updated:false},
+  {id:'KAT-2024-0113',name:'Photocopier',      brand:'Konica Minolta', model:'215i', status:'Serviceable',   location:'Budget Office',      serial:'KM-215-2024-007',   owner:'F. Sabino',     amount:88000,  acq:'Nov 1, 2024',  scanned:false, updated:false},
+  {id:'KAT-2024-0118',name:'Refrigerator',     brand:'Sharp', model:'8cu.ft', status:'Serviceable',   location:'RHU',                serial:'SHP-8CF-2024-003',  owner:'Dr. Manalo',    amount:22000,  acq:'Nov 10, 2024', scanned:false, updated:false},
+  {id:'KAT-2024-0121',name:'Motorcycle',       brand:'Honda', model:'XRM 125', status:'Serviceable',   location:'LDRRMO',             serial:'HXR125-2024-009',   owner:'E. Salgado',    amount:90000,  acq:'Dec 1, 2024',  scanned:false, updated:false},
+  {id:'KAT-2024-0126',name:'Generator Set',    brand:'Denyo', model:'10KVA', status:'Damaged',       location:'Engineering Office', serial:'DNY-10K-2024-001',  owner:'Engr. Santos',  amount:185000, acq:'Dec 15, 2024', scanned:false, updated:false},
+  {id:'KAT-2024-0130',name:'PA System',        brand:'Toa', model:'60W', status:'Missing',       location:"Mayor's Office",     serial:'TOA60-2024-004',    owner:'A. Villanueva', amount:18500,  acq:'Jan 5, 2025',  scanned:false, updated:false},
+  {id:'KAT-2024-0134',name:'UPS',              brand:'APC', model:'1500VA', status:'Serviceable',   location:'Accounting Office',  serial:'APC15-2025-011',    owner:'L. Lapinig',    amount:9500,   acq:'Jan 20, 2025', scanned:false, updated:false},
+  {id:'KAT-2024-0137',name:'Water Dispenser',  brand:'Standard', model:'2-tap', status:'Serviceable',   location:'MSWDO Office',       serial:'STD2T-2025-019',    owner:'T. Aquino',     amount:6500,   acq:'Feb 3, 2025',  scanned:false, updated:false},
 ];
 
 const DEMO_AUDIT_EVENTS = [
@@ -4633,7 +4646,7 @@ const DEMO_AUDIT_EVENTS = [
 /* ── APP STATE ── */
 let scannedAsset = {
   id:'KAT-2024-0087', name:'Laptop Computer', serial:'DLAT54-2024-00123',
-  owner:'L. Lapinig', brand:'Dell Latitude 5540', status:'Serviceable',
+  owner:'L. Lapinig', brand:'Dell', model:'Latitude 5540', status:'Serviceable',
   location:'Accounting Office', acquiredDate:'Mar 15, 2024', amount:'68500',
   lgu:'LGU Katipunan', timestamp:new Date().toISOString(),
   scannedAt:new Date().toLocaleString('en-PH')
@@ -4844,7 +4857,7 @@ function renderHistoryData() {
       <div style="flex:1;min-width:0">
         <div class="hname">${esc(a.name)}</div>
         <div class="hid">${esc(a.id)}</div>
-        <div class="hmeta">${esc(a.location)} · ${esc(a.owner)}<br>${esc(a.brand)}</div>
+        <div class="hmeta">${esc(a.location)} · ${esc(a.owner)}<br>${esc(a.brand)}${a.model?' '+esc(a.model):''}</div>
       </div>
       <span class="hbadge ${a.updated?'upd':'done'}">${a.updated?'Updated':'Scanned'}</span>
     </div>`).join('');
@@ -4897,8 +4910,8 @@ function goTo(id) {
 function populateResult() {
   const a = scannedAsset;
   setText('res-id', a.id); setText('res-detail-id', a.id);
-  setText('res-name-brand', (a.name||'—')+' — '+(a.brand||'—'));
-  setText('res-serial', a.serial||'—'); setText('res-brand', a.brand||'—');
+  setText('res-name-brand', (a.name||'—')+' — '+(a.brand||'—')+(a.model?' '+a.model:''));
+  setText('res-serial', a.serial||'—'); setText('res-brand', a.brand||'—'); setText('res-model', a.model||'—');
   setText('res-acquired', a.acquiredDate||'—');
   setText('res-amount', fmtAmt(a.amount));
   setText('res-location', a.location||'—');
@@ -4949,7 +4962,7 @@ function populateAudit() {
 /* ── POPULATE UPDATE ── */
 function populateUpdate() {
   const a = scannedAsset;
-  setText('update-asset-name', (a.name||'—')+' — '+(a.brand||'—'));
+  setText('update-asset-name', (a.name||'—')+' — '+(a.brand||'—')+(a.model?' '+a.model:''));
   setText('update-asset-id', (a.id||'—')+' · Serial: '+(a.serial||'—'));
   setText('assignedOfficeName', a.location||'—');
   const sc = selectedOffice||a.location||'—';
@@ -5081,7 +5094,7 @@ function viewAsset() {
 /* ── RESET ── */
 function resetForNextScan() {
   stopMobileQRScan();
-  scannedAsset={id:'',name:'',serial:'—',owner:'—',brand:'—',status:'Serviceable',location:'',acquiredDate:'—',amount:'',lgu:'LGU Katipunan',timestamp:new Date().toISOString(),scannedAt:new Date().toLocaleString('en-PH')};
+  scannedAsset={id:'',name:'',serial:'—',owner:'—',brand:'—',model:'',status:'Serviceable',location:'',acquiredDate:'—',amount:'',lgu:'LGU Katipunan',timestamp:new Date().toISOString(),scannedAt:new Date().toLocaleString('en-PH')};
   resetMobileScanUI();
   const area = document.getElementById('scannerAreaBox');
   if (area) area.classList.add('ready');
@@ -5154,6 +5167,7 @@ function openScannerAddAssetModal(){
   set('scanAddAssetId',scannedAsset.id);
   set('scanAddAssetName',scannedAsset.name&&scannedAsset.name!=='Unknown Asset'?scannedAsset.name:'');
   set('scanAddAssetBrand',scannedAsset.brand&&scannedAsset.brand!=='—'?scannedAsset.brand:'');
+  set('scanAddAssetModel',scannedAsset.model||'');
   set('scanAddAssetSerial',scannedAsset.serial&&scannedAsset.serial!=='—'?scannedAsset.serial:'');
   set('scanAddAssetStatus',scannedAsset.status||'Serviceable');
   set('scanAddAssetLocation',scannedAsset.location&&scannedAsset.location!=='—'?scannedAsset.location:(selectedOffice||''));
@@ -5203,6 +5217,7 @@ function saveScannedAsset(){
     regAcc:(typeof currentLocation!=='undefined'&&currentLocation)?currentLocation.acc:null,
     regAt:(typeof currentLocation!=='undefined'&&currentLocation)?currentLocation.at:null,
     brand:(document.getElementById('scanAddAssetBrand')||{}).value.trim()||'—',
+    model:(document.getElementById('scanAddAssetModel')||{}).value.trim()||'',
     serial:(document.getElementById('scanAddAssetSerial')||{}).value.trim()||'N/A',
     status:(document.getElementById('scanAddAssetStatus')||{}).value||'Serviceable',
     location:(document.getElementById('scanAddAssetLocation')||{}).value.trim()||selectedOffice||'Not Set',
@@ -5468,6 +5483,7 @@ async function onQRDecoded(rawText, options) {
       serial:(eq&&eq.serial)||data.serial||'—',
       owner:(found.staff&&found.staff.name)||data.owner||'—',
       brand:(eq&&eq.brand)||data.brand||'—',
+      model:(eq&&eq.model)||data.model||'',
       status:(eq&&eq.status)||data.status||'Serviceable',
       location:(eq&&eq.location)||data.location||'—',
       acquiredDate:(eq&&eq.acquiredDate)||data.acquiredDate||'—',

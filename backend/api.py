@@ -843,6 +843,7 @@ class Handler(BaseHTTPRequestHandler):
             "id": row["asset_id"],
             "name": row["asset_name"],
             "brand": row["brand"] or "",
+            "model": row["model"] or "",
             "serial": row["serial_no"] or "",
             "status": row["condition"] or "",
             "amount": float(row["acquisition_cost"] or 0),
@@ -861,7 +862,7 @@ class Handler(BaseHTTPRequestHandler):
         con = connect()
         try:
             rows = con.execute(
-                "SELECT asset_id, asset_name, brand, serial_no, `condition`, acquisition_cost,"
+                "SELECT asset_id, asset_name, brand, model, serial_no, `condition`, acquisition_cost,"
                 " category, acquisition_date, location, last_scan_date, last_scan_location,"
                 " office, staff_id, owner_name, owner_position"
                 " FROM assets WHERE is_trashed = 0 ORDER BY asset_id"
@@ -883,6 +884,7 @@ class Handler(BaseHTTPRequestHandler):
                         "id",
                         "name",
                         "brand",
+                        "model",
                         "serial",
                         "owner",
                         "dept",
@@ -917,7 +919,7 @@ class Handler(BaseHTTPRequestHandler):
         con = connect()
         try:
             row = con.execute(
-                "SELECT asset_id, asset_name, brand, serial_no, `condition`, acquisition_cost,"
+                "SELECT asset_id, asset_name, brand, model, serial_no, `condition`, acquisition_cost,"
                 " category, acquisition_date, location, last_scan_date, last_scan_location,"
                 " office, staff_id, owner_name, owner_position"
                 " FROM assets WHERE asset_id = %s AND is_trashed = 0",
@@ -956,12 +958,12 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read_json()
         if body is None:
             return
-        allowed = {"status", "location", "amount", "acquiredDate", "remarks"}
+        allowed = {"status", "location", "amount", "acquiredDate", "remarks", "brand", "model"}
         changes = {k: body[k] for k in allowed if k in body}
         if not changes:
             self._error(
                 400,
-                "No supported fields supplied (status, location, amount, acquiredDate, remarks)",
+                "No supported fields supplied (status, location, amount, acquiredDate, remarks, brand, model)",
             )
             return
         con = connect()

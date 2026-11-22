@@ -237,6 +237,7 @@ erDiagram
         int user_id FK
         string asset_name
         string brand
+        string model
         string serial_no
         string category
         string condition
@@ -439,6 +440,7 @@ classDiagram
         +string assetId
         +string name
         +string brand
+        +string model
         +string serialNo
         +string category
         +string condition

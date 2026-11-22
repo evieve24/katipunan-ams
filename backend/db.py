@@ -211,6 +211,7 @@ CREATE TABLE IF NOT EXISTS assets (
     is_trashed TINYINT NOT NULL DEFAULT 0,
     sync_status VARCHAR(40) NOT NULL DEFAULT 'synced',
     brand VARCHAR(190),
+    model VARCHAR(190),
     staff_id VARCHAR(60),
     owner_name VARCHAR(190),
     owner_position VARCHAR(190),
@@ -512,6 +513,13 @@ def init_db() -> None:
     con = connect()
     try:
         con.executescript(SCHEMA)
+        # Add the model column to databases created before it was introduced.
+        asset_cols = {
+            row["Field"]
+            for row in con.execute("SHOW COLUMNS FROM `assets`").fetchall()
+        }
+        if "model" not in asset_cols:
+            con.execute("ALTER TABLE `assets` ADD COLUMN `model` VARCHAR(190) NULL AFTER `brand`")
         ensure_foreign_keys(con)
         existing = con.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
         if existing == 0:

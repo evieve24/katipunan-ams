@@ -171,7 +171,7 @@ function lcRender(){
   const el=document.getElementById('lcTable');if(!el)return;
   const all=lcAll();
   const q=(lcState.q||'').toLowerCase().trim();
-  const rows=all.filter(a=>(lcState.stage==='all'||a.stage===lcState.stage)&&(!q||[a.eq.id,a.eq.name,a.eq.brand,a.owner].join(' ').toLowerCase().includes(q)));
+  const rows=all.filter(a=>(lcState.stage==='all'||a.stage===lcState.stage)&&(!q||[a.eq.id,a.eq.name,a.eq.brand,a.eq.model,a.owner].join(' ').toLowerCase().includes(q)));
   window._lcRows=rows;
   (function(){
     const n=all.length,pes=pfPeso;
@@ -198,7 +198,7 @@ function lcRender(){
   el.innerHTML=rows.length?`<table class="pf-table" style="min-width:0"><thead><tr><th>Stage</th><th>Asset</th><th>Accountable</th><th>Acquired</th><th>Useful life</th><th>Remaining</th><th>Current condition</th><th>Repair history</th><th>Maintenance cost</th><th></th></tr></thead><tbody>`+
     rows.map((a,i)=>{
       return `<tr><td><span class="gso-chip ${LC_STAGES[a.stage].cls}">${LC_STAGES[a.stage].label}</span></td>
-      <td><b>${pfEsc(a.eq.name)}</b><div class="pf-sub">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}</div></td><td>${pfEsc(a.owner)}</td>
+      <td><b>${pfEsc(a.eq.name)}</b><div class="pf-sub">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}${a.eq.model?' '+pfEsc(a.eq.model):''}</div></td><td>${pfEsc(a.owner)}</td>
       <td style="white-space:nowrap">${a.acq?a.acq.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}):'<span class="pf-sub">Not set</span>'}</td>
       <td style="white-space:nowrap">${a.life} yrs${a.lifeDefault?' <span class="pf-sub">(default)</span>':''}</td>
       <td style="white-space:nowrap">${a.rul===null?'<span class="pf-sub">—</span>':a.rul<=0?`<span class="pf-overdue">Ended ${pfYears(a.rul)} ago</span>`:pfYears(a.rul)}</td>
@@ -220,7 +220,7 @@ function lcTimeline(i){
   ev.sort((x,y)=>x.d-y.d);
   const eol=a.acq?new Date(a.acq.getTime()+a.life*31557600000):null;
   const html=`<div style="font-size:1.05rem;font-weight:700;color:var(--text-dark)">${pfEsc(a.eq.name)} <span class="gso-chip ${LC_STAGES[a.stage].cls}" style="vertical-align:middle">${LC_STAGES[a.stage].label}</span></div>
-    <div class="pf-sub" style="margin-bottom:12px">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')} · ${pfEsc(a.owner)}</div>
+    <div class="pf-sub" style="margin-bottom:12px">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}${a.eq.model?' '+pfEsc(a.eq.model):''} · ${pfEsc(a.owner)}</div>
     <div class="pf-sub" style="margin-bottom:12px"><b>Next step:</b> ${lcNext(a.stage)}</div>
     <div class="pf-cards" style="margin-bottom:12px">
       <div class="pf-stat"><div class="v" style="font-size:1rem">${a.rul===null?'—':a.rul<=0?'Ended':pfYears(a.rul)}</div><div class="l">Remaining useful life</div></div>
@@ -339,7 +339,7 @@ function _csvDl(name,rows){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""'
   const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
 function exportMasterCSV(){const list=getAllEquipment();
-  const cols=['id','name','description','brand','serial','category','status','location','owner','amount','acquired','acquisitionDate','usefulLife','life','regLat','regLng','lastScanLat','lastScanLng'];
+  const cols=['id','name','description','brand','model','serial','category','status','location','owner','amount','acquired','acquisitionDate','usefulLife','life','regLat','regLng','lastScanLat','lastScanLng'];
   const used=cols.filter(c=>list.some(e=>e&&e[c]!=null&&e[c]!==''));
   _csvDl('asset_master_list_'+new Date().toISOString().slice(0,10)+'.csv',[used].concat(list.map(e=>used.map(c=>e[c]))));
   logAction('Downloaded master list CSV ('+list.length+' assets)');}
