@@ -41,6 +41,11 @@ function getStoredPhoto(key){
   try{
     const fresh=JSON.parse(localStorage.getItem('mets_photos')||'{}');
     if(fresh&&Object.prototype.hasOwnProperty.call(fresh,key))return fresh[key];
+    if(fresh&&typeof fresh==='object'){
+      const lower=String(key).toLowerCase();
+      const alt=Object.keys(fresh).find(function(k){return String(k).toLowerCase()===lower;});
+      if(alt)return fresh[alt];
+    }
   }catch(e){}
   return photoStore[key];
 }
