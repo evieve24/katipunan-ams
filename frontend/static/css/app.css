@@ -1647,6 +1647,12 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
 .pf-panel h4{font-size:0.8rem;color:var(--text-dark);margin-bottom:8px}
 .pf-chartbox{position:relative;height:210px}
 .pf-table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+/* Neutral scroll container for tables that are not already wrapped. */
+.table-container{
+  width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  border-radius:var(--radius);
+}
+.table-container > table{min-width:max-content;}
 .pf-table{width:100%;border-collapse:collapse;min-width:1060px}
 .pf-table th{background:var(--navy);color:var(--gold);padding:8px 10px;font-size:0.68rem;text-align:left;white-space:nowrap;position:sticky;top:0}
 .pf-table td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:0.74rem;color:var(--text-dark);vertical-align:top}

@@ -5462,3 +5462,39 @@ function ms_showToast(msg){
     if (typeof stopMobileQRScan === 'function') stopMobileQRScan();
   });
 })();
+
+/* Keep every table inside a horizontal-scroll container. This also catches
+   tables produced later by reports, sync history, notifications and forecast
+   cards, without double-wrapping the equipment and forecast table wrappers. */
+(function () {
+  let scheduled = false;
+  function wrapTables(root) {
+    const scope = root || document;
+    scope.querySelectorAll('table').forEach(function (table) {
+      if (!table.parentNode) return;
+      if (table.closest('.table-container, .pf-table-wrap, .equip-table-wrap, #print-area, .report-window, #qr-canvas-wrap, #qr-reader, #msInlineReader')) return;
+      if (table.closest('div[style*="-9999px"]')) return;
+      let overflowX = '';
+      try { overflowX = getComputedStyle(table.parentNode).overflowX; } catch (e) {}
+      if (overflowX === 'auto' || overflowX === 'scroll') return;
+      const wrap = document.createElement('div');
+      wrap.className = 'table-container';
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  }
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      wrapTables(document);
+    }, 40);
+  }
+  window.wrapAllTables = wrapTables;
+  document.addEventListener('DOMContentLoaded', schedule);
+  if (document.body) {
+    schedule();
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+})();
