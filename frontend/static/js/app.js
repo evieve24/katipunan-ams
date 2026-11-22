@@ -2354,12 +2354,12 @@ function generateQRDataURL(text,size){
 }
 
 function katFindAsset(assetId){
-  const id=String(assetId||'').trim();
+  const id=String(assetId||'').trim().toUpperCase();
   if(!id)return {eq:null,staff:null};
   for(const list of Object.values(staffData)){
     if(!Array.isArray(list))continue;
     for(const s of list){
-      const eq=(s.equipment||[]).find(e=>String(e.id)===id);
+      const eq=(s.equipment||[]).find(e=>String(e.id||'').trim().toUpperCase()===id);
       if(eq)return {eq,staff:s};
     }
   }
@@ -3235,7 +3235,7 @@ function assetIdPrefixForName(name){
 }
 function allExistingAssetIds(){
   const used=new Set();
-  const add=id=>{const value=String(id||'').toUpperCase();if(value)used.add(value);};
+  const add=id=>{const value=String(id||'').trim().toUpperCase();if(value)used.add(value);};
   for(const list of Object.values(staffData)){
     if(!Array.isArray(list))continue;
     for(const staff of list){
@@ -5500,16 +5500,35 @@ async function onQRDecoded(rawText, options) {
     try{data=JSON.parse(rawText);}
     catch{data={id:String(rawText||'').trim()};}
     if(!data.id&&data.assetId)data.id=data.assetId;
+    if(!data.id&&data.asset_id)data.id=data.asset_id;
+    if(!data.id&&data.assetID)data.id=data.assetID;
+    data.id=String(data.id||'').trim();
     const found=katFindAsset(data.id);
+    // If the local copy is stale, check the server before offering Add Asset.
+    let serverAsset=null;
+    if(!found.eq&&data.id&&navigator.onLine&&token){
+      try{
+        const res=await fetch('/api/assets/'+encodeURIComponent(data.id),{
+          headers:{Authorization:'Bearer '+token},cache:'no-store'
+        });
+        if(res.ok){
+          const payload=await res.json();
+          if(payload&&payload.asset&&String(payload.asset.id||'').trim().toUpperCase()===data.id.toUpperCase()){
+            serverAsset=payload.asset;
+            found.eq=serverAsset;
+          }
+        }
+      }catch(e){}
+    }
     const eq=found.eq;
-    const existsAnywhere=!!eq||(typeof allExistingAssetIds==='function'&&allExistingAssetIds().has(String(data.id||'').toUpperCase()));
+    const existsAnywhere=!!eq||(typeof allExistingAssetIds==='function'&&allExistingAssetIds().has(String(data.id||'').trim().toUpperCase()));
     const addScannedBtn=document.getElementById('addScannedAssetBtn');
     if(addScannedBtn)addScannedBtn.style.display=existsAnywhere?'none':'flex';
     scannedAsset={
       id:data.id||(eq?eq.id:rawText),
       name:(eq&&eq.name)||data.name||'Unknown Asset',
       serial:(eq&&eq.serial)||data.serial||'—',
-      owner:(found.staff&&found.staff.name)||data.owner||'—',
+      owner:(found.staff&&found.staff.name)||(eq&&eq.owner)||data.owner||'—',
       brand:(eq&&eq.brand)||data.brand||'—',
       model:(eq&&eq.model)||data.model||'',
       status:(eq&&eq.status)||data.status||'Serviceable',
