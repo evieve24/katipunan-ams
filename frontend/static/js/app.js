@@ -2914,7 +2914,7 @@ function reportPreviewToolbar(){
     <div style="font-size:0.72rem;color:#4a5568;flex:1;min-width:180px">The print dialog opens automatically. Use this button to print again.</div>
     <button onclick="window.print()" style="border:none;border-radius:6px;padding:8px 14px;background:#0d1b3e;color:#e8c96d;font-family:inherit;font-size:0.74rem;font-weight:700;cursor:pointer">🖨 Print Report</button>
     <button onclick="window.close()" style="border:1px solid #d4c9a8;border-radius:6px;padding:8px 14px;background:#fff;color:#4a5568;font-family:inherit;font-size:0.74rem;font-weight:600;cursor:pointer">✕ Close</button>
-    <div style="flex-basis:100%;font-size:0.68rem;color:#8a6d3b">In the print dialog, choose your physical printer under <b>Destination</b>. Choosing “Microsoft Print to PDF” saves a file instead of printing.</div>
+    <div style="flex-basis:100%;font-size:0.68rem;color:#8a6d3b">In the print dialog, choose your physical printer under <b>Destination</b>. Choosing “Microsoft Print to PDF” saves a file instead of printing. Only printers currently connected to this computer appear in the list.</div>
   </div>`;
 }
 
