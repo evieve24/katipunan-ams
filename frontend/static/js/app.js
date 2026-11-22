@@ -2383,7 +2383,9 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
   // Reset download state while the new QR is generated.
   currentQRData={eqId,eqName,dataURL:null};
   const dlBtn=document.getElementById('qrDownloadBtn');
+  const prBtn=document.getElementById('qrPrintBtn');
   if(dlBtn){dlBtn.disabled=true;dlBtn.style.opacity='.55';dlBtn.style.cursor='not-allowed';dlBtn.textContent='Generating QR…';}
+  if(prBtn){prBtn.disabled=true;prBtn.style.opacity='.55';prBtn.style.cursor='not-allowed';}
   // Populate header
   document.getElementById('qrEqId').textContent=eqId;
   document.getElementById('qrEqName').textContent=`${eqName} · ${ownerName}`;
@@ -2450,6 +2452,7 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
   setTimeout(()=>{
     const dataURL=generateQRDataURL(payload,420);
     const dlBtn=document.getElementById('qrDownloadBtn');
+    const prBtn=document.getElementById('qrPrintBtn');
     if(dataURL){
       const img=document.createElement('img');
       img.src=dataURL;
@@ -2459,10 +2462,12 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
       wrap.appendChild(img);
       currentQRData={eqId,eqName,dataURL};
       if(dlBtn){dlBtn.disabled=false;dlBtn.style.opacity='1';dlBtn.style.cursor='pointer';dlBtn.textContent='⬇ Download QR';}
+      if(prBtn){prBtn.disabled=false;prBtn.style.opacity='1';prBtn.style.cursor='pointer';}
     }else{
       wrap.innerHTML=`<div style="padding:20px;color:var(--red);font-size:0.75rem">QR generation failed. Asset ID: ${eqId}</div>`;
       currentQRData={eqId,eqName,dataURL:null};
       if(dlBtn){dlBtn.disabled=true;dlBtn.style.opacity='.55';dlBtn.style.cursor='not-allowed';dlBtn.textContent='QR unavailable';}
+      if(prBtn){prBtn.disabled=true;prBtn.style.opacity='.55';prBtn.style.cursor='not-allowed';}
     }
   },50);
 
@@ -2513,22 +2518,18 @@ function downloadQRBlob(blob, fileName, eqId) {
   logAction('Downloaded QR for ' + eqId);
 }
 
-function downloadQR(){
+function buildQRTagCanvas(callback){
   const eqId=currentQRData?.eqId||'equipment';
   const eqName=currentQRData?.eqName||'';
   const qrDataURL=currentQRData?.dataURL;
   if(!qrDataURL){alert('QR not ready yet. Please wait a moment and try again.');return;}
-
   // Build a nice printable tag: banner + QR + label
   const S=420, pad=18, bannerH=54, labelH=76;
   const W=S+pad*2, H=bannerH+pad+S+pad+labelH;
   const c=document.createElement('canvas');
   c.width=W; c.height=H;
   const ctx=c.getContext('2d');
-
-  // White bg
   ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
-
   // Top navy banner
   ctx.fillStyle='#0d1b3e'; ctx.fillRect(0,0,W,bannerH);
   ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -2536,16 +2537,11 @@ function downloadQR(){
   ctx.fillText('GOVERNMENT PROPERTY',W/2,bannerH*0.35);
   ctx.font='11px Arial,sans-serif'; ctx.fillStyle='#e8c96d';
   ctx.fillText('DO NOT REMOVE THIS TAG',W/2,bannerH*0.72);
-
-  // Draw QR image
   const qrImg=new Image();
   qrImg.onload=()=>{
     ctx.drawImage(qrImg,pad,bannerH+pad,S,S);
-
-    // Label area
     const ly=bannerH+pad+S+pad;
     ctx.fillStyle='#f2f2f2'; ctx.fillRect(0,ly,W,labelH);
-    // thin gold line separator
     ctx.fillStyle='#c9a84c'; ctx.fillRect(0,ly,W,2);
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillStyle='#0d1b3e'; ctx.font='bold 16px Arial,sans-serif';
@@ -2555,13 +2551,20 @@ function downloadQR(){
     ctx.fillText(nm,W/2,ly+42);
     ctx.font='9px Arial,sans-serif'; ctx.fillStyle='#888888';
     ctx.fillText('LGU Katipunan Asset Management System',W/2,ly+62);
-
+    callback(c,eqId,eqName);
+  };
+  qrImg.onerror=function(){
+    alert('Could not load the QR image. Please close and generate it again.');
+  };
+  qrImg.src=qrDataURL;
+}
+function downloadQR(){
+  buildQRTagCanvas((c,eqId)=>{
     const safeId=String(eqId).replace(/[^\w.-]+/g,'_');
     const fileName='QR_'+safeId+'.png';
     if(c.toBlob){
       c.toBlob(function(blob){ saveQRBlob(blob, fileName, eqId); }, 'image/png');
     }else{
-      // Very old browsers: direct data-URL download.
       const a=document.createElement('a');
       a.href=c.toDataURL('image/png');
       a.download=fileName;
@@ -2570,11 +2573,29 @@ function downloadQR(){
       a.remove();
       logAction('Downloaded QR for '+eqId);
     }
-  };
-  qrImg.onerror=function(){
-    alert('Could not load the QR image. Please close and generate it again.');
-  };
-  qrImg.src=qrDataURL;
+  });
+}
+function printQR(){
+  buildQRTagCanvas((c,eqId)=>{
+    const dataUrl=c.toDataURL('image/png');
+    const w=window.open('','_blank');
+    if(!w){alert('Allow pop-ups for this site to print QR tags.');return;}
+    const safeTitle=String(eqId).replace(/[<>&"]/g,'');
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR '+safeTitle+'</title>'+
+      '<style>@page{margin:12mm}html,body{margin:0;padding:0;background:#fff}body{display:flex;justify-content:center;align-items:flex-start}img{width:75mm;height:auto;display:block}</style>'+
+      '</head><body><img id="qr-print-tag" src="'+dataUrl+'" alt="Asset QR Code"></body></html>');
+    w.document.close();
+    const img=w.document.getElementById('qr-print-tag');
+    if(img){
+      img.onload=function(){
+        setTimeout(function(){try{w.focus();w.print();}catch(e){}},250);
+      };
+      if(img.complete){
+        setTimeout(function(){try{w.focus();w.print();}catch(e){}},250);
+      }
+    }
+    logAction('Printed QR for '+eqId);
+  });
 }
 document.getElementById('qrModal').addEventListener('click',function(e){if(e.target===this)closeQRModal();});
 
