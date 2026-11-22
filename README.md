@@ -40,6 +40,67 @@ role and sign in with one of the accounts below.
 The server prints the URL and the MariaDB connection on startup. It creates the
 `katipunan_ams` database and its tables automatically on first run.
 
+### Run in VS Code
+
+1. Open VS Code.
+2. Choose **File → Open Folder** and select:
+
+   ```text
+   C:\Users\offic\Documents\Default Project
+   ```
+
+3. Open the integrated terminal with **Ctrl + `** (or **Terminal → New Terminal**).
+4. Make sure XAMPP MySQL is running:
+
+   ```powershell
+   C:\xampp\mysql_start.bat
+   ```
+
+5. Go to the project folder and install the dependency — first time only:
+
+   ```powershell
+   cd "C:\Users\offic\Documents\Default Project"
+   python -m pip install -r requirements.txt
+   ```
+
+6. Start the system:
+
+   ```powershell
+   python backend\server.py
+   ```
+
+7. Open the app:
+
+   ```text
+   http://localhost:8080/
+   ```
+
+8. Stop the server with **Ctrl + C** in the VS Code terminal.
+
+Optional virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python backend\server.py
+```
+
+If PowerShell blocks activation, run this once in the same terminal:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Optional temporary public link, in a second VS Code terminal:
+
+```powershell
+& "C:\Users\offic\AppData\Local\Temp\opencode\cloudflared\cloudflared.exe" tunnel --url http://localhost:8080 --no-autoupdate
+```
+
+Copy the `https://...trycloudflare.com` URL it prints. Keep both terminals open
+while using the public link.
+
 To create or verify the database manually, import the complete installation
 script (it is safe to re-run; all tables use `IF NOT EXISTS`):
 
