@@ -37,6 +37,13 @@ const staffData = {};
 let navStack=[], currentOfficeId=null, currentDeptId=null, currentStaff=null;
 let activityLog=JSON.parse(localStorage.getItem('mets_log')||'[]');
 let photoStore=JSON.parse(localStorage.getItem('mets_photos')||'{}');
+function getStoredPhoto(key){
+  try{
+    const fresh=JSON.parse(localStorage.getItem('mets_photos')||'{}');
+    if(fresh&&Object.prototype.hasOwnProperty.call(fresh,key))return fresh[key];
+  }catch(e){}
+  return photoStore[key];
+}
 let currentLocation=null, currentQRData=null;
 let lockTimer=null, lockMinutes=10;
 let statusChartInstance=null;
@@ -1544,7 +1551,7 @@ function showStaff(deptId){
   document.getElementById('staff-title').textContent=`👥 ${deptName}`;
   document.getElementById('staff-subtitle').textContent=`${list.length} personnel — click to view profile`;
   document.getElementById('staff-grid-content').innerHTML=list.map(s=>{
-    const photo=photoStore[`avatar_${s.id}`];
+    const photo=getStoredPhoto(`avatar_${s.id}`);
     return`<div class="staff-card" style="position:relative">
       <div onclick="showProfile(getStaff('${deptId}','${s.id}'))" style="cursor:pointer">
         <div class="staff-avatar" style="background:${s.color}">${photo?`<img src="${photo}" alt="${s.initials}">`:`<span>${s.initials}</span>`}</div>
@@ -1570,9 +1577,9 @@ function showProfile(staff){
   if(!staff)return;
   currentStaff=staff;
   navStack.push({label:staff.name,fn:()=>showProfile(staff)});
-  const photo=photoStore[`avatar_${staff.id}`];
+  const photo=getStoredPhoto(`avatar_${staff.id}`);
   const eqRows=staff.equipment.map(eq=>{
-    const eqPhoto=photoStore[`eq_${eq.id}`];
+    const eqPhoto=getStoredPhoto(`eq_${eq.id}`);
     const loc=eq.location||'Not Set';
     const acquiredDate=eq.acquiredDate||'N/A';
     const amount=eq.amount||'';
@@ -1951,7 +1958,7 @@ function uploadAvatarPhoto(staffId,input){
   reader.readAsDataURL(file);
 }
 function openPhotoLightbox(eqId){
-  const src=photoStore[`eq_${eqId}`];if(!src)return;
+  const src=getStoredPhoto(`eq_${eqId}`);if(!src)return;
   const lb=document.getElementById('photoLightbox');
   const img=document.getElementById('photoLightboxImg');
   img.src=src;
@@ -2137,7 +2144,7 @@ function renderEquipmentMaster(){
       <table class="equip-table">
         <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th>Transfer</th><th>Repairs</th><th>Borrow</th><th>Actions</th></tr></thead>
         <tbody>${filtered.map(eq=>{
-          const eqPhoto=photoStore[`eq_${eq.id}`];
+          const eqPhoto=getStoredPhoto(`eq_${eq.id}`);
           const cat=getCategory(eq);
           return`<tr>
             <td><strong>${eq.id}</strong></td><td>${eq.name}</td><td>${eq.brand||'—'}</td><td>${eq.model||'—'}</td>
@@ -5071,7 +5078,14 @@ function saveUpdate() {
     if (typeof persistAssets === 'function') persistAssets();
   }
   if (photo) {
-    photoStore[`eq_${assetId}`] = photo;
+    const photoId=(localEq&&localEq.id)||assetId;
+    let stored=photoStore;
+    try{
+      const fresh=JSON.parse(localStorage.getItem('mets_photos')||'{}');
+      if(fresh&&typeof fresh==='object'&&!Array.isArray(fresh))stored=fresh;
+    }catch(e){}
+    stored[`eq_${photoId}`]=photo;
+    photoStore=stored;
     try{ localStorage.setItem('mets_photos', JSON.stringify(photoStore)); }catch(e){}
   }
 
