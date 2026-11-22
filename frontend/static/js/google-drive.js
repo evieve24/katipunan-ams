@@ -100,6 +100,8 @@ function gdRenderSetup() {
   if (msg && !configured) msg.textContent = '';
   const originEl = document.getElementById('gdpSetupOrigin');
   if (originEl) originEl.textContent = location.origin;
+  const currentOriginEl = document.getElementById('gdpCurrentOrigin');
+  if (currentOriginEl) currentOriginEl.textContent = location.origin;
   const status = document.getElementById('gdpSetupStatus');
   if (status) {
     const secure =
@@ -484,8 +486,11 @@ function connectGoogleDrive(forceAccountChoice) {
       detail = message;
     } else if (text.indexOf('popup') >= 0) {
       message =
-        'Google sign-in popup was blocked or closed. Allow popups for this site and try again.';
-      detail = message;
+        'Google sign-in was blocked. The popup was closed, or this origin is not authorized.';
+      detail =
+        'Allow popups for this site. If this page is a tunnel or a new domain, add ' +
+        location.origin +
+        ' to Authorized JavaScript origins in the OAuth client.';
     }
     ms_showToast(message);
     const note = document.getElementById('gdpStorageNote');
