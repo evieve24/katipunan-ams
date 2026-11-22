@@ -557,6 +557,13 @@
             '🔔 ' + data.item.label + ' — ' + data.item.actor_name
           );
         }
+        // Pull the latest shared state immediately so photos and asset
+        // changes appear on other devices without waiting for the next poll.
+        try {
+          if (window.KatLiveRefresh && typeof window.KatLiveRefresh.check === 'function') {
+            setTimeout(function(){ window.KatLiveRefresh.check(true); }, 200);
+          }
+        } catch (e) {}
       } else if (data.type === 'read') {
         if (data.all) {
           items.forEach(function (item) {

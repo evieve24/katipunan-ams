@@ -731,7 +731,7 @@ window.resetPasswordCredentials=function(){
     mets_theme:1,mets_camera_id:1,mets_sidebar_collapsed:1,
     mets_last_backup_drive:1,mets_sync_history:1
   };
-  const POLL_MS=5000;
+  const POLL_MS=3000;
   let lastVersion=window.__KAT_STATE_VERSION__||'';
   let timer=null,checking=false,deferred=false,deferredNotified=false;
 
