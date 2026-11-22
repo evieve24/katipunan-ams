@@ -470,21 +470,27 @@ function connectGoogleDrive(forceAccountChoice) {
   function reportError(code) {
     const text = String(code || 'unknown');
     let message = 'Google sign-in failed: ' + text;
+    let detail = message;
     if (text === 'access_denied') {
-      message = 'Google sign-in was cancelled or access was denied.';
+      message = 'Google denied access — this account is not an approved tester.';
+      detail =
+        'The Google OAuth app is still in Testing mode. Add this Gmail under Google Cloud Console → OAuth consent screen → Audience → Test users, or publish the app, then try again.';
     } else if (text === 'origin_mismatch') {
       message =
         'Google origin mismatch. Add ' + location.origin + ' to Authorized JavaScript origins.';
+      detail = message;
     } else if (text === 'invalid_client') {
       message = 'The Google client ID is invalid. Check the OAuth Web client ID.';
+      detail = message;
     } else if (text.indexOf('popup') >= 0) {
       message =
         'Google sign-in popup was blocked or closed. Allow popups for this site and try again.';
+      detail = message;
     }
     ms_showToast(message);
     const note = document.getElementById('gdpStorageNote');
-    if (note) note.textContent = message;
-    logAction(message);
+    if (note) note.textContent = detail;
+    logAction(detail);
   }
 
   try {
