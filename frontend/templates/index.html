@@ -422,6 +422,7 @@
     <div class="nav-item" onclick="showSettings()"><span class="icon">⚙️</span><span class="label">Settings</span></div>
     <div class="nav-item" onclick="showGSORecords()"><span class="icon">📋</span><span class="label">GSO Records</span><span class="count" id="gsoRecordsBadge" style="background:var(--red);color:#fff">0</span></div>
     <div class="nav-item" onclick="showProcurementForecast()"><span class="icon">🛒</span><span class="label">Procurement Forecast</span><span class="count" id="pfBadge" style="background:var(--red);color:#fff;display:none">0</span></div>
+    <div class="nav-item" id="navBackup" onclick="openGDriveProfile()"><span class="icon">💾</span><span class="label">Backup</span></div>
 
   </nav>
 
@@ -1513,7 +1514,11 @@
     </div>
     <div class="gdp-action" id="gdpBackupNow" onclick="closeGDriveProfile();backupToGoogleDrive()" style="display:none;">
       <i class="ti ti-cloud-upload" style="background:rgba(52,168,83,0.15);color:#34A853;"></i>
-      <div><div class="gdp-action-txt">Back Up Now</div><div class="gdp-action-sub">Upload the backup ZIP (data + reports) to Google Drive</div></div>
+      <div><div class="gdp-action-txt">Back Up to Google Drive</div><div class="gdp-action-sub">Upload the backup ZIP (data + reports) to Google Drive</div></div>
+    </div>
+    <div class="gdp-action" id="gdpBackupDisk" onclick="closeGDriveProfile();backupToHardDrive()" style="display:none;">
+      <i class="ti ti-device-floppy" style="background:rgba(201,168,76,0.15);color:#c9a84c;"></i>
+      <div><div class="gdp-action-txt">Back Up to Hard Drive</div><div class="gdp-action-sub">Save the backup ZIP (data + reports) to this device</div></div>
     </div>
     <div class="gdp-action" id="gdpConnectAction" onclick="connectGoogleDrive(true)">
       <i class="ti ti-brand-google-drive" style="background:rgba(52,168,83,0.15);color:#34A853;"></i>

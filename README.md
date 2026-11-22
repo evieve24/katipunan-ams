@@ -57,7 +57,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | --- | --- | --- | --- |
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | Inspection / verification views |
-| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Day-to-day asset operations |
+| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Asset operations, inventory, forecasting, backups, sync |
 | `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped views |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,

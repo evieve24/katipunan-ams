@@ -265,8 +265,11 @@ function gdRenderAccount() {
   if (connectAction) connectAction.style.display = connected ? 'none' : 'flex';
   const switchAction = document.getElementById('gdpSwitchAccount');
   if (switchAction) switchAction.style.display = connected ? 'flex' : 'none';
+  const canBackup = typeof can !== 'function' || can('backup');
   const backupNow = document.getElementById('gdpBackupNow');
-  if (backupNow) backupNow.style.display = connected ? 'flex' : 'none';
+  if (backupNow) backupNow.style.display = connected && canBackup ? 'flex' : 'none';
+  const backupDisk = document.getElementById('gdpBackupDisk');
+  if (backupDisk) backupDisk.style.display = canBackup ? 'flex' : 'none';
   const logout = document.getElementById('gdpLogoutBtn');
   if (logout) logout.style.display = connected ? 'flex' : 'none';
 

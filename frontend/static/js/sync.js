@@ -348,7 +348,7 @@ function exportActivityLogCSV(){_csvDl('activity_log.csv',[['User','Action','Dat
 const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','view:reports','updatestatus','repair'],
-  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','editasset','updatestatus','qr','borrow','repair'],
+  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','view:forecast','editasset','updatestatus','qr','borrow','repair','backup'],
   officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}
@@ -605,6 +605,8 @@ window.resetPasswordCredentials=function(){
       const k=Object.keys(map).find(x=>(n.getAttribute('onclick')||'').indexOf(x)>-1);
       if(k)n.style.display=can(map[k])?'':'none';
     });
+    const nb=document.getElementById('navBackup');
+    if(nb)nb.style.display=can('backup')?'':'none';
   }
   const pl=window._doPostLogin;
   window._doPostLogin=function(){const r=pl.apply(this,arguments);roleNav();setTimeout(reviewPending,700);return r;};
