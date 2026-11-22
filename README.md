@@ -61,7 +61,8 @@ tables. Default login accounts are seeded by the Python server on first start.
 | `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped views |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
-> disable, delete, and reset accounts from **User administration**.
+> disable, delete, and reset accounts from **User administration**, or allow a
+> user to reset their own password through **Forgot password?**.
 >
 > Users may also **sign up** from the login screen for the Inspectorate, GSO
 > Office, and Municipal Office Head roles. The account is stored in MariaDB
@@ -215,6 +216,10 @@ Default Project/
   server.
 - Passwords are hashed with PBKDF2-SHA256 (260,000 iterations). Sessions use
   random bearer tokens valid for 12 hours.
+- Self-service password recovery uses the login screen's **Forgot password?**
+  flow. The GSO-OIC must first click **Allow reset** for that account in
+  **User Administration**. Permission is one-time and expires after 24 hours;
+  the reset invalidates all existing sessions for that user.
 
 ## QR tags and scanning
 
@@ -550,6 +555,7 @@ require `Authorization: Bearer <token>`.
 | GET | `/api/config` | Public configuration (Google client ID) |
 | POST | `/api/config` | Save the Google OAuth client ID (GSO-OIC) |
 | POST | `/api/auth/password` | Change own password |
+| POST | `/api/auth/password-reset` | Complete a self-service reset after GSO-OIC permission |
 | GET | `/api/state/version` | Lightweight content-hash version for cross-user refresh |
 | GET | `/api/state` | Full application state (`version`, `updated_at`) |
 | PUT | `/api/state` | Save state keys (`{"updates":{...}}`) |

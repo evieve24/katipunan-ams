@@ -168,6 +168,41 @@
       showLoginError('Passwords are managed on the server. Ask the GSO-OIC to reset your password.');
     };
 
+    window.saveResetPassword = function () {
+      var errorEl = byId('rpError');
+      var username = ((byId('rpUsername') || {}).value || '').trim();
+      var newPassword = (byId('rpNewPw') || {}).value || '';
+      var confirmPassword = (byId('rpConfirmPw') || {}).value || '';
+      function fail(message) {
+        if (errorEl) errorEl.textContent = message;
+      }
+      if (!username) { fail('Enter your username.'); return; }
+      if (newPassword.length < 8) { fail('Password must be at least 8 characters.'); return; }
+      if (newPassword !== confirmPassword) { fail('Passwords do not match.'); return; }
+      if (errorEl) errorEl.textContent = 'Saving new password…';
+      fetch('/api/auth/password-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ username: username, newPassword: newPassword })
+      }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (!response.ok) throw new Error(data.error || 'Password reset failed.');
+          return data;
+        });
+      }).then(function () {
+        if (errorEl) errorEl.textContent = '';
+        try { if (typeof closeForgotPassword === 'function') closeForgotPassword(); } catch (e) {}
+        var loginUser = byId('login-pw-username');
+        if (loginUser) loginUser.value = username;
+        var loginPassword = byId('login-pw-password');
+        if (loginPassword) { loginPassword.value = ''; loginPassword.focus(); }
+        showLoginError('Password reset successful. Sign in with your new password.');
+      }).catch(function (err) {
+        fail(err.message || 'Password reset failed. Ask the GSO-OIC to allow it.');
+      });
+    };
+
     return;
   }
 

@@ -494,7 +494,7 @@ window.resetPasswordCredentials=function(){
   window.selectRole=function(perm){
     window._pendingRole=perm;attempts=0;err('');
     $('roleSelectScreen').style.display='none';
-    const fl=$('forgotPasswordLink');if(fl)fl.style.display='none';
+    const fl=$('forgotPasswordLink');if(fl)fl.style.display='block';
     $('loginRoleName').textContent=ROLES[perm];
     ['login-pw-username','login-pw-password'].forEach(id=>{const e=$(id);if(e)e.value='';});
     const pm=$('login-pin-mode'),wm=$('login-pw-mode');if(pm)pm.style.display='none';if(wm)wm.style.display='';

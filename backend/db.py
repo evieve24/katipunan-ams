@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(40) NOT NULL,
     office VARCHAR(80),
     active TINYINT NOT NULL DEFAULT 1,
+    password_reset_allowed TINYINT NOT NULL DEFAULT 0,
+    password_reset_allowed_at VARCHAR(40),
     created_at VARCHAR(40) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ;
@@ -520,6 +522,19 @@ def init_db() -> None:
         }
         if "model" not in asset_cols:
             con.execute("ALTER TABLE `assets` ADD COLUMN `model` VARCHAR(190) NULL AFTER `brand`")
+        # Add self-service password-reset permission columns to older databases.
+        user_cols = {
+            row["Field"]
+            for row in con.execute("SHOW COLUMNS FROM `users`").fetchall()
+        }
+        if "password_reset_allowed" not in user_cols:
+            con.execute(
+                "ALTER TABLE `users` ADD COLUMN `password_reset_allowed` TINYINT NOT NULL DEFAULT 0 AFTER `active`"
+            )
+        if "password_reset_allowed_at" not in user_cols:
+            con.execute(
+                "ALTER TABLE `users` ADD COLUMN `password_reset_allowed_at` VARCHAR(40) NULL AFTER `password_reset_allowed`"
+            )
         ensure_foreign_keys(con)
         existing = con.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
         if existing == 0:

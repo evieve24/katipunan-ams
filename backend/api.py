@@ -292,6 +292,13 @@ class Handler(BaseHTTPRequestHandler):
             self._api_register()
             return
 
+        if path == "/api/auth/password-reset":
+            if method != "POST":
+                self._error(405, "Use POST")
+                return
+            self._api_password_reset()
+            return
+
         user = self._require_auth()
         if user is None:
             return
@@ -593,7 +600,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             salt, digest = hash_password(new)
             con.execute(
-                "UPDATE users SET password_salt = %s, password_hash = %s WHERE id = %s",
+                "UPDATE users SET password_salt = %s, password_hash = %s,"
+                " password_reset_allowed = 0, password_reset_allowed_at = NULL"
+                " WHERE id = %s",
                 (salt, digest, user["id"]),
             )
             con.execute(
@@ -601,6 +610,72 @@ class Handler(BaseHTTPRequestHandler):
                 (user["id"], user["token"]),
             )
             audit(con, user, "password_changed", "", self._client_ip())
+            con.commit()
+            self._json(200, {"ok": True})
+        finally:
+            con.close()
+
+    def _api_password_reset(self) -> None:
+        """Public self-service reset, allowed only after GSO-OIC approval."""
+        body = self._read_json()
+        if body is None:
+            return
+        username = str(body.get("username") or "").strip()
+        new = str(body.get("newPassword") or "")
+        if not username:
+            self._error(400, "Enter your username")
+            return
+        if len(new) < 8:
+            self._error(400, "New password must be at least 8 characters")
+            return
+        denied = (
+            "Password reset is not allowed for this account. "
+            "Ask the GSO-OIC to allow your password reset first."
+        )
+        con = connect()
+        try:
+            row = con.execute(
+                "SELECT * FROM users WHERE username = %s", (username,)
+            ).fetchone()
+            if not row or not row["active"] or not row["password_reset_allowed"]:
+                self._error(403, denied)
+                return
+            allowed_at = str(row["password_reset_allowed_at"] or "")
+            if allowed_at:
+                try:
+                    when = datetime.fromisoformat(allowed_at.replace("Z", "+00:00"))
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    if (datetime.now(timezone.utc) - when).total_seconds() > 86400:
+                        con.execute(
+                            "UPDATE users SET password_reset_allowed = 0,"
+                            " password_reset_allowed_at = NULL WHERE id = %s",
+                            (row["id"],),
+                        )
+                        con.commit()
+                        self._error(
+                            403,
+                            "This password reset permission has expired. "
+                            "Ask the GSO-OIC to allow it again.",
+                        )
+                        return
+                except ValueError:
+                    pass
+            salt, digest = hash_password(new)
+            con.execute(
+                "UPDATE users SET password_salt = %s, password_hash = %s,"
+                " password_reset_allowed = 0, password_reset_allowed_at = NULL"
+                " WHERE id = %s",
+                (salt, digest, row["id"]),
+            )
+            con.execute("DELETE FROM sessions WHERE user_id = %s", (row["id"],))
+            audit(
+                con,
+                {"id": row["id"], "username": row["username"]},
+                "password_reset_completed",
+                "self-service reset after GSO-OIC permission",
+                self._client_ip(),
+            )
             con.commit()
             self._json(200, {"ok": True})
         finally:
@@ -1632,6 +1707,16 @@ class Handler(BaseHTTPRequestHandler):
                 salt, digest = hash_password(password)
                 fields.extend(["password_salt = %s", "password_hash = %s"])
                 params.extend([salt, digest])
+                fields.extend(
+                    ["password_reset_allowed = 0", "password_reset_allowed_at = NULL"]
+                )
+            allow_reset = None
+            if "allowPasswordReset" in body:
+                allow_reset = bool(body["allowPasswordReset"])
+                fields.extend(
+                    ["password_reset_allowed = %s", "password_reset_allowed_at = %s"]
+                )
+                params.extend([1 if allow_reset else 0, iso_now() if allow_reset else None])
             if not fields:
                 self._error(400, "No supported fields supplied")
                 return
@@ -1659,6 +1744,24 @@ class Handler(BaseHTTPRequestHandler):
                             f"Your account was approved by {user['name']}"
                             f" ({ROLES.get(user['role'], user['role'])})."
                             " You can now sign in."
+                        ),
+                        "changes": [],
+                        "source": "auth",
+                    },
+                    user,
+                )
+            if allow_reset:
+                notify_entries = list(notify_entries or []) + insert_user_notification(
+                    con,
+                    target_id,
+                    {
+                        "action_type": "password_reset_allowed",
+                        "action_label": "Password reset allowed",
+                        "asset_id": None,
+                        "asset_name": None,
+                        "details": (
+                            f"{user['name']} allowed you to reset your password. "
+                            "Use Forgot password on the login screen within 24 hours."
                         ),
                         "changes": [],
                         "source": "auth",

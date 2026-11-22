@@ -75,9 +75,10 @@
           '<td><b>' + escapeHtml(user.name) + '</b><div class="muted">@' + escapeHtml(user.username) + (isMe ? ' · you' : '') + '</div></td>' +
           '<td><span class="pill ' + roleClass(user.role) + '">' + escapeHtml(user.role_label) + '</span></td>' +
           '<td>' + escapeHtml(user.office_label || '—') + '</td>' +
-          '<td><span class="pill ' + (user.active ? 'on' : 'off') + '">' + (user.active ? 'Active' : 'Pending / disabled') + '</span></td>' +
+          '<td><span class="pill ' + (user.active ? 'on' : 'off') + '">' + (user.active ? 'Active' : 'Pending / disabled') + '</span>' + (user.password_reset_allowed ? ' <span class="pill on">Reset allowed</span>' : '') + '</td>' +
           '<td><div class="row-actions">' +
-            '<button class="btn small" data-action="password" data-id="' + user.id + '" data-name="' + escapeHtml(user.username) + '">Reset password</button>' +
+            '<button class="btn small" data-action="password" data-id="' + user.id + '" data-name="' + escapeHtml(user.username) + '">Set password</button>' +
+            '<button class="btn small" data-action="allow-reset" data-id="' + user.id + '" data-name="' + escapeHtml(user.username) + '" data-allowed="' + (user.password_reset_allowed ? '1' : '0') + '">' + (user.password_reset_allowed ? 'Revoke reset' : 'Allow reset') + '</button>' +
             (isMe ? '' : '<button class="btn small" data-action="toggle" data-id="' + user.id + '" data-active="' + (user.active ? '1' : '0') + '">' + (user.active ? 'Disable' : 'Enable') + '</button>') +
             (isMe ? '' : '<button class="btn small danger" data-action="delete" data-id="' + user.id + '" data-name="' + escapeHtml(user.username) + '">Delete</button>') +
           '</div></td>' +
@@ -176,8 +177,19 @@
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: newPassword })
-      }).then(function () { toast('Password updated'); loadAudit(); })
+      }).then(function () { toast('Password updated'); loadUsers(); loadAudit(); })
         .catch(function (err) { toast(err.message, true); });
+    } else if (action === 'allow-reset') {
+      var allowReset = button.dataset.allowed !== '1';
+      api('/api/users/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowPasswordReset: allowReset })
+      }).then(function () {
+        toast(allowReset ? 'Password reset allowed for @' + button.dataset.name : 'Password reset permission removed');
+        loadUsers();
+        loadAudit();
+      }).catch(function (err) { toast(err.message, true); });
     } else if (action === 'toggle') {
       var nextActive = button.dataset.active !== '1';
       api('/api/users/' + id, {

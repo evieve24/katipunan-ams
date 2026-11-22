@@ -284,7 +284,7 @@
     </div>
 
     <div class="login-error" id="loginError"></div>
-    <div id="forgotPasswordLink" style="display:none">
+    <div id="forgotPasswordLink" style="display:block">
       <span class="forgot-link" onclick="openForgotPassword()">Forgot password?</span>
     </div>
     <div style="margin-top:10px;text-align:center;">
@@ -314,6 +314,7 @@
       <button class="ca-btn" style="background:rgba(201,168,76,0.15);color:var(--gold);border:1px solid var(--gold-dim);" onclick="closeForgotPassword()">✕ Cancel</button>
     </div>
     <div id="newPinSetArea" style="display:none;text-align:left;">
+      <div style="font-size:0.72rem;color:#8899bb;line-height:1.45;margin-bottom:10px">The GSO-OIC must allow your password reset first. This permission expires after 24 hours.</div>
       <div class="ca-field" style="margin-top:12px">
         <label class="ca-label">Username</label>
         <input id="rpUsername" type="text" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--bg-dark,#0d1420);color:var(--text-dark);font-size:0.85rem;font-family:inherit;margin:4px 0 8px;box-sizing:border-box;">
@@ -651,7 +652,7 @@
             </select>
           </div>
           <div class="setting-row" id="userAdminSettingRow" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
-            <div><div class="setting-label">User Administration</div><div class="setting-sub">Approve sign-ups, create accounts, reset passwords, enable or disable users</div></div>
+            <div><div class="setting-label">User Administration</div><div class="setting-sub">Approve sign-ups, create accounts, allow password resets, enable or disable users</div></div>
             <button class="settings-btn" onclick="window.open('/admin.html','_blank')">Open</button>
           </div>
         </div>

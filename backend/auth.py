@@ -73,6 +73,7 @@ def public_user(row) -> dict:
         "office": office,
         "office_label": OFFICE_LABELS.get(office, office or ""),
         "active": bool(data.get("active", 1)),
+        "password_reset_allowed": bool(data.get("password_reset_allowed", 0)),
         "created_at": data.get("created_at"),
     }
 
