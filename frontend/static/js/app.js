@@ -1347,7 +1347,7 @@ function renderDashOffices(){
     const tot=rows.reduce((a,r)=>{['staff','assets','svc','dmg','unsvc','lost','miss','none'].forEach(k=>a[k]+=r[k]);return a;},{staff:0,assets:0,svc:0,dmg:0,unsvc:0,lost:0,miss:0,none:0});
     const cell=(v,c)=>`<td style="text-align:center;${v&&c?`color:${c};font-weight:700`:'color:var(--text-light)'}">${v}</td>`;
     const tr=r=>`<tr${r.click?` onclick="${r.click}" style="cursor:pointer"`:''}><td>${r.icon} ${dashEsc(r.name)}</td><td style="text-align:center">${r.staff}</td><td style="text-align:center"><b>${r.assets}</b></td>${cell(r.svc,'#2d7d46')}${cell(r.dmg,'#b7791f')}${cell(r.unsvc,'#c0392b')}${cell(r.lost,'#8b0000')}${cell(r.miss,'#7a5c00')}${cell(r.none,'#718096')}</tr>`;
-    tbl.innerHTML=`<table class="pf-table" style="min-width:640px"><thead><tr><th style="text-align:left">Office</th><th>Personnel</th><th>Assets</th><th>Serviceable</th><th>Damaged</th><th>Unserviceable</th><th>Lost</th><th>Missing</th><th>No status</th></tr></thead><tbody>${rows.map(tr).join('')}<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total</td><td style="text-align:center">${tot.staff}</td><td style="text-align:center">${tot.assets}</td><td style="text-align:center">${tot.svc}</td><td style="text-align:center">${tot.dmg}</td><td style="text-align:center">${tot.unsvc}</td><td style="text-align:center">${tot.lost}</td><td style="text-align:center">${tot.miss}</td><td style="text-align:center">${tot.none}</td></tr></tbody></table>`;
+    tbl.innerHTML=`<table class="pf-table"><thead><tr><th style="text-align:left">Office</th><th>Personnel</th><th>Assets</th><th>Serviceable</th><th>Damaged</th><th>Unserviceable</th><th>Lost</th><th>Missing</th><th>No status</th></tr></thead><tbody>${rows.map(tr).join('')}<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total</td><td style="text-align:center">${tot.staff}</td><td style="text-align:center">${tot.assets}</td><td style="text-align:center">${tot.svc}</td><td style="text-align:center">${tot.dmg}</td><td style="text-align:center">${tot.unsvc}</td><td style="text-align:center">${tot.lost}</td><td style="text-align:center">${tot.miss}</td><td style="text-align:center">${tot.none}</td></tr></tbody></table>`;
   }
 }
 const dashAssetState={q:'',st:'all',limit:25};
@@ -1364,7 +1364,7 @@ function renderDashAssets(){
   const cnt=document.getElementById('dashAssetCount');if(cnt)cnt.textContent=rows.length===all.length?all.length:rows.length+' of '+all.length;
   if(!rows.length){el.innerHTML='<div class="empty-state"><div class="es-icon">🔎</div><p>No assets match your search.</p></div>';return;}
   const shown=rows.slice(0,dashAssetState.limit);
-  el.innerHTML=`<table class="pf-table" style="min-width:900px"><thead><tr><th style="text-align:left">Asset ID</th><th style="text-align:left">Asset</th><th style="text-align:left">Brand</th><th style="text-align:left">Model</th><th style="text-align:left">Serial No.</th><th style="text-align:left">Accountable</th><th style="text-align:left">Office · Section</th><th>Status</th></tr></thead><tbody>`+
+  el.innerHTML=`<table class="pf-table"><thead><tr><th style="text-align:left">Asset ID</th><th style="text-align:left">Asset</th><th style="text-align:left">Brand</th><th style="text-align:left">Model</th><th style="text-align:left">Serial No.</th><th style="text-align:left">Accountable</th><th style="text-align:left">Office · Section</th><th>Status</th></tr></thead><tbody>`+
     shown.map(e=>`<tr><td>${dashEsc(e.id)}</td><td><b>${dashEsc(e.name)}</b></td><td>${dashEsc(e.brand||'—')}</td><td>${dashEsc(e.model||'—')}</td><td>${dashEsc(e.serial||'—')}</td><td>${dashEsc(e.owner)}</td><td>${dashEsc(e.office||'—')}</td><td style="text-align:center"><span class="eq-status ${e.status?getStatusClass(e.status):''}" style="font-size:0.62rem${e.status?'':';background:#a0aec0;color:#fff'}">${dashEsc(e.status||'No status')}</span></td></tr>`).join('')+
     `</tbody></table>`+(rows.length>shown.length?`<div style="text-align:center;padding:10px"><button class="pf-btn primary" onclick="dashAssetMore()">Show more (${rows.length-shown.length} remaining)</button></div>`:'');
 }
@@ -1573,13 +1573,13 @@ function showProfile(staff){
     return`<tr>
       <td><span class="eq-id-cell">${eq.id}</span></td>
       <td><div class="eq-name-cell">${eq.name}</div></td>
-      <td><div class="eq-sub-cell" style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${eq.brand||'—'}</div></td>
-      <td><div class="eq-sub-cell" style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${eq.model||'—'}</div></td>
+      <td><div class="eq-sub-cell">${eq.brand||'—'}</div></td>
+      <td><div class="eq-sub-cell">${eq.model||'—'}</div></td>
       <td><span class="eq-serial-cell">${eq.serial}</span></td>
-      <td style="font-size:0.9rem;color:rgba(196,208,228,0.8);white-space:nowrap">${acquiredDate}${window.pfProfileChip?pfProfileChip(eq):''}</td>
+      <td class="eq-meta-cell">${acquiredDate}${window.pfProfileChip?pfProfileChip(eq):''}</td>
       <td><span class="eq-amount-cell">${formatAmt(amount)||'—'}</span></td>
       <td><span class="eq-category-pill ${isPPE?'ppe':''}">${category}</span></td>
-      <td style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${loc}</td>
+      <td class="eq-meta-cell">${loc}</td>
       <td><span class="eq-status ${sClass}">${sIcon} ${eq.status}</span></td>
       <td><div class="eq-photo-cell">
         ${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" ondblclick="openPhotoLightbox('${eq.id}')" title="Double-click to expand photo" style="cursor:zoom-in;">`:''}

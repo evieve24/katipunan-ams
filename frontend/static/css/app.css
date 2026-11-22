@@ -531,7 +531,7 @@ body{
 .pact-btn.primary:hover{background:var(--navy-mid);}
 
 .equip-section-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--text-dark);margin-bottom:12px;display:flex;align-items:center;gap:7px;justify-content:space-between;}
-.equip-table-wrap{background:var(--navy);border-radius:14px;overflow:hidden;box-shadow:0 4px 32px rgba(13,27,62,0.18);}
+.equip-table-wrap{background:var(--navy);border-radius:14px;overflow-x:auto;overflow-y:hidden;box-shadow:0 4px 32px rgba(13,27,62,0.18);}
 .equip-table{width:100%;border-collapse:separate;border-spacing:0;}
 .equip-table thead tr{background:transparent;}
 .equip-table th{background:#0a1628;color:var(--gold);font-size:0.76rem;letter-spacing:0.06em;text-transform:uppercase;padding:11px 10px;text-align:left;font-weight:700;border-bottom:1px solid rgba(201,168,76,0.12);white-space:nowrap;}
@@ -545,6 +545,7 @@ body{
 /* Name cell */
 .eq-name-cell{font-weight:600;color:#eef2f8;font-size:0.92rem;}
 .eq-sub-cell{font-size:0.8rem;color:rgba(196,208,228,0.78);margin-top:1px;}
+.eq-meta-cell{font-size:0.9rem;color:rgba(196,208,228,0.8);}
 /* Serial */
 .eq-serial-cell{font-family:monospace;font-size:0.8rem;color:rgba(196,208,228,0.8);letter-spacing:0.02em;}
 /* Status pill */
@@ -1652,10 +1653,10 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
   width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;
   border-radius:var(--radius);
 }
-.table-container > table{min-width:max-content;}
+.table-container > table{width:100%;min-width:0;}
 .table-container > table th{font-size:0.78rem;padding:10px 12px;}
 .table-container > table td{font-size:0.88rem;line-height:1.45;padding:10px 12px;}
-.pf-table{width:100%;border-collapse:collapse;min-width:1060px}
+.pf-table{width:100%;border-collapse:collapse;min-width:0}
 .pf-table th{background:var(--navy);color:var(--gold);padding:10px 12px;font-size:0.78rem;text-align:left;white-space:nowrap;position:sticky;top:0}
 .pf-table td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:0.88rem;line-height:1.45;color:var(--text-dark);vertical-align:top}
 .pf-table tr:hover td{background:rgba(201,168,76,0.07)}
@@ -1994,6 +1995,8 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .settings-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));}
   .equip-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
   .equip-table{min-width:680px;}
+  .table-container > table{min-width:max-content;}
+  .pf-table{min-width:1060px;}
 
   .modal-box{width:94vw!important;max-width:94vw!important;max-height:92vh!important;overflow-y:auto;}
 
@@ -2161,4 +2164,66 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .topbar-right{justify-content:flex-start;}
   .lp-feat-pill{font-size:.56rem;}
   .search-result-item .sr-info{flex-basis:100%;}
+}
+
+/* Laptop widths: put the profile card above the equipment table so the
+   16-column table gets the full content width, then use a fixed table layout
+   so every column stays inside the page. */
+@media(max-width:1500px){
+  .profile-layout{grid-template-columns:1fr;}
+  .profile-layout > .profile-card{width:100%;max-width:360px;}
+}
+
+/* Desktop/laptop: shrink the equipment table to the available width instead
+   of reserving a fixed mobile width. Horizontal scrolling remains available
+   only when the content genuinely cannot fit. */
+@media(min-width:901px){
+  .equip-table th{
+    white-space:normal;
+    font-size:0.64rem;
+    letter-spacing:0.02em;
+    padding:8px 6px;
+    line-height:1.2;
+  }
+  .equip-table td{
+    padding:8px 6px;
+    font-size:0.76rem;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  .equip-table .eq-id-cell{font-size:0.68rem;padding:2px 5px;white-space:normal;}
+  .equip-table .eq-name-cell{font-size:0.82rem;}
+  .equip-table .eq-sub-cell{font-size:0.72rem;}
+  .equip-table .eq-meta-cell{font-size:0.76rem;}
+  .equip-table .eq-serial-cell{font-size:0.7rem;white-space:normal;overflow-wrap:anywhere;}
+  .equip-table .eq-amount-cell{font-size:0.78rem;}
+  .equip-table .eq-status{font-size:0.64rem;padding:2px 6px;white-space:normal;line-height:1.15;}
+  .equip-table .eq-category-pill{font-size:0.6rem;padding:2px 5px;white-space:normal;text-align:center;}
+  .equip-table .eq-col-btn{
+    height:auto;min-height:24px;padding:3px 5px;font-size:0.62rem;
+    line-height:1.15;white-space:normal;text-align:center;
+  }
+  .equip-table .eq-icon-btn{width:24px;height:24px;font-size:0.68rem;}
+  .equip-table .eq-actions-row{gap:2px;}
+  .equip-table .eq-photo-cell .photo-upload-label{width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
+  .equip-table th:first-child,
+  .equip-table td:first-child{white-space:normal;}
+}
+
+/* Laptop widths: fixed layout plus tighter cells keeps every column inside
+   the page without hiding data. */
+@media(min-width:901px) and (max-width:1500px){
+  .equip-table{table-layout:fixed;}
+  .equip-table th{font-size:0.58rem;padding:7px 4px;letter-spacing:0;}
+  .equip-table td{font-size:0.72rem;padding:7px 4px;}
+  .equip-table .eq-id-cell{font-size:0.62rem;padding:2px 4px;}
+  .equip-table .eq-name-cell{font-size:0.76rem;}
+  .equip-table .eq-sub-cell{font-size:0.66rem;}
+  .equip-table .eq-meta-cell{font-size:0.7rem;}
+  .equip-table .eq-serial-cell{font-size:0.66rem;}
+  .equip-table .eq-amount-cell{font-size:0.72rem;}
+  .equip-table .eq-status{font-size:0.58rem;padding:2px 4px;}
+  .equip-table .eq-category-pill{font-size:0.56rem;padding:2px 4px;}
+  .equip-table .eq-col-btn{font-size:0.58rem;padding:2px 3px;min-height:22px;}
+  .equip-table .eq-icon-btn{width:22px;height:22px;font-size:0.64rem;}
 }
