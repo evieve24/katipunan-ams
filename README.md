@@ -18,29 +18,53 @@ automatically.
 The app uses XAMPP only for its MariaDB server. The web app itself is served by
 Python on port 8080, not by Apache.
 
-## Run it
+## Running the Project
 
-1. Open the **XAMPP Control Panel** and click **Start** next to **MySQL**.
-2. Install the one Python dependency (first time only):
+### Requirements
+
+- Windows 10/11
+- Python 3.10 or newer
+- XAMPP with MySQL/MariaDB
+- PyMySQL
+
+### Development
+
+1. Start XAMPP MySQL:
+
+   ```powershell
+   C:\xampp\mysql_start.bat
+   ```
+
+2. Open PowerShell in the project folder:
 
    ```powershell
    cd "C:\Users\offic\Documents\Default Project"
+   ```
+
+3. Install the Python dependency — first time only:
+
+   ```powershell
    python -m pip install -r requirements.txt
    ```
 
-3. Double-click **`start.bat`** (or **`backend\run.bat`**), or from a terminal:
+4. Start the system:
 
    ```powershell
    python backend\server.py
    ```
 
-Open <http://localhost:8080/>. The v71 landing screen appears first; choose a
-role and sign in with one of the accounts below.
+5. Open the app:
 
-The server prints the URL and the MariaDB connection on startup. It creates the
+   ```text
+   http://localhost:8080/
+   ```
+
+The server prints the URL and MariaDB connection on startup. It creates the
 `katipunan_ams` database and its tables automatically on first run.
 
-### Run in VS Code
+Stop the server with **Ctrl + C**.
+
+### VS Code
 
 1. Open VS Code.
 2. Choose **File → Open Folder** and select:
@@ -50,32 +74,19 @@ The server prints the URL and the MariaDB connection on startup. It creates the
    ```
 
 3. Open the integrated terminal with **Ctrl + `** (or **Terminal → New Terminal**).
-4. Make sure XAMPP MySQL is running:
+4. Start MySQL:
 
    ```powershell
    C:\xampp\mysql_start.bat
    ```
 
-5. Go to the project folder and install the dependency — first time only:
+5. Install dependencies and start the app:
 
    ```powershell
    cd "C:\Users\offic\Documents\Default Project"
    python -m pip install -r requirements.txt
-   ```
-
-6. Start the system:
-
-   ```powershell
    python backend\server.py
    ```
-
-7. Open the app:
-
-   ```text
-   http://localhost:8080/
-   ```
-
-8. Stop the server with **Ctrl + C** in the VS Code terminal.
 
 Optional virtual environment:
 
@@ -92,14 +103,22 @@ If PowerShell blocks activation, run this once in the same terminal:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-Optional temporary public link, in a second VS Code terminal:
+### Temporary Public Link
+
+With the app running, open a second VS Code terminal:
 
 ```powershell
 & "C:\Users\offic\AppData\Local\Temp\opencode\cloudflared\cloudflared.exe" tunnel --url http://localhost:8080 --no-autoupdate
 ```
 
 Copy the `https://...trycloudflare.com` URL it prints. Keep both terminals open
-while using the public link.
+while using the public link. If you use Google Drive through that URL, add the
+exact HTTPS origin to the OAuth client's **Authorized JavaScript origins**.
+
+### Stop the System
+
+Press **Ctrl + C** in the terminal running `python backend\server.py`. Then stop
+MySQL in XAMPP if you no longer need it.
 
 To create or verify the database manually, import the complete installation
 script (it is safe to re-run; all tables use `IF NOT EXISTS`):
