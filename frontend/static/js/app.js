@@ -1598,7 +1598,7 @@ function showProfile(staff){
       <td><button class="eq-col-btn qr" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}','${eq.serial}','${staff.id}')">📱 QR</button></td>
       <td><button class="eq-col-btn chain" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">🔗 Transfer</button></td>
       <td><button class="eq-col-btn repair" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}')">🔧 Repairs</button></td>
-      <td><button class="eq-col-btn borrow" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">📤 Preview</button></td>
+      <td><button class="eq-col-btn borrow" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">📤 Borrow</button></td>
       ${getCustomColCells(staff.id, eq)}
       ${(function(){const gc=window.getGlobalColStore?window.getGlobalColStore('equipment'):[];return gc.map(c=>`<td style="font-size:0.75rem;color:var(--text-dark);background:rgba(201,168,76,0.04)">—</td>`).join('');})()}
       <td><div class="eq-actions-row">
