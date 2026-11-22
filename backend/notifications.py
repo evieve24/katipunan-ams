@@ -212,6 +212,24 @@ class NotificationHub:
                 except queue.Empty:
                     pass
 
+    def broadcast(self, payload: dict) -> None:
+        """Send the same event to every currently connected subscriber."""
+        with self._lock:
+            channels = [
+                channel
+                for user_channels in self._subscribers.values()
+                for channel in user_channels
+            ]
+        for channel in channels:
+            try:
+                channel.put_nowait(payload)
+            except queue.Full:
+                try:
+                    channel.get_nowait()
+                    channel.put_nowait(payload)
+                except queue.Empty:
+                    pass
+
 
 hub = NotificationHub()
 

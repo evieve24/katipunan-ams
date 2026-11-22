@@ -874,6 +874,13 @@ class Handler(BaseHTTPRequestHandler):
             version, state_updated, _count = self._state_version(con)
             con.commit()
             publish_notifications(notify_entries)
+            hub.broadcast(
+                {
+                    "type": "state",
+                    "version": version,
+                    "updated_at": state_updated or now,
+                }
+            )
             self._json(
                 200,
                 {
@@ -1099,7 +1106,15 @@ class Handler(BaseHTTPRequestHandler):
             )
             con.commit()
             publish_notifications(notify_entries)
-            item = find_asset(get_state(con), asset_id)
+            current_state = get_state(con)
+            hub.broadcast(
+                {
+                    "type": "state",
+                    "version": self._version_from_state(current_state),
+                    "updated_at": now,
+                }
+            )
+            item = find_asset(current_state, asset_id)
             self._json(200, {"ok": True, "asset": item, "updated_at": now})
         finally:
             con.close()

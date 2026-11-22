@@ -578,6 +578,12 @@
           unread = Number(data.unread) || 0;
         }
         render();
+      } else if (data.type === 'state') {
+        try {
+          if (window.KatLiveRefresh && typeof window.KatLiveRefresh.check === 'function') {
+            window.KatLiveRefresh.check(true);
+          }
+        } catch (e) {}
       } else if (data.type === 'ready') {
         unread = Number(data.unread) || 0;
         render();
