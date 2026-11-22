@@ -209,7 +209,7 @@ function showProcurementForecast(){
   logAction('Opened Procurement Forecasting Module');
 }
 
-function pfPrintReport(){
+function pfReportContent(){
   const rows=pfFiltered(pfAll());
   const budget=rows.filter(a=>a.estCost>0).reduce((s,a)=>s+a.estCost,0);
   const col={critical:'#c0392b',high:'#b7791f',medium:'#2b5ca8',low:'#2d7d46'};
@@ -221,9 +221,18 @@ function pfPrintReport(){
   `</tbody></table><div style="font-size:0.78rem;margin-top:10px;font-family:serif"><b>Assets listed:</b> ${rows.length} &nbsp; <b>Estimated replacement cost:</b> ${pfPeso(budget)}</div>
    <div style="font-size:0.68rem;color:#718096;margin-top:6px;font-family:serif">* Default useful-life estimate by equipment type. Estimated cost is based on original acquisition cost${pfState.infl?' with '+pfState.infl+'% yearly price increase':''}.</div>`;
   const winLbl=pfState.win==='all'?'All assets':pfState.win==='now'?'Replace now':'Within '+pfState.win+' year(s)';
-  openReportWindow('Procurement Forecast Report','Forecast window: '+winLbl+' · Priority: '+(pfState.prio==='all'?'All':pfState.prio),body);
+  return {
+    title:'Procurement Forecast Report',
+    subtitle:'Forecast window: '+winLbl+' · Priority: '+(pfState.prio==='all'?'All':pfState.prio),
+    body:body
+  };
+}
+function pfPrintReport(){
+  const report=pfReportContent();
+  openReportWindow(report.title,report.subtitle,report.body);
   logAction('Printed Procurement Forecast Report');
 }
+window.pfReportContent=pfReportContent;
 
 // Keep the forecast (and nav badge) in sync when assets, repairs or conditions change
 ['saveEditEquipment','saveAddEquipment','saveRepairRecord','confirmDeleteEquipment','restoreFromBin','applyQuickStatus','updateEqStatus'].forEach(n=>{

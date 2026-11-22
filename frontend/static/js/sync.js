@@ -374,22 +374,58 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
 const BK_KEYS=/^mets_(staffdata|log|recycle|photos|borrows|repairs|transfers|updates|custom|global|hidden|pf|demo|slip)/;
 function bkStore(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BK_KEYS.test(k))o[k]=localStorage.getItem(k);}
   try{o.mets_staffdata=JSON.stringify(staffData);}catch(e){}return o;}
+function bkReadZipJson(file){
+  return file.arrayBuffer().then(buf=>{
+    const bytes=new Uint8Array(buf), dv=new DataView(buf), dec=new TextDecoder();
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+    if(eocd<0)throw new Error('Not a ZIP backup');
+    const count=dv.getUint16(eocd+10,true), cdOffset=dv.getUint32(eocd+16,true);
+    let p=cdOffset, entry=null;
+    for(let i=0;i<count;i++){
+      if(dv.getUint32(p,true)!==0x02014b50)break;
+      const method=dv.getUint16(p+10,true), compSize=dv.getUint32(p+20,true);
+      const nameLen=dv.getUint16(p+28,true), extraLen=dv.getUint16(p+30,true), commentLen=dv.getUint16(p+32,true);
+      const localOffset=dv.getUint32(p+42,true);
+      const name=dec.decode(bytes.subarray(p+46,p+46+nameLen));
+      if(/\.json$/i.test(name)){entry={method,compSize,localOffset};break;}
+      p+=46+nameLen+extraLen+commentLen;
+    }
+    if(!entry)throw new Error('No JSON data in ZIP');
+    if(entry.method!==0)throw new Error('Unsupported ZIP compression');
+    const lh=entry.localOffset;
+    if(dv.getUint32(lh,true)!==0x04034b50)throw new Error('Invalid ZIP entry');
+    const lnameLen=dv.getUint16(lh+26,true), lextraLen=dv.getUint16(lh+28,true);
+    const start=lh+30+lnameLen+lextraLen;
+    return JSON.parse(dec.decode(bytes.subarray(start,start+entry.compSize)));
+  });
+}
+async function bkReadBackupFile(file){
+  try{
+    const head=new Uint8Array(await file.slice(0,4).arrayBuffer());
+    if(head[0]===0x50&&head[1]===0x4b)return await bkReadZipJson(file);
+  }catch(e){}
+  return JSON.parse(await file.text());
+}
 function restoreFromBackup(){
-  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
-  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{let b;try{b=JSON.parse(rd.result);}catch(e){alert('Restore failed: this is not a valid backup file.');return;}
-      if(!b||typeof b.store!=='object'||!b.store||!b.store.mets_staffdata){alert('Restore failed: this backup has no full data set (older format or wrong file). Create a new backup and try again.');logAction('Restore rejected: invalid file '+f.name);return;}
-      if(!confirm('Restore backup from '+(b.timestamp||'unknown date')+'?\n\nAssets in backup: '+(b.totalAssets??'?')+'\n\nCurrent data will be replaced. A copy of the current data will be downloaded first.'))return;
-      try{const cur=JSON.stringify({timestamp:new Date().toISOString(),format:2,store:bkStore()});
-        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([cur],{type:'application/json'}));a.download='PreRestore_'+bkFileName();a.click();}catch(e){}
-      const rm=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BK_KEYS.test(k))rm.push(k);}
-      rm.forEach(k=>localStorage.removeItem(k));
-      Object.keys(b.store).filter(k=>BK_KEYS.test(k)).forEach(k=>localStorage.setItem(k,b.store[k]));
-      try{const lg=JSON.parse(localStorage.getItem('mets_log')||'[]');lg.unshift({msg:'Data restored from backup '+f.name+' ('+(b.timestamp||'')+')',time:new Date().toLocaleString('en-PH'),user:(curRole()||{}).name||'GSO Admin',geo:null});localStorage.setItem('mets_log',JSON.stringify(lg));}catch(e){}
-      try{window.removeEventListener('beforeunload',persistAssets);}catch(e){}
-      showSyncToast('✅ Backup restored. Reloading…');setTimeout(()=>location.reload(),900);};
-    rd.readAsText(f);};
-  inp.click();}
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,.zip,application/json,application/zip';
+  inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;
+    let b;
+    try{b=await bkReadBackupFile(f);}catch(e){alert('Restore failed: this is not a valid backup file.');return;}
+    if(!b||typeof b.store!=='object'||!b.store||!b.store.mets_staffdata){alert('Restore failed: this backup has no full data set (older format or wrong file). Create a new backup and try again.');logAction('Restore rejected: invalid file '+f.name);return;}
+    if(!confirm('Restore backup from '+(b.timestamp||'unknown date')+'?\n\nAssets in backup: '+(b.totalAssets??'?')+'\n\nCurrent data will be replaced. A copy of the current data will be downloaded first.'))return;
+    try{const cur=JSON.stringify({timestamp:new Date().toISOString(),format:2,store:bkStore()});
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([cur],{type:'application/json'}));a.download='PreRestore_'+bkFileName();a.click();}catch(e){}
+    const rm=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BK_KEYS.test(k))rm.push(k);}
+    rm.forEach(k=>localStorage.removeItem(k));
+    Object.keys(b.store).filter(k=>BK_KEYS.test(k)).forEach(k=>localStorage.setItem(k,b.store[k]));
+    try{const lg=JSON.parse(localStorage.getItem('mets_log')||'[]');lg.unshift({msg:'Data restored from backup '+f.name+' ('+(b.timestamp||'')+')',time:new Date().toLocaleString('en-PH'),user:(curRole()||{}).name||'GSO Admin',geo:null});localStorage.setItem('mets_log',JSON.stringify(lg));}catch(e){}
+    try{window.removeEventListener('beforeunload',persistAssets);}catch(e){}
+    showSyncToast('✅ Backup restored. Reloading…');setTimeout(()=>location.reload(),900);
+  };
+  inp.click();
+}
 
 (function(){
   const OV='mets_cred_overrides';

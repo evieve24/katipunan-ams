@@ -676,7 +676,7 @@
         </div>
         <div class="settings-card">
           <h3>💾 Additional Backup</h3>
-          <div class="setting-sub" style="margin-bottom:10px">Your records are kept in the system. Google Drive and a hard drive are used only as additional backups.</div>
+          <div class="setting-sub" style="margin-bottom:10px">Your records are kept in the system. Each backup is a ZIP containing the data plus the Reports Center report files. Google Drive and a hard drive are used only as additional backups.</div>
           <div class="setting-row">
             <div><div class="setting-label">☁️ Backup to Google Drive</div><div class="setting-sub" id="bkLastDrive">Last backup: Never</div></div>
             <button class="settings-btn" onclick="backupToGoogleDrive()">Backup</button>
@@ -686,7 +686,7 @@
             <button class="settings-btn" onclick="backupToHardDrive()">Backup</button>
           </div>
           <div class="setting-row">
-            <div><div class="setting-label">♻️ Restore from Backup</div><div class="setting-sub">Choose a backup file from the hard drive or a file downloaded from Google Drive</div></div>
+            <div><div class="setting-label">♻️ Restore from Backup</div><div class="setting-sub">Choose a backup ZIP (data + reports) or a legacy JSON backup</div></div>
             <button class="settings-btn" onclick="restoreFromBackup()">Restore</button>
           </div>
         </div>
@@ -1511,7 +1511,7 @@
     </div>
     <div class="gdp-action" id="gdpBackupNow" onclick="closeGDriveProfile();backupToGoogleDrive()" style="display:none;">
       <i class="ti ti-cloud-upload" style="background:rgba(52,168,83,0.15);color:#34A853;"></i>
-      <div><div class="gdp-action-txt">Back Up Now</div><div class="gdp-action-sub">Upload a JSON backup to Google Drive</div></div>
+      <div><div class="gdp-action-txt">Back Up Now</div><div class="gdp-action-sub">Upload the backup ZIP (data + reports) to Google Drive</div></div>
     </div>
     <div class="gdp-action" id="gdpConnectAction" onclick="connectGoogleDrive(true)">
       <i class="ti ti-brand-google-drive" style="background:rgba(52,168,83,0.15);color:#34A853;"></i>

@@ -2629,6 +2629,174 @@ function bkAssetCsv(){
   });
   return '\ufeff'+rows.map(row=>row.map(bkCsvCell).join(',')).join('\r\n');
 }
+function bkActivityCsv(){
+  const rows=[['User','Action','Date/Time','Coordinates']].concat(activityLog.map(e=>[e.user,e.msg,e.time,e.geo||'']));
+  return '\ufeff'+rows.map(row=>row.map(bkCsvCell).join(',')).join('\r\n');
+}
+
+// ── Report bodies reused by the on-screen reports and by backups ──────────
+function reportServiceableBody(){
+  const all=getAllEquipment().filter(e=>e.status==='Serviceable');
+  return `<div style="display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap">
+    <div style="text-align:center;border:1px solid #0d1b3e;border-radius:6px;padding:8px 18px">
+      <div style="font-size:1.4rem;font-weight:700;color:#0d1b3e">${all.length}</div>
+      <div style="font-size:0.7rem">Total Serviceable</div>
+    </div>
+  </div>
+  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+  <tbody>${reportTableRows(all)}</tbody></table>`;
+}
+function reportUnserviceableBody(){
+  const all=getAllEquipment().filter(e=>e.status!=='Serviceable');
+  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>`;
+}
+function reportPPEBody(){
+  const all=getAllEquipment().filter(e=>getCategory(e)==='PPE');
+  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+    <div style="margin-top:14px;font-size:0.8rem">Total PPE Items: <strong>${all.length}</strong></div>`;
+}
+function reportSemiExpendableBody(){
+  const all=getAllEquipment().filter(e=>getCategory(e)==='Semi-Expendable');
+  return `<table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
+    <div style="margin-top:14px;font-size:0.8rem">Total Semi-Expendable Items: <strong>${all.length}</strong></div>`;
+}
+function reportByOfficeBody(officeIds){
+  const allEq=getAllEquipment();
+  const checked=Array.isArray(officeIds)&&officeIds.length?officeIds:Object.keys(officeData);
+  let sections='';
+  for(const oid of checked){
+    const od=officeData[oid];if(!od)continue;
+    const deptIds=od.depts.map(d=>d.id);
+    const eqs=allEq.filter(e=>deptIds.includes(e.dept));
+    if(!eqs.length){
+      sections+=`<div style="page-break-inside:avoid;margin-bottom:20px">
+        <h3 style="color:#0d1b3e;border-bottom:2px solid #c9a84c;padding-bottom:6px;margin-bottom:8px">${od.icon} ${od.name}</h3>
+        <p style="font-size:0.78rem;color:#718096;font-style:italic">No equipment assigned to this office.</p>
+      </div>`;
+      continue;
+    }
+    const svc=eqs.filter(e=>e.status==='Serviceable');
+    const unsvc=eqs.filter(e=>e.status!=='Serviceable');
+    const ppe=eqs.filter(e=>getCategory(e)==='PPE');
+    const semi=eqs.filter(e=>getCategory(e)==='Semi-Expendable');
+    sections+=`<div style="page-break-inside:avoid;margin-bottom:32px">
+      <h3 style="color:#0d1b3e;border-bottom:2px solid #c9a84c;padding-bottom:6px;margin-bottom:10px">${od.icon} ${od.name}</h3>
+      <div style="display:flex;gap:20px;margin-bottom:10px;font-size:0.78rem;flex-wrap:wrap">
+        <span style="color:#2d7d46">✅ Serviceable: <strong>${svc.length}</strong></span>
+        <span style="color:#c0392b">❌ Unserviceable/Other: <strong>${unsvc.length}</strong></span>
+        <span>📦 Total: <strong>${eqs.length}</strong></span>
+        <span>🏷️ PPE: <strong>${ppe.length}</strong></span>
+        <span>📦 Semi-Exp: <strong>${semi.length}</strong></span>
+      </div>
+      <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+      <tbody>${reportTableRows(eqs)}</tbody></table>
+    </div>`;
+  }
+  return sections;
+}
+function reportOverallBody(){
+  const all=getAllEquipment();
+  const usable=all.filter(e=>e.status==='Serviceable').length;
+  const repair=all.filter(e=>e.status==='Damaged').length;
+  const unusable=all.filter(e=>e.status==='Unserviceable').length;
+  const lost=all.filter(e=>e.status==='Lost').length;
+  const missing=all.filter(e=>e.status==='Missing').length;
+  return `<div style="display:flex;gap:20px;margin-bottom:20px;font-family:serif;flex-wrap:wrap">
+    <div style="text-align:center;border:1px solid #0d1b3e;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#0d1b3e">${all.length}</div><div style="font-size:0.7rem">Total</div></div>
+    <div style="text-align:center;border:1px solid #2d7d46;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#2d7d46">${usable}</div><div style="font-size:0.7rem">✅ Serviceable</div></div>
+    <div style="text-align:center;border:1px solid #b7791f;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#b7791f">${repair}</div><div style="font-size:0.7rem">🔧 Damaged</div></div>
+    <div style="text-align:center;border:1px solid #c0392b;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#c0392b">${unusable}</div><div style="font-size:0.7rem">❌ Unserviceable</div></div>
+    <div style="text-align:center;border:1px solid #8b0000;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#8b0000">${lost}</div><div style="font-size:0.7rem">🔴 Lost</div></div>
+    <div style="text-align:center;border:1px solid #7a5c00;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#7a5c00">${missing}</div><div style="font-size:0.7rem">🟡 Missing</div></div>
+  </div>
+  <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand/Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead>
+  <tbody>${reportTableRows(all)}</tbody></table>`;
+}
+
+// ── Minimal store-only ZIP writer for the backup package ─────────────────
+let _bkCrcTable=null;
+function bkCrcTable(){
+  if(_bkCrcTable)return _bkCrcTable;
+  const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}
+  _bkCrcTable=t;return t;
+}
+function bkCrc32(bytes){
+  const t=bkCrcTable();let c=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++)c=t[(c^bytes[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function bkU16(n){return [n&255,(n>>>8)&255];}
+function bkU32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];}
+function bkDosDateTime(d){
+  const time=((d.getHours()&31)<<11)|((d.getMinutes()&63)<<5)|((Math.floor(d.getSeconds()/2))&31);
+  const date=(((d.getFullYear()-1980)&127)<<9)|(((d.getMonth()+1)&15)<<5)|(d.getDate()&31);
+  return {time,date};
+}
+function bkMakeZip(files){
+  const enc=new TextEncoder();
+  const chunks=[],central=[];
+  let offset=0;
+  const dt=bkDosDateTime(new Date());
+  files.forEach(function(f){
+    const name=enc.encode(f.name);
+    const data=f.data instanceof Uint8Array?f.data:enc.encode(String(f.text==null?'':f.text));
+    const crc=bkCrc32(data);
+    const local=new Uint8Array([
+      ...bkU32(0x04034b50),...bkU16(20),...bkU16(0x0800),...bkU16(0),
+      ...bkU16(dt.time),...bkU16(dt.date),...bkU32(crc),...bkU32(data.length),
+      ...bkU32(data.length),...bkU16(name.length),...bkU16(0)
+    ]);
+    chunks.push(local,name,data);
+    const cd=new Uint8Array([
+      ...bkU32(0x02014b50),...bkU16(20),...bkU16(20),...bkU16(0x0800),...bkU16(0),
+      ...bkU16(dt.time),...bkU16(dt.date),...bkU32(crc),...bkU32(data.length),
+      ...bkU32(data.length),...bkU16(name.length),...bkU16(0),...bkU16(0),
+      ...bkU16(0),...bkU16(0),...bkU32(0),...bkU32(offset)
+    ]);
+    central.push(cd,name);
+    offset += local.length + name.length + data.length;
+  });
+  const centralStart=offset;
+  let centralSize=0;
+  central.forEach(function(c){chunks.push(c);centralSize+=c.length;});
+  chunks.push(new Uint8Array([
+    ...bkU32(0x06054b50),...bkU16(0),...bkU16(0),...bkU16(files.length),
+    ...bkU16(files.length),...bkU32(centralSize),...bkU32(centralStart),...bkU16(0)
+  ]));
+  return new Blob(chunks,{type:'application/zip'});
+}
+function backupReportFiles(){
+  const files=[];
+  const add=function(name,title,subtitle,body){
+    files.push({name:'reports/'+name,text:buildReportDocument(title,subtitle,body,false)});
+  };
+  add('01_Serviceable_Assets_Report.html','SERVICEABLE ASSETS REPORT','All Serviceable Equipment',reportServiceableBody());
+  add('02_Unserviceable_Assets_Report.html','UNSERVICEABLE ASSETS REPORT','Damaged / Unserviceable / Lost / Missing Equipment',reportUnserviceableBody());
+  add('03_Equipment_Report_by_Office.html','EQUIPMENT REPORT BY OFFICE','All Offices',reportByOfficeBody(Object.keys(officeData)));
+  add('04_PPE_Report.html','PROPERTY, PLANT & EQUIPMENT (PPE) REPORT','Items Valued ₱50,000 & Above',reportPPEBody());
+  add('05_Semi_Expendable_Report.html','SEMI-EXPENDABLE REPORT','Items Valued Below ₱50,000',reportSemiExpendableBody());
+  add('06_Overall_Equipment_Master_List.html','MUNICIPAL EQUIPMENT MASTER LIST','Overall Inventory Report — All Offices',reportOverallBody());
+  let forecast=null;
+  try{if(typeof window.pfReportContent==='function')forecast=window.pfReportContent();}catch(e){}
+  if(forecast&&forecast.body){
+    add('07_Procurement_Forecast_Report.html',forecast.title||'PROCUREMENT FORECAST REPORT',forecast.subtitle||'',forecast.body);
+  }else{
+    add('07_Procurement_Forecast_Report.html','PROCUREMENT FORECAST REPORT','Decision-support report only',`<p style="font-size:0.85rem">Open the Procurement Forecast page to generate this report while the app is running.</p>`);
+  }
+  files.push({name:'reports/Asset_Master_List.csv',text:bkAssetCsv()});
+  files.push({name:'reports/Activity_Log.csv',text:bkActivityCsv()});
+  files.push({name:'README.txt',text:'LGU Katipunan Asset Management System backup\nGenerated: '+new Date().toLocaleString('en-PH')+'\n\nContents:\n- LGU_Assets_Backup_YYYY-MM-DD.json (restorable data)\n- reports/*.html (Reports Center reports)\n- reports/Asset_Master_List.csv\n- reports/Activity_Log.csv\n\nRestore this ZIP from Settings > Restore Backup.\n'});
+  return files;
+}
+function backupPackage(){
+  const stamp=new Date().toISOString().slice(0,10);
+  const dataName='LGU_Assets_Backup_'+stamp+'.json';
+  const files=[{name:dataName,text:JSON.stringify(bkBuild(),null,2)}].concat(backupReportFiles());
+  return {name:'LGU_Assets_Backup_'+stamp+'.zip',dataName:dataName,blob:bkMakeZip(files)};
+}
+function bkZipFileName(){return 'LGU_Assets_Backup_'+new Date().toISOString().slice(0,10)+'.zip';}
+
 function bkMark(kind){
   try{localStorage.setItem('mets_last_backup_'+kind,new Date().toISOString());}catch(e){}
   bkShowLast();
@@ -2644,25 +2812,25 @@ setTimeout(bkShowLast,500);
 
 // Hard drive: lets the user pick the drive/folder when the browser supports it, otherwise downloads the file.
 async function bkSaveToDisk(){
-  const json=JSON.stringify(bkBuild(),null,2), name=bkFileName();
+  const pkg=backupPackage(), name=pkg.name;
   if(window.showSaveFilePicker){
     try{
-      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Backup file (JSON)',accept:{'application/json':['.json']}}]});
-      const w=await h.createWritable();await w.write(json);await w.close();
+      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Backup package (ZIP with reports)',accept:{'application/zip':['.zip']}}]});
+      const w=await h.createWritable();await w.write(pkg.blob);await w.close();
       return name;
     }catch(e){if(e&&e.name==='AbortError')return null;}   // cancelled; other errors fall back to download
   }
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.href=URL.createObjectURL(pkg.blob);
   a.download=name;a.click();
   return name;
 }
 async function backupToHardDrive(){
   const name=await bkSaveToDisk();
   if(!name)return;
-  bkMark('disk');logAction('Backup saved to hard drive: '+name);
+  bkMark('disk');logAction('Backup package + report files saved to hard drive: '+name);
   if(window.katRecordBackup)katRecordBackup(name,'hard-drive');
-  showSyncToast('✅ Backup saved to hard drive: '+name);
+  showSyncToast('✅ Backup + report files saved to hard drive: '+name);
 }
 // Google Drive: uploads when a Google access token is available (window.GDRIVE_ACCESS_TOKEN).
 async function backupToGoogleDrive(){
@@ -2673,13 +2841,14 @@ async function backupToGoogleDrive(){
     return;
   }
   if(!isOnline){showSyncToast('📴 Offline — connect to the internet to back up to Google Drive');return;}
-  showSyncToast('☁️ Uploading backup to Google Drive...');
+  showSyncToast('☁️ Uploading backup + report files to Google Drive...');
   try{
-    const name=bkFileName();
-    const meta={name:name,mimeType:'application/json'};
+    const pkg=backupPackage();
+    const name=pkg.name;
+    const meta={name:name,mimeType:'application/zip'};
     const body=new FormData();
     body.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));
-    body.append('file',new Blob([JSON.stringify(bkBuild(),null,2)],{type:'application/json'}));
+    body.append('file',pkg.blob,name);
     const res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+token},body:body});
     if(!res.ok)throw new Error('Google Drive responded HTTP '+res.status);
     // Readable companion: a native Google Sheet with the asset + accountable list.
@@ -2697,9 +2866,9 @@ async function backupToGoogleDrive(){
       sheetName='';
       logAction('Readable asset list upload failed: '+(e.message||e));
     }
-    bkMark('drive');logAction('Backup uploaded to Google Drive: '+name);
+    bkMark('drive');logAction('Backup package + report files uploaded to Google Drive: '+name);
     if(window.katRecordBackup)katRecordBackup(name,'google-drive');
-    showSyncToast(sheetName?'✅ Backup + readable asset list uploaded to Google Drive':'✅ Backup uploaded to Google Drive: '+name);
+    showSyncToast(sheetName?'✅ Backup + report files + readable asset list uploaded to Google Drive':'✅ Backup + report files uploaded to Google Drive: '+name);
   }catch(e){
     logAction('Google Drive backup failed: '+(e.message||e));
     showSyncToast('⚠️ Google Drive backup failed — try Backup to Hard Drive');
@@ -3473,17 +3642,12 @@ function printSemiExpendableReport(){
   logAction('Printed Semi-Expendable Report');
 }
 
-function openReportWindow(title,subtitle,bodyContent){
-  const allEq=getAllEquipment();
-  const svc=allEq.filter(e=>e.status==='Serviceable').length;
-  const unsvc=allEq.filter(e=>e.status!=='Serviceable').length;
+function buildReportDocument(title,subtitle,bodyContent,includeToolbar){
   const oic=document.getElementById('oicNameInput')?.value||'GSO Officer-In-Charge';
   const oicPos=document.getElementById('oicPosInput')?.value||'GSO Officer-In-Charge';
   const sysName=document.getElementById('systemNameInput')?.value||'QR Code-Based Asset Management System with Procurement Forecasting for the Local Government Unit of Katipunan, Zamboanga del Norte';
   const now=new Date().toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
-  const w=window.open('','_blank');
-  if(!w){alert('Allow pop-ups for this site to generate reports.');return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>
   <style>
     body{font-family:serif;color:#1a1a2e;padding:40px;max-width:1000px;margin:0 auto}
     table{width:100%;border-collapse:collapse;margin-bottom:8px}
@@ -3491,7 +3655,7 @@ function openReportWindow(title,subtitle,bodyContent){
     td{padding:6px 8px;border-bottom:1px solid #eee;font-size:0.75rem}
     @media print{@page{margin:0.75in}.no-print{display:none!important}}
   </style></head><body>
-  ${reportPreviewToolbar()}
+  ${includeToolbar===false?'':reportPreviewToolbar()}
   <div style="text-align:center;border-bottom:2px solid #0d1b3e;padding-bottom:14px;margin-bottom:20px">
     <div style="font-size:2rem;margin-bottom:4px">🏛️</div>
     <div style="font-size:1.1rem;font-weight:700;color:#0d1b3e">${sysName}</div>
@@ -3505,7 +3669,12 @@ function openReportWindow(title,subtitle,bodyContent){
     <div style="text-align:center"><div style="border-top:1px solid #0d1b3e;width:200px;margin:0 auto;padding-top:4px"><strong>${oic}</strong>${oic!==oicPos?'<br>'+oicPos:''}</div></div>
     <div style="text-align:center"><div style="border-top:1px solid #0d1b3e;width:200px;margin:0 auto;padding-top:4px"><strong>Noted By:</strong><br>Municipal Mayor</div></div>
   </div>
-  </body></html>`);
+  </body></html>`;
+}
+function openReportWindow(title,subtitle,bodyContent){
+  const w=window.open('','_blank');
+  if(!w){alert('Allow pop-ups for this site to generate reports.');return;}
+  w.document.write(buildReportDocument(title,subtitle,bodyContent,true));
   w.document.close();
 }
 
