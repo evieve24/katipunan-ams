@@ -322,7 +322,7 @@
     if (pill) return pill;
     pill = document.createElement('div');
     pill.id = 'katServerPill';
-    pill.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;align-items:center;' +
+    pill.style.cssText = 'position:fixed;right:12px;bottom:12px;left:auto;z-index:2147483000;display:flex;align-items:center;' +
       'gap:6px;font:600 11px/1 "Source Sans 3",system-ui,sans-serif;padding:7px 11px;border-radius:999px;' +
       'background:rgba(13,27,62,.92);color:#e8c96d;border:1px solid rgba(201,168,76,.45);' +
       'box-shadow:0 4px 16px rgba(0,0,0,.28);opacity:0;transition:opacity .25s;pointer-events:none';

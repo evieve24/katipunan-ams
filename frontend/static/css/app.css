@@ -374,12 +374,12 @@ body{
   padding:12px 24px;display:flex;align-items:center;justify-content:space-between;
   box-shadow:0 1px 6px rgba(0,0,0,0.05);transition:background 0.3s,border 0.3s;
 }
-.topbar-left{display:flex;align-items:center;gap:10px;}
-.breadcrumb{display:flex;align-items:center;gap:6px;}
-.breadcrumb span{font-size:0.78rem;color:var(--text-light);cursor:pointer;}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;}
+.breadcrumb{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;}
+.breadcrumb span{font-size:0.78rem;color:var(--text-light);cursor:pointer;white-space:nowrap;}
 .breadcrumb span:hover{color:var(--navy);text-decoration:underline;}
-.breadcrumb .sep{color:var(--border);font-size:0.75rem;}
-.breadcrumb .current{color:var(--text-dark);font-weight:600;font-size:0.78rem;}
+.breadcrumb .sep{color:var(--border);font-size:0.75rem;flex:0 0 auto;}
+.breadcrumb .current{color:var(--text-dark);font-weight:600;font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
 .topbar-right{display:flex;align-items:center;gap:10px;}
 .top-gdrive-btn{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#4285F4,#34A853);display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid rgba(255,255,255,0.25);transition:transform .2s,box-shadow .2s;}
 .top-gdrive-btn:hover{transform:scale(1.08);box-shadow:0 0 0 3px rgba(66,133,244,0.25);}
@@ -1646,7 +1646,8 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
 @media(max-width:900px){.pf-two{grid-template-columns:1fr}}
 .pf-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 .pf-panel h4{font-size:0.8rem;color:var(--text-dark);margin-bottom:8px}
-.pf-chartbox{position:relative;height:210px}
+.pf-chartbox{position:relative;height:210px;overflow:hidden}
+.pf-chartbox canvas{max-width:100%!important;}
 .pf-table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
 /* Neutral scroll container for tables that are not already wrapped. */
 .table-container{
@@ -1985,9 +1986,9 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .topbar{padding:10px 12px;flex-wrap:wrap;gap:8px;}
   .topbar-left{flex:1;min-width:0;}
   .topbar-right{flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap;gap:6px;}
-  .breadcrumb{overflow:hidden;white-space:nowrap;}
+  .breadcrumb{overflow:hidden;white-space:nowrap;min-width:0;}
   .topbar .breadcrumb span{color:var(--text-mid);}
-  .topbar .breadcrumb .current{font-size:.82rem;font-weight:700;color:var(--text-dark);}
+  .topbar .breadcrumb .current{font-size:.82rem;font-weight:700;color:var(--text-dark);overflow:hidden;text-overflow:ellipsis;min-width:0;}
   .content-area{padding:14px;}
 
   .stats-row{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -1998,7 +1999,7 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .table-container > table{min-width:max-content;}
   .pf-table{min-width:1060px;}
 
-  .modal-box{width:94vw!important;max-width:94vw!important;max-height:92vh!important;overflow-y:auto;}
+  .modal-box{width:94vw!important;max-width:560px!important;max-height:92vh!important;overflow-y:auto;}
 
   #view-mobilescanner{position:fixed;inset:0;z-index:250;}
   #view-mobilescanner .sc-page-wrap{padding:10px;align-items:flex-start;}
@@ -2008,7 +2009,9 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
 }
 
 @media(max-width:600px){
-  .topbar{padding:8px 10px;gap:6px;}
+  .breadcrumb span:not(.current),
+  .breadcrumb .sep{display:none;}
+}
   .topbar-right{flex:1 1 100%;justify-content:flex-end;gap:5px;}
   .topbar-right .geo-indicator{display:none;}
   .search-box{order:10;width:100%;margin-top:2px;box-sizing:border-box;}
@@ -2033,15 +2036,17 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .login-title{font-size:1.1rem;}
   .login-sub{font-size:.66rem;}
 
-  .lp-content{padding:34px 14px 18px;justify-content:flex-start;overflow-y:auto;}
-  .lp-title{font-size:clamp(1.65rem,8.5vw,2.5rem);}
-  .lp-seal{font-size:3rem;margin-bottom:8px;}
-  .lp-badge{font-size:.6rem;padding:5px 12px;margin-bottom:16px;}
-  .lp-location{font-size:.66rem;margin-bottom:18px;}
-  .lp-divider{margin-bottom:18px;}
-  .lp-features{gap:6px;margin-bottom:26px;}
-  .lp-feat-pill{font-size:.6rem;padding:4px 9px;}
-  .lp-enter-btn{padding:14px 34px;font-size:.95rem;}
+  .lp-content{padding:22px 12px 14px;justify-content:flex-start;overflow-y:auto;}
+  .lp-title{font-size:clamp(1.35rem,7vw,1.8rem);line-height:1.12;}
+  .lp-seal{font-size:2.2rem;margin-bottom:4px;}
+  .lp-badge{font-size:.54rem;padding:4px 9px;margin-bottom:8px;}
+  .lp-subtitle{font-size:.62rem;letter-spacing:.08em;}
+  .lp-location{font-size:.6rem;margin-bottom:10px;line-height:1.4;}
+  .lp-divider{margin-bottom:10px;}
+  .lp-features{gap:5px;margin-bottom:14px;max-height:84px;overflow:hidden;}
+  .lp-feat-pill{font-size:.54rem;padding:3px 7px;}
+  .lp-feat-pill:nth-child(n+5){display:none;}
+  .lp-enter-btn{padding:11px 28px;font-size:.88rem;margin-bottom:8px;}
   .lp-caption{
     bottom:42px;width:calc(100% - 28px);max-width:360px;
     white-space:normal;text-align:center;line-height:1.65;
@@ -2172,6 +2177,26 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
 @media(max-width:1500px){
   .profile-layout{grid-template-columns:1fr;}
   .profile-layout > .profile-card{width:100%;max-width:360px;}
+}
+
+@media(max-width:600px){
+  #katServerPill{display:none!important;}
+}
+
+/* Tablets and small laptops: use the slide-out sidebar so content keeps the
+   full width. The fixed sidebar returns at 1301px and above. */
+@media(max-width:1300px){
+  .mobile-menu-btn{display:flex;}
+  #sidebar{
+    position:fixed;top:0;left:0;bottom:0;height:100%;
+    width:min(84vw,300px);z-index:300;
+    transform:translateX(-102%);transition:transform .25s ease;
+    box-shadow:8px 0 30px rgba(0,0,0,.45);
+  }
+  #sidebar.mobile-open{transform:translateX(0);}
+  #sidebar .sidebar-toggle-btn{display:none!important;}
+  #mobileSidebarOverlay.show{display:block;}
+  #main{width:100%;min-width:0;}
 }
 
 /* Desktop/laptop: shrink the equipment table to the available width instead

@@ -822,6 +822,7 @@ function showView(id){
 }
 function setBreadcrumb(items){
   const bc=document.getElementById('breadcrumb');
+  items=items.filter((it,i)=>i===0||it.label!==items[i-1].label);
   bc.innerHTML=items.map((it,i)=>{
     if(i===items.length-1)return`<span class="current">${it.label}</span>`;
     const fn=it.fn?`onclick="${it.fn}"`:'';
@@ -963,7 +964,7 @@ async function syncNow(){
 function showSyncToast(msg){
   let t=document.getElementById('syncToast');
   if(!t){t=document.createElement('div');t.id='syncToast';
-    t.style.cssText='position:fixed;bottom:24px;right:24px;background:var(--navy);color:var(--gold);padding:10px 18px;border-radius:10px;font-size:0.78rem;font-weight:600;z-index:9000;box-shadow:0 4px 20px rgba(0,0,0,0.3);transition:opacity 0.4s';
+    t.style.cssText='position:fixed;bottom:52px;right:12px;background:var(--navy);color:var(--gold);padding:10px 18px;border-radius:10px;font-size:0.78rem;font-weight:600;z-index:9000;box-shadow:0 4px 20px rgba(0,0,0,0.3);transition:opacity 0.4s';
     document.body.appendChild(t);}
   t.textContent=msg;t.style.opacity='1';
   setTimeout(()=>{t.style.opacity='0';},3000);
@@ -1569,7 +1570,10 @@ function getStaff(deptId,staffId){return(staffData[deptId]||[]).find(s=>s.id===s
 function showProfile(staff){
   if(!staff)return;
   currentStaff=staff;
-  navStack.push({label:staff.name,fn:()=>showProfile(staff)});
+  if(!navStack.length||navStack[navStack.length-1].label!==staff.name){
+    navStack.push({label:staff.name,fn:()=>showProfile(staff)});
+  }
+  if(navStack.length>4)navStack=navStack.slice(-4);
   const photo=photoStore[`avatar_${staff.id}`];
   const eqRows=staff.equipment.map(eq=>{
     const eqPhoto=photoStore[`eq_${eq.id}`];
@@ -1617,12 +1621,12 @@ function showProfile(staff){
         <div class="profile-dept"><span class="status-dot ${staff.status==='Active'?'dot-active':'dot-leave'}" style="display:inline-block"></span>${staff.status}</div>
       </div>
       <div class="profile-body">
-        <div class="pinfo-row"><span class="pir-icon">🎂</span><div class="pir-text"><div class="pir-label">Age</div><div class="pir-val">${staff.age} years old</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">📍</span><div class="pir-text"><div class="pir-label">Address</div><div class="pir-val">${staff.address}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">📞</span><div class="pir-text"><div class="pir-label">Contact</div><div class="pir-val">${staff.contact}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">⚧</span><div class="pir-text"><div class="pir-label">Gender</div><div class="pir-val">${staff.gender==='F'?'Female':'Male'}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">📌</span><div class="pir-text"><div class="pir-label">Employment Status</div><div class="pir-val">${staff.status}</div></div></div>
-        <div class="yos-badge"><div class="y-num">${staff.yos}</div><div class="y-label">Years of Service</div></div>
+        <div class="pinfo-row"><span class="pir-icon">🎂</span><div class="pir-text"><div class="pir-label">Age</div><div class="pir-val">${staff.age!=null&&staff.age!==''?staff.age+' years old':'—'}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">📍</span><div class="pir-text"><div class="pir-label">Address</div><div class="pir-val">${staff.address||'—'}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">📞</span><div class="pir-text"><div class="pir-label">Contact</div><div class="pir-val">${staff.contact||'—'}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">⚧</span><div class="pir-text"><div class="pir-label">Gender</div><div class="pir-val">${staff.gender==='F'?'Female':staff.gender==='M'?'Male':'—'}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">📌</span><div class="pir-text"><div class="pir-label">Employment Status</div><div class="pir-val">${staff.status||'—'}</div></div></div>
+        <div class="yos-badge"><div class="y-num">${staff.yos!=null&&staff.yos!==''?staff.yos:'—'}</div><div class="y-label">Years of Service</div></div>
         <div class="profile-actions">
           <label class="pact-btn" style="cursor:pointer" title="Upload profile photo">📷 Photo<input type="file" accept="image/*" style="display:none" onchange="uploadAvatarPhoto('${staff.id}',this)"></label>
           <button class="pact-btn" onclick="openEditPersonalModal('${staff.id}')" style="background:rgba(201,168,76,0.12);color:var(--gold);border:1px solid var(--gold-dim)">✏️ Edit Info</button>
