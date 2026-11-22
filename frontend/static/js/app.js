@@ -822,7 +822,6 @@ function showView(id){
 }
 function setBreadcrumb(items){
   const bc=document.getElementById('breadcrumb');
-  items=items.filter((it,i)=>i===0||it.label!==items[i-1].label);
   bc.innerHTML=items.map((it,i)=>{
     if(i===items.length-1)return`<span class="current">${it.label}</span>`;
     const fn=it.fn?`onclick="${it.fn}"`:'';
@@ -964,7 +963,7 @@ async function syncNow(){
 function showSyncToast(msg){
   let t=document.getElementById('syncToast');
   if(!t){t=document.createElement('div');t.id='syncToast';
-    t.style.cssText='position:fixed;bottom:52px;right:12px;background:var(--navy);color:var(--gold);padding:10px 18px;border-radius:10px;font-size:0.78rem;font-weight:600;z-index:9000;box-shadow:0 4px 20px rgba(0,0,0,0.3);transition:opacity 0.4s';
+    t.style.cssText='position:fixed;bottom:24px;right:24px;background:var(--navy);color:var(--gold);padding:10px 18px;border-radius:10px;font-size:0.78rem;font-weight:600;z-index:9000;box-shadow:0 4px 20px rgba(0,0,0,0.3);transition:opacity 0.4s';
     document.body.appendChild(t);}
   t.textContent=msg;t.style.opacity='1';
   setTimeout(()=>{t.style.opacity='0';},3000);
@@ -1570,10 +1569,7 @@ function getStaff(deptId,staffId){return(staffData[deptId]||[]).find(s=>s.id===s
 function showProfile(staff){
   if(!staff)return;
   currentStaff=staff;
-  if(!navStack.length||navStack[navStack.length-1].label!==staff.name){
-    navStack.push({label:staff.name,fn:()=>showProfile(staff)});
-  }
-  if(navStack.length>4)navStack=navStack.slice(-4);
+  navStack.push({label:staff.name,fn:()=>showProfile(staff)});
   const photo=photoStore[`avatar_${staff.id}`];
   const eqRows=staff.equipment.map(eq=>{
     const eqPhoto=photoStore[`eq_${eq.id}`];
@@ -1621,12 +1617,12 @@ function showProfile(staff){
         <div class="profile-dept"><span class="status-dot ${staff.status==='Active'?'dot-active':'dot-leave'}" style="display:inline-block"></span>${staff.status}</div>
       </div>
       <div class="profile-body">
-        <div class="pinfo-row"><span class="pir-icon">🎂</span><div class="pir-text"><div class="pir-label">Age</div><div class="pir-val">${staff.age!=null&&staff.age!==''?staff.age+' years old':'—'}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">📍</span><div class="pir-text"><div class="pir-label">Address</div><div class="pir-val">${staff.address||'—'}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">📞</span><div class="pir-text"><div class="pir-label">Contact</div><div class="pir-val">${staff.contact||'—'}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">⚧</span><div class="pir-text"><div class="pir-label">Gender</div><div class="pir-val">${staff.gender==='F'?'Female':staff.gender==='M'?'Male':'—'}</div></div></div>
-        <div class="pinfo-row"><span class="pir-icon">📌</span><div class="pir-text"><div class="pir-label">Employment Status</div><div class="pir-val">${staff.status||'—'}</div></div></div>
-        <div class="yos-badge"><div class="y-num">${staff.yos!=null&&staff.yos!==''?staff.yos:'—'}</div><div class="y-label">Years of Service</div></div>
+        <div class="pinfo-row"><span class="pir-icon">🎂</span><div class="pir-text"><div class="pir-label">Age</div><div class="pir-val">${staff.age} years old</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">📍</span><div class="pir-text"><div class="pir-label">Address</div><div class="pir-val">${staff.address}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">📞</span><div class="pir-text"><div class="pir-label">Contact</div><div class="pir-val">${staff.contact}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">⚧</span><div class="pir-text"><div class="pir-label">Gender</div><div class="pir-val">${staff.gender==='F'?'Female':'Male'}</div></div></div>
+        <div class="pinfo-row"><span class="pir-icon">📌</span><div class="pir-text"><div class="pir-label">Employment Status</div><div class="pir-val">${staff.status}</div></div></div>
+        <div class="yos-badge"><div class="y-num">${staff.yos}</div><div class="y-label">Years of Service</div></div>
         <div class="profile-actions">
           <label class="pact-btn" style="cursor:pointer" title="Upload profile photo">📷 Photo<input type="file" accept="image/*" style="display:none" onchange="uploadAvatarPhoto('${staff.id}',this)"></label>
           <button class="pact-btn" onclick="openEditPersonalModal('${staff.id}')" style="background:rgba(201,168,76,0.12);color:var(--gold);border:1px solid var(--gold-dim)">✏️ Edit Info</button>
@@ -2368,6 +2364,12 @@ function katFindAsset(assetId){
     }
   }
   return {eq:null,staff:null};
+}
+function assetAccountableOwner(assetId,fallback){
+  const found=katFindAsset(assetId);
+  if(found.staff&&found.staff.name)return found.staff.name;
+  if(found.eq&&found.eq.owner)return found.eq.owner;
+  return fallback||'—';
 }
 
 function openQRModal(eqId,eqName,ownerName,serial,staffId){
@@ -4681,6 +4683,7 @@ let scannedAsset = {
   scannedAt:new Date().toLocaleString('en-PH')
 };
 let selectedOffice  = null;
+let updatePhotoData = '';
 let currentGeo      = 'Location not captured';
 let _scanLoc        = null;
 let isGSOLoggedIn   = false;
@@ -4945,7 +4948,7 @@ function populateResult() {
   setText('res-amount', fmtAmt(a.amount));
   setText('res-location', a.location||'—');
   setText('res-scanned-at', a.scannedAt||'—');
-  setText('res-owner', a.owner||'—');
+  setText('res-owner', assetAccountableOwner(a.id, a.owner));
   setText('res-lgu', a.lgu||'LGU Katipunan');
   const badge = document.getElementById('res-status-badge');
   if (badge) {
@@ -4991,6 +4994,7 @@ function populateAudit() {
 /* ── POPULATE UPDATE ── */
 function populateUpdate() {
   const a = scannedAsset;
+  resetUpdatePhoto();
   setText('update-asset-name', (a.name||'—')+' — '+(a.brand||'—')+(a.model?' '+a.model:''));
   setText('update-asset-id', (a.id||'—')+' · Serial: '+(a.serial||'—'));
   setText('assignedOfficeName', a.location||'—');
@@ -5008,7 +5012,9 @@ function populateUpdate() {
   }
   const admin = currentGSOUser?.name||localStorage.getItem('mets_admin_name')||'GSO-OIC';
   setText('auditScannedBy', admin); setText('logScannedBy', admin);
-  setText('auditAccountable', a.owner||'—'); setText('logAccountable', a.owner||'—');
+  const accountable = assetAccountableOwner(a.id, a.owner);
+  a.owner = accountable;
+  setText('auditAccountable', accountable); setText('logAccountable', accountable);
   setText('auditDateTime', new Date().toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}));
   setText('auditGps', currentGeo);
   setText('loggedInUser', admin);
@@ -5029,6 +5035,7 @@ function saveUpdate() {
   const nowStr    = now.toLocaleString('en-PH');
   const assetId   = scannedAsset.id;
   const oldStatus = scannedAsset.status;
+  const photo     = updatePhotoData || '';
   const isMismatch= document.getElementById('locMismatchBar')?.style.display!=='none';
   const scanned   = selectedOffice||scannedAsset.location||'—';
 
@@ -5037,6 +5044,7 @@ function saveUpdate() {
     log.unshift({
       msg:`[QR Mobile] Asset ${assetId} updated: ${oldStatus} → ${newStatus}`+
           (remarks?` · ${remarks}`:'')+
+          (photo?' · Photo attached':'')+
           ` · Scanned at: ${scanned} (${currentGeo})`+
           (isMismatch?` ⚠ MISMATCH — assigned to ${scannedAsset.location}`:''),
       time:nowStr, user:admin
@@ -5047,7 +5055,7 @@ function saveUpdate() {
   } catch(e){}
   try {
     const pend = JSON.parse(localStorage.getItem('mets_pending_sync')||'[]');
-    pend.push({action:'status_update',data:{assetId,oldStatus,newStatus,remarks,source:'qr_mobile_scan',scannedOffice:scanned,geoCoords:currentGeo,scannedLat:_scanLoc?_scanLoc.lat:null,scannedLng:_scanLoc?_scanLoc.lng:null,scannedAccuracy:_scanLoc?_scanLoc.acc:null,scannedDemo:!!(_scanLoc&&_scanLoc.demo),timestamp:now.toISOString()},timestamp:now.toISOString(),id:Date.now()});
+    pend.push({action:'status_update',data:{assetId,oldStatus,newStatus,remarks,photo,source:'qr_mobile_scan',scannedOffice:scanned,geoCoords:currentGeo,scannedLat:_scanLoc?_scanLoc.lat:null,scannedLng:_scanLoc?_scanLoc.lng:null,scannedAccuracy:_scanLoc?_scanLoc.acc:null,scannedDemo:!!(_scanLoc&&_scanLoc.demo),timestamp:now.toISOString()},timestamp:now.toISOString(),id:Date.now()});
     localStorage.setItem('mets_pending_sync', JSON.stringify(pend));
   } catch(e){}
 
@@ -5061,6 +5069,10 @@ function saveUpdate() {
     if (remarks) localEq.remarks = remarks;
     localEq.lastUpdated = now.toISOString();
     if (typeof persistAssets === 'function') persistAssets();
+  }
+  if (photo) {
+    photoStore[`eq_${assetId}`] = photo;
+    try{ localStorage.setItem('mets_photos', JSON.stringify(photoStore)); }catch(e){}
   }
 
   scannedAsset.status = newStatus;
@@ -5123,7 +5135,8 @@ function viewAsset() {
 /* ── RESET ── */
 function resetForNextScan() {
   stopMobileQRScan();
-  scannedAsset={id:'',name:'',serial:'—',owner:'—',brand:'—',model:'',status:'Serviceable',location:'',acquiredDate:'—',amount:'',lgu:'LGU Katipunan',timestamp:new Date().toISOString(),scannedAt:new Date().toLocaleString('en-PH')};
+  resetUpdatePhoto();
+  scannedAsset={id:'',name:'',serial:'-',owner:'-',brand:'-',model:'',status:'Serviceable',location:'',acquiredDate:'-',amount:'',lgu:'LGU Katipunan',timestamp:new Date().toISOString(),scannedAt:new Date().toLocaleString('en-PH')};
   resetMobileScanUI();
   const area = document.getElementById('scannerAreaBox');
   if (area) area.classList.add('ready');
@@ -5603,19 +5616,66 @@ async function onQRDecoded(rawText, options) {
 }
 
 /* ── PHOTO ── */
-const DEMO_PHOTO='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100" viewBox="0 0 300 100"><rect width="300" height="100" fill="%230e1a38"/><circle cx="150" cy="38" r="18" fill="%231e3568"/><rect x="110" y="62" width="80" height="6" rx="3" fill="%231e3568"/><text x="150" y="95" text-anchor="middle" font-size="9" fill="%23c9a84c" font-family="sans-serif">Asset Photo · LGU Katipunan</text></svg>';
-function simulatePhoto(){
-  document.getElementById('photoPreviewImg').src=DEMO_PHOTO;
-  document.getElementById('photoPreviewWrap').classList.add('show');
-  document.getElementById('photoCaptureBtn').style.display='none';
-  const h=document.getElementById('photoHint');
-  h.textContent='✓ Photo attached to this update'; h.style.color='var(--green-text)';
+function resetUpdatePhoto(){
+  updatePhotoData='';
+  const img=document.getElementById('photoPreviewImg');
+  if(img)img.src='';
+  const wrap=document.getElementById('photoPreviewWrap');
+  if(wrap)wrap.classList.remove('show');
+  const btn=document.getElementById('photoCaptureBtn');
+  if(btn)btn.style.display='flex';
+  const hint=document.getElementById('photoHint');
+  if(hint){hint.textContent='Photo will be attached to this update log';hint.style.color='';}
+}
+function takeUpdatePhoto(){
+  const input=document.getElementById('updatePhotoInput');
+  if(!input){ms_showToast('📷 Camera input is not available');return;}
+  input.value='';
+  input.click();
+}
+function handleUpdatePhoto(input){
+  const file=input&&input.files&&input.files[0];
+  if(!file)return;
+  if(!/^image\//i.test(file.type||'')){ms_showToast('📷 Please take or choose a photo');return;}
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const raw=String((e.target&&e.target.result)||'');
+    if(!raw)return;
+    const photo=new Image();
+    photo.onload=function(){
+      try{
+        let w=photo.width||0,h=photo.height||0;
+        const max=1280;
+        if(w>max||h>max){
+          if(w>=h){h=Math.max(1,Math.round(h*max/w));w=max;}
+          else{w=Math.max(1,Math.round(w*max/h));h=max;}
+        }
+        const canvas=document.createElement('canvas');
+        canvas.width=w||1;canvas.height=h||1;
+        canvas.getContext('2d').drawImage(photo,0,0,canvas.width,canvas.height);
+        updatePhotoData=canvas.toDataURL('image/jpeg',0.78);
+      }catch(err){updatePhotoData=raw;}
+      showUpdatePhotoPreview();
+    };
+    photo.onerror=function(){updatePhotoData=raw;showUpdatePhotoPreview();};
+    photo.src=raw;
+  };
+  reader.onerror=function(){ms_showToast('📷 Could not read that photo');};
+  reader.readAsDataURL(file);
+}
+function showUpdatePhotoPreview(){
+  if(!updatePhotoData)return;
+  const img=document.getElementById('photoPreviewImg');
+  if(img)img.src=updatePhotoData;
+  const wrap=document.getElementById('photoPreviewWrap');
+  if(wrap)wrap.classList.add('show');
+  const btn=document.getElementById('photoCaptureBtn');
+  if(btn)btn.style.display='none';
+  const hint=document.getElementById('photoHint');
+  if(hint){hint.textContent='✓ Photo attached to this update';hint.style.color='var(--green-text)';}
 }
 function retakePhoto(){
-  document.getElementById('photoPreviewWrap').classList.remove('show');
-  document.getElementById('photoCaptureBtn').style.display='flex';
-  const h=document.getElementById('photoHint');
-  h.textContent='Photo will be attached to this update log'; h.style.color='';
+  resetUpdatePhoto();
 }
 
 /* ── STATUS HELPERS ── */

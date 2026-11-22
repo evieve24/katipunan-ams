@@ -1269,9 +1269,10 @@
                   <span class="retake" onclick="retakePhoto()">Retake</span>
                 </div>
               </div>
-              <button class="photo-btn" id="photoCaptureBtn" onclick="simulatePhoto()">
+              <button class="photo-btn" id="photoCaptureBtn" onclick="takeUpdatePhoto()">
                 <i class="ti ti-camera"></i> Take Photo
               </button>
+              <input type="file" id="updatePhotoInput" accept="image/*" capture="environment" style="display:none" onchange="handleUpdatePhoto(this)">
               <div class="photo-hint" id="photoHint">Photo will be attached to this update log</div>
             </div>
           </div>
