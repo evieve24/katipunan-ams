@@ -605,8 +605,6 @@ window.resetPasswordCredentials=function(){
       const k=Object.keys(map).find(x=>(n.getAttribute('onclick')||'').indexOf(x)>-1);
       if(k)n.style.display=can(map[k])?'':'none';
     });
-    const nb=document.getElementById('navBackup');
-    if(nb)nb.style.display=can('backup')?'':'none';
   }
   const pl=window._doPostLogin;
   window._doPostLogin=function(){const r=pl.apply(this,arguments);roleNav();setTimeout(reviewPending,700);return r;};
