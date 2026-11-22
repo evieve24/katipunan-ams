@@ -995,7 +995,17 @@ function createQrScanner(elementId){
   return new Html5Qrcode(elementId,config);
 }
 function cameraErrorMessage(err){
-  return 'Scanner unavailable';
+  const name=String((err&&err.name)||''), text=String((err&&err.message)||err||'');
+  const both=(name+' '+text).toLowerCase();
+  if(!window.isSecureContext) return 'Camera requires HTTPS or localhost. Open the app using localhost or an HTTPS link, then tap to retry.';
+  if(both.indexOf('notallowed')>=0||both.indexOf('permission')>=0||both.indexOf('denied')>=0) return 'Camera permission is blocked. Allow camera access for this site in the browser, then tap to retry.';
+  if(both.indexOf('notfound')>=0||both.indexOf('no camera')>=0||both.indexOf('device not found')>=0||both.indexOf('requested device')>=0) return 'No camera was found on this device. Connect a webcam or use a phone, then tap to retry.';
+  if(both.indexOf('notreadable')>=0||both.indexOf('trackstarterror')>=0||both.indexOf('in use')>=0||both.indexOf('could not start video')>=0) return 'The camera is busy or unavailable. Close other camera apps or tabs, then tap to retry.';
+  if(both.indexOf('overconstrained')>=0||both.indexOf('constraint')>=0) return 'This camera does not support the requested mode. Select another camera or tap to retry.';
+  if(both.indexOf('securityerror')>=0) return 'The browser blocked camera access. Use localhost or HTTPS and allow camera permission, then tap to retry.';
+  if(both.indexOf('aborterror')>=0) return 'The camera could not start. Close other camera apps, then tap to retry.';
+  if(both.indexOf('mediadevices')>=0||both.indexOf('not supported')>=0) return 'This browser does not support camera scanning. Use a recent Chrome, Edge, or Brave browser.';
+  return 'Scanner unavailable. Check camera permission and whether another app is using the camera, then tap to retry.';
 }
 function qrCameraCandidates(selectId){
   const list=[];
@@ -5343,9 +5353,11 @@ function resetMobileScanUI() {
   if (geo) geo.textContent = '—';
 }
 
-function showMobileScannerUnavailable(){
+function showMobileScannerUnavailable(message){
   const box = document.getElementById('scannerAreaBox');
   if (box) { box.classList.remove('live'); box.classList.add('unavailable'); }
+  const unavailable = document.getElementById('scannerUnavailable');
+  if (unavailable) unavailable.textContent = message || 'Scanner unavailable';
   const hint = document.getElementById('scanHintText');
   if (hint) { hint.textContent = ''; hint.style.display = 'none'; }
 }
@@ -5397,13 +5409,13 @@ function stopMobileQRScan() {
 
 async function startMobileQRScan(deviceId) {
   if (typeof Html5Qrcode === 'undefined') {
-    showMobileScannerUnavailable();
-    ms_showToast('📷 Scanner unavailable');
+    showMobileScannerUnavailable('Scanner library did not load. Reconnect to the internet and reload the app.');
+    ms_showToast('📷 Scanner library did not load');
     return null;
   }
   if (!window.isSecureContext) {
-    showMobileScannerUnavailable();
-    ms_showToast('📷 Scanner unavailable');
+    showMobileScannerUnavailable('Camera requires HTTPS or localhost. Open the app using localhost or an HTTPS link, then tap to retry.');
+    ms_showToast('📷 Camera requires HTTPS or localhost');
     return null;
   }
   if (msInlineScanner) return msInlineScanner;
@@ -5467,8 +5479,9 @@ async function startMobileQRScan(deviceId) {
     }
   }
   stopMobileQRScan();
-  showMobileScannerUnavailable();
-  ms_showToast('📷 Scanner unavailable');
+  const unavailableMessage = cameraErrorMessage(lastError);
+  showMobileScannerUnavailable(unavailableMessage);
+  ms_showToast('📷 ' + unavailableMessage);
   logAction('Camera scan unavailable: ' + (lastError && lastError.message ? lastError.message : lastError));
   return null;
 }
