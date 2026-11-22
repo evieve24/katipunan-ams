@@ -1571,12 +1571,12 @@ function showProfile(staff){
     return`<tr>
       <td><span class="eq-id-cell">${eq.id}</span></td>
       <td><div class="eq-name-cell">${eq.name}</div></td>
-      <td><div class="eq-sub-cell" style="font-size:0.75rem;color:rgba(168,184,212,0.7)">${eq.brand}</div></td>
+      <td><div class="eq-sub-cell" style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${eq.brand}</div></td>
       <td><span class="eq-serial-cell">${eq.serial}</span></td>
-      <td style="font-size:0.72rem;color:rgba(168,184,212,0.65);white-space:nowrap">${acquiredDate}${window.pfProfileChip?pfProfileChip(eq):''}</td>
+      <td style="font-size:0.9rem;color:rgba(196,208,228,0.8);white-space:nowrap">${acquiredDate}${window.pfProfileChip?pfProfileChip(eq):''}</td>
       <td><span class="eq-amount-cell">${formatAmt(amount)||'—'}</span></td>
       <td><span class="eq-category-pill ${isPPE?'ppe':''}">${category}</span></td>
-      <td style="font-size:0.72rem;color:rgba(168,184,212,0.65)">${loc}</td>
+      <td style="font-size:0.9rem;color:rgba(196,208,228,0.8)">${loc}</td>
       <td><span class="eq-status ${sClass}">${sIcon} ${eq.status}</span></td>
       <td><div class="eq-photo-cell">
         ${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" ondblclick="openPhotoLightbox('${eq.id}')" title="Double-click to expand photo" style="cursor:zoom-in;">`:''}
@@ -2126,15 +2126,15 @@ function renderEquipmentMaster(){
           const cat=getCategory(eq);
           return`<tr>
             <td><strong>${eq.id}</strong></td><td>${eq.name}</td><td>${eq.brand}</td>
-            <td><code style="font-size:0.68rem;color:var(--text-mid)">${eq.serial}</code></td>
+            <td><code style="font-size:0.8rem;color:var(--text-mid)">${eq.serial}</code></td>
             <td>${eq.owner}</td>
-            <td style="font-size:0.72rem">${eq.acquiredDate||'N/A'}</td>
-            <td style="font-size:0.72rem">${formatAmt(eq.amount)}</td>
-            <td><span class="tag" style="background:${cat==='PPE'?'rgba(13,27,62,0.08)':'var(--orange-light)'};color:${cat==='PPE'?'var(--navy)':'var(--orange)'};font-size:0.62rem;padding:2px 7px;border-radius:10px;font-weight:600">${cat}</span></td>
-            <td><span style="font-size:0.75rem;color:var(--text-mid)">${eq.location||'—'}</span></td>
+            <td style="font-size:0.9rem">${eq.acquiredDate||'N/A'}</td>
+            <td style="font-size:0.9rem">${formatAmt(eq.amount)}</td>
+            <td><span class="tag" style="background:${cat==='PPE'?'rgba(13,27,62,0.08)':'var(--orange-light)'};color:${cat==='PPE'?'var(--navy)':'var(--orange)'};font-size:0.72rem;padding:2px 7px;border-radius:10px;font-weight:600">${cat}</span></td>
+            <td><span style="font-size:0.9rem;color:var(--text-mid)">${eq.location||'—'}</span></td>
             <td><span class="eq-status ${getStatusClass(eq.status)}">${getStatusIcon(eq.status)} ${eq.status}</span></td>
-            <td><span style="font-size:0.72rem;color:var(--text-mid)">${eq.remarks||'—'}</span></td>
-            <td>${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" onclick="viewPhoto('${eq.id}')" title="View photo">`:'<span style="color:var(--text-light);font-size:0.68rem">—</span>'}</td>
+            <td><span style="font-size:0.9rem;color:var(--text-mid)">${eq.remarks||'—'}</span></td>
+            <td>${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" onclick="viewPhoto('${eq.id}')" title="View photo">`:'<span style="color:var(--text-light);font-size:0.8rem">—</span>'}</td>
             <td><button class="qr-btn" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}','${eq.serial}')">📱 QR</button></td>
             <td><button class="chain-btn" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">🔄 Transfer</button></td>
             <td><button class="repair-btn" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}')">🔧 Repairs</button></td>
@@ -2763,7 +2763,7 @@ function printOverallReport(){
   const w=window.open('','_blank');
   if(!w){alert('Allow pop-ups for this site to generate reports.');return;}
   w.document.write(`<!DOCTYPE html><html><head><title>Overall Equipment Report</title>
-  <style>body{font-family:serif;color:#1a1a2e;padding:40px;max-width:1100px;margin:0 auto}table{width:100%;border-collapse:collapse}th{background:#0d1b3e;color:#c9a84c;padding:8px 10px;font-size:0.7rem;text-align:left}@media print{@page{margin:0.75in}.no-print{display:none!important}}</style>
+  <style>body{font-family:serif;color:#1a1a2e;padding:40px;max-width:1100px;margin:0 auto}table{width:100%;border-collapse:collapse}th{background:#0d1b3e;color:#c9a84c;padding:9px 10px;font-size:0.78rem;text-align:left}@media print{@page{margin:0.75in}.no-print{display:none!important}}</style>
   </head><body>
   ${reportPreviewToolbar()}
   ${getReportHeader('MUNICIPAL EQUIPMENT MASTER LIST','Overall Inventory Report — All Offices')}
@@ -3355,15 +3355,15 @@ function printReportServiceable(){
 // reportTableRows variant without the Category column (already split by section)
 function reportTableRowsNoCategory(eqList){
   return eqList.map(eq=>`<tr>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.id}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.name}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.brand}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.serial}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.acquiredDate||'N/A'}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${formatAmt(eq.amount)}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.owner||'—'}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem">${eq.location||'—'}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.74rem;font-weight:700;color:#2d7d46">${eq.status}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.id}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.name}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.brand}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.serial}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.acquiredDate||'N/A'}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${formatAmt(eq.amount)}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.owner||'—'}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem">${eq.location||'—'}</td>
+    <td style="padding:7px 9px;border-bottom:1px solid #eee;font-size:0.86rem;font-weight:700;color:#2d7d46">${eq.status}</td>
   </tr>`).join('');
 }
 
