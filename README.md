@@ -582,7 +582,7 @@ require `Authorization: Bearer <token>`.
 - Procurement Forecasting with inflation and replacement windows.
 - Asset Life Cycle monitoring.
 - Reports, CSV export, activity log, recycle bin.
-- All report generation is centralized in the Reports Center: serviceable, unserviceable, by office, overall master list, PPE, semi-expendable, and procurement forecast reports. Each report opens in a preview window that displays the list first; click **Print Report** to continue or **Close** to cancel.
+- All report generation is centralized in the Reports Center: serviceable, unserviceable, by office, overall master list, PPE, semi-expendable, and procurement forecast reports. Each report opens in a preview window and automatically opens the browser print dialog; click **Print Report** in the preview to print again or **Close** to cancel. In the print dialog, select a physical printer under **Destination** — choosing **Microsoft Print to PDF** saves a PDF file instead of printing.
 - Role-based permissions (GSO-OIC, Inspectorate, GSO Staff, Office Head).
 - Dark mode, search, backup/restore, sync center.
 - Search totals and a matching-assets summary by type for each search.

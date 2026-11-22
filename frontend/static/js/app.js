@@ -2911,10 +2911,23 @@ function getSignatureLine(){
 function reportPreviewToolbar(){
   return `<div class="no-print" style="position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f8f5ee;border:1px solid #d4c9a8;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-family:'Source Sans 3',sans-serif;box-shadow:0 2px 8px rgba(13,27,62,.08)">
     <div style="font-weight:700;color:#0d1b3e;font-size:0.85rem">📄 Report Preview</div>
-    <div style="font-size:0.72rem;color:#4a5568;flex:1;min-width:180px">Review the list below, then print when ready.</div>
+    <div style="font-size:0.72rem;color:#4a5568;flex:1;min-width:180px">The print dialog opens automatically. Use this button to print again.</div>
     <button onclick="window.print()" style="border:none;border-radius:6px;padding:8px 14px;background:#0d1b3e;color:#e8c96d;font-family:inherit;font-size:0.74rem;font-weight:700;cursor:pointer">🖨 Print Report</button>
     <button onclick="window.close()" style="border:1px solid #d4c9a8;border-radius:6px;padding:8px 14px;background:#fff;color:#4a5568;font-family:inherit;font-size:0.74rem;font-weight:600;cursor:pointer">✕ Close</button>
+    <div style="flex-basis:100%;font-size:0.68rem;color:#8a6d3b">In the print dialog, choose your physical printer under <b>Destination</b>. Choosing “Microsoft Print to PDF” saves a file instead of printing.</div>
   </div>`;
+}
+
+function autoPrintReportWindow(w){
+  if(!w) return;
+  let printed=false;
+  const launch=()=>{
+    if(printed) return;
+    printed=true;
+    try{ w.focus(); w.print(); }catch(e){}
+  };
+  try{ w.addEventListener('load',()=>setTimeout(launch,300),{once:true}); }catch(e){}
+  setTimeout(launch,900);
 }
 
 function printOverallReport(){
@@ -2956,6 +2969,7 @@ function printOverallReport(){
   ${getSignatureLine()}
   </body></html>`);
   w.document.close();
+  autoPrintReportWindow(w);
   logAction('Printed Overall Equipment Report');
 }
 
@@ -3688,6 +3702,7 @@ function openReportWindow(title,subtitle,bodyContent){
   if(!w){alert('Allow pop-ups for this site to generate reports.');return;}
   w.document.write(buildReportDocument(title,subtitle,bodyContent,true));
   w.document.close();
+  autoPrintReportWindow(w);
 }
 
 // ══════════════════════════════════════════════════════════
