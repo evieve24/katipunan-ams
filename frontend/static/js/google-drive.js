@@ -474,7 +474,7 @@ function connectGoogleDrive(forceAccountChoice) {
     if (text === 'access_denied') {
       message = 'Google denied access — this account is not an approved tester.';
       detail =
-        'The Google OAuth app is still in Testing mode. Add this Gmail under Google Cloud Console → OAuth consent screen → Audience → Test users, or publish the app, then try again.';
+        'The Google OAuth app is still in Testing mode. Sign in to Google Cloud with the account that owns the OAuth client, then add this Gmail under OAuth consent screen → Audience → Test users, or publish the app. After that, try again.';
     } else if (text === 'origin_mismatch') {
       message =
         'Google origin mismatch. Add ' + location.origin + ' to Authorized JavaScript origins.';

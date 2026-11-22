@@ -355,6 +355,13 @@ Each user still connects their own account with **Sign in with Google**.
 5. Each user then clicks **Sign in with Google** and approves access with their
    own Google account.
 
+If the OAuth app is still in **Testing** mode, only accounts listed under
+**OAuth consent screen → Audience → Test users** can connect. Sign in to Google
+Cloud with the account that owns the OAuth client to add test users, or publish
+the app to production. Other accounts see `Error 403: access_denied` until they
+are added. This Google account is only for Drive backups; normal app sign-in is
+separate.
+
 The panel displays the exact origin to register. Use **Change Google Client ID**
 to update or remove the client ID later. Google OAuth only works on `localhost`
 or HTTPS; if you see `origin_mismatch`, add the exact origin shown in the panel.
