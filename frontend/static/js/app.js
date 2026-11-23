@@ -4454,6 +4454,23 @@ async function markAssetScanned(assetId){
   openAssetDetailsModal(eqId,{scannedAt:when,source:'GSO Records'});
 }
 
+function startAssetScan(assetId){
+  const found=katFindAsset(assetId);
+  const id=found&&found.eq?found.eq.id:String(assetId||'');
+  if(!id){showSyncToast('Asset not found');return;}
+  const unscanned=document.getElementById('unscannedAssetsModal');
+  if(unscanned)unscanned.remove();
+  const scanned=document.getElementById('scannedAssetsModal');
+  if(scanned)scanned.remove();
+  const details=document.getElementById('assetDetailsModal');
+  if(details)details.remove();
+  window._pendingAssetScanId=id;
+  logAction('Opened mobile scanner for unscanned asset '+id);
+  showSyncToast('📷 Scan the QR tag for '+id+' from the mobile scanner');
+  if(typeof _doOpenMobileScanner==='function')_doOpenMobileScanner();
+  else showMobileScanner();
+}
+
 function openUnscannedAssetsModal(kind){
   const alerts=getAuditAlerts();
   let list=alerts.neverScanned.map(function(eq){return {...eq,_audit:'Never scanned'};});
@@ -4469,7 +4486,7 @@ function openUnscannedAssetsModal(kind){
   overlay.innerHTML='<div class="modal-box" style="max-width:700px;max-height:90vh;overflow-y:auto;text-align:left;">'+
     '<button class="modal-close" onclick="document.getElementById(\'unscannedAssetsModal\').remove()">✕</button>'+
     '<div class="modal-title">📋 '+title+'</div>'+
-    '<div class="modal-sub">'+list.length+' asset(s) need a scan record</div>'+
+    '<div class="modal-sub">'+list.length+' asset(s) need a scan record. Scan the QR tag from the mobile scanner; this list updates after sync.</div>'+
     (list.length?'<div style="display:flex;flex-direction:column;gap:8px">'+list.map(function(eq){
       const safe=eq.id.replace(/'/g,"\\'");
       return '<div class="gso-card" style="margin:0;cursor:pointer" onclick="openAssetDetailsModal(\''+safe+'\')">'+
@@ -4477,7 +4494,7 @@ function openUnscannedAssetsModal(kind){
         '<div class="gso-card-meta">'+esc(eq.owner||'Unassigned')+' · '+esc(eq.location||'No location')+'</div></div>'+
         '<span class="gso-chip '+(eq._audit==='Never scanned'?'gso-chip-red':'gso-chip-orange')+'">'+esc(eq._audit)+'</span></div>'+
         '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">'+
-        '<button class="settings-btn" onclick="event.stopPropagation();markAssetScanned(\''+safe+'\')">📷 Scan Asset</button>'+
+        '<button class="settings-btn" onclick="event.stopPropagation();startAssetScan(\''+safe+'\')">📷 Scan Asset</button>'+
         '<button class="settings-btn" onclick="event.stopPropagation();openAssetDetailsModal(\''+safe+'\')">View Asset</button>'+
         '</div></div>';
     }).join('')+'</div>':'<div class="empty-state"><div class="es-icon">✅</div><p>All assets are scanned.</p></div>')+
@@ -4593,7 +4610,7 @@ function renderAuditAlertsTab(c){
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
     </div>
     <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
-      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">📷 Scan Asset</button>
+      <button class="settings-btn" onclick="event.stopPropagation();startAssetScan('${eq.id.replace(/'/g,"\\'")}')">📷 Scan Asset</button>
       <button class="settings-btn" onclick="event.stopPropagation();openAssetDetailsModal('${eq.id.replace(/'/g,"\\'")}')">View Asset</button>
     </div>
   </div>`).join('')}`:''}
@@ -4607,7 +4624,7 @@ function renderAuditAlertsTab(c){
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
     </div>
     <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
-      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">📷 Scan Asset</button>
+      <button class="settings-btn" onclick="event.stopPropagation();startAssetScan('${eq.id.replace(/'/g,"\\'")}')">📷 Scan Asset</button>
       <button class="settings-btn" onclick="event.stopPropagation();openAssetDetailsModal('${eq.id.replace(/'/g,"\\'")}')">View Asset</button>
     </div>
   </div>`;}).join('')}`:''}
@@ -5794,6 +5811,18 @@ async function onQRDecoded(rawText, options) {
     window._lastScanAt=new Date().toISOString();
     if(eq)queueAssetScan(scannedAsset.id,_scanLoc,'qr_mobile_scan',eq);
     try{queueSync('qr_scan',{assetId:scannedAsset.id,scannedAt:new Date().toISOString(),scannedLat:_scanLoc?_scanLoc.lat:null,scannedLng:_scanLoc?_scanLoc.lng:null,scannedAccuracy:_scanLoc?_scanLoc.acc:null,scannedDemo:!!(_scanLoc&&_scanLoc.demo),scannedLocation:currentGeo});}catch(e){}
+    // If this scan was started from a GSO Records "Scan Asset" action,
+    // show the updated asset details after the scan is recorded.
+    if(window._pendingAssetScanId && String(window._pendingAssetScanId).toUpperCase()===String(scannedAsset.id).toUpperCase()){
+      const pendingId=window._pendingAssetScanId;
+      window._pendingAssetScanId=null;
+      setTimeout(function(){
+        openAssetDetailsModal(pendingId,{
+          scannedAt:new Date().toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}),
+          source:'Mobile scanner'
+        });
+      },600);
+    }
     // Show the confirmation banner and wait for "View Asset Details".
     goTo('step-scan');
     const detected = selectedOffice || scannedAsset.location || 'GSO';
