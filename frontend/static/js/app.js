@@ -4465,10 +4465,39 @@ function startAssetScan(assetId){
   const details=document.getElementById('assetDetailsModal');
   if(details)details.remove();
   window._pendingAssetScanId=id;
+  watchPendingAssetScan(id);
   logAction('Opened mobile scanner for unscanned asset '+id);
   showSyncToast('📷 Scan the QR tag for '+id+' from the mobile scanner');
   if(typeof _doOpenMobileScanner==='function')_doOpenMobileScanner();
   else showMobileScanner();
+}
+
+function watchPendingAssetScan(id){
+  if(window._pendingScanWatch)clearInterval(window._pendingScanWatch);
+  const before=((katFindAsset(id).eq||{}).lastScanTime)||'';
+  window._pendingScanWatch=setInterval(function(){
+    if(window._pendingAssetScanId!==id){
+      clearInterval(window._pendingScanWatch);
+      window._pendingScanWatch=null;
+      return;
+    }
+    const eq=(katFindAsset(id).eq)||null;
+    const current=eq&&eq.lastScanTime;
+    if(!current||current===before)return;
+    clearInterval(window._pendingScanWatch);
+    window._pendingScanWatch=null;
+    window._pendingAssetScanId=null;
+    openAssetDetailsModal(id,{
+      scannedAt:new Date(current).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}),
+      source:eq.lastScanSource==='qr_mobile_scan'?'Mobile scanner (synced)':'Scan synced'
+    });
+  },1500);
+  setTimeout(function(){
+    if(window._pendingScanWatch){
+      clearInterval(window._pendingScanWatch);
+      window._pendingScanWatch=null;
+    }
+  },10*60*1000);
 }
 
 function openUnscannedAssetsModal(kind){
