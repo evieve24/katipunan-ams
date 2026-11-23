@@ -21,7 +21,11 @@
       body: JSON.stringify({ username: username, password: password })
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
-        if (!response.ok) throw new Error(data.error || 'Incorrect username or password.');
+        if (!response.ok) {
+          var error = new Error(data.error || 'Incorrect username or password.');
+          error.status = response.status;
+          throw error;
+        }
         return data;
       });
     });
@@ -44,6 +48,17 @@
       if (message) el.classList.add('show');
       else el.classList.remove('show');
     }
+    var failedLoginAttempts = 0;
+    function setForgotVisible(visible) {
+      var link = byId('forgotPasswordLink');
+      if (link) link.style.display = visible ? 'block' : 'none';
+    }
+    function noteLoginFailure(err) {
+      if (err && Number(err.status) === 401) {
+        failedLoginAttempts += 1;
+        if (failedLoginAttempts >= 3) setForgotVisible(true);
+      }
+    }
 
     window.checkPassword = function () {
       var un = ((byId('login-pw-username') || {}).value || '').trim();
@@ -57,9 +72,12 @@
           throw new Error('This account is registered as ' +
             (ROLE_APP[data.user.role] || data.user.role) + '. Choose that role and try again.');
         }
+        failedLoginAttempts = 0;
+        setForgotVisible(false);
         storeSession(data);
         location.reload();
       }).catch(function (err) {
+        noteLoginFailure(err);
         showLoginError(err.message || 'Sign-in failed. Check the server connection.');
         var field = byId('login-pw-password');
         if (field) { field.value = ''; field.focus(); }
@@ -75,9 +93,12 @@
         return;
       }
       apiLogin(un, pw).then(function (data) {
+        failedLoginAttempts = 0;
+        setForgotVisible(false);
         storeSession(data);
         location.reload();
       }).catch(function (e) {
+        noteLoginFailure(e);
         if (err) { err.textContent = e.message || 'Incorrect username or password.'; err.classList.add('show'); }
         var field = byId('loginPassword');
         if (field) { field.value = ''; field.focus(); }
@@ -90,6 +111,8 @@
     if (typeof baseSelectRole === 'function') {
       window.selectRole = function (perm) {
         var result = baseSelectRole.apply(this, arguments);
+        failedLoginAttempts = 0;
+        setForgotVisible(false);
         var link = byId('signupLink');
         if (link) link.textContent = 'Sign up';
         showLoginError('');
@@ -322,7 +345,7 @@
     if (pill) return pill;
     pill = document.createElement('div');
     pill.id = 'katServerPill';
-    pill.style.cssText = 'position:fixed;right:12px;bottom:12px;left:auto;z-index:2147483000;display:flex;align-items:center;' +
+    pill.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;align-items:center;' +
       'gap:6px;font:600 11px/1 "Source Sans 3",system-ui,sans-serif;padding:7px 11px;border-radius:999px;' +
       'background:rgba(13,27,62,.92);color:#e8c96d;border:1px solid rgba(201,168,76,.45);' +
       'box-shadow:0 4px 16px rgba(0,0,0,.28);opacity:0;transition:opacity .25s;pointer-events:none';
