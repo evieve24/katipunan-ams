@@ -654,10 +654,11 @@ function fmtLoc(l){return l?`${l.lat.toFixed(6)}, ${l.lng.toFixed(6)} (±${l.acc
 // Saves the scan's latitude/longitude on the asset record (numeric fields + short scan history).
 function recordAssetScan(assetId,loc,source){
   if(!assetId)return;
+  const wanted=String(assetId).trim().toUpperCase();
   for(const list of Object.values(staffData)){
     if(!Array.isArray(list))continue;
     for(const s of list){
-      const eq=s.equipment&&s.equipment.find(e=>e.id===assetId);
+      const eq=s.equipment&&s.equipment.find(e=>String(e.id||'').trim().toUpperCase()===wanted);
       if(!eq)continue;
       const when=new Date().toISOString();
       eq.lastScannedTime=when;
@@ -4394,6 +4395,85 @@ function getAuditAlerts(){
   }
   return alerts;
 }
+
+function openGSOAsset(assetId){
+  const id=String(assetId||'').trim();
+  if(!id)return;
+  if(typeof window.openNotificationAsset==='function'){
+    window.openNotificationAsset(id);
+    return;
+  }
+  const found=katFindAsset(id);
+  if(found&&found.eq&&found.staff){
+    const dept=Object.keys(staffData).find(function(k){
+      return Array.isArray(staffData[k])&&staffData[k].includes(found.staff);
+    });
+    if(dept&&typeof showStaff==='function')showStaff(dept);
+    setTimeout(function(){if(typeof showProfile==='function')showProfile(found.staff);},120);
+    return;
+  }
+  if(typeof handleSearch==='function')handleSearch(id);
+}
+
+async function markAssetScanned(assetId){
+  const found=katFindAsset(assetId);
+  if(!found||!found.eq){showSyncToast('Asset not found');return;}
+  const eqId=found.eq.id;
+  if(!confirm('Mark '+eqId+' as scanned now?\n\nThis records the current date, time and location.'))return;
+  let loc=null;
+  try{loc=await getScanLocation();}catch(e){}
+  recordAssetScan(eqId,loc,'manual_gso_records');
+  if(typeof persistAssets==='function')persistAssets();
+  try{queueAssetScan(eqId,loc,'manual_gso_records',found.eq);}catch(e){}
+  try{
+    queueSync('qr_scan',{
+      assetId:eqId,
+      scannedAt:new Date().toISOString(),
+      scannedLat:loc?loc.lat:null,
+      scannedLng:loc?loc.lng:null,
+      scannedAccuracy:loc?loc.acc:null,
+      scannedDemo:!!(loc&&loc.demo),
+      scannedLocation:loc?fmtLoc(loc):'Location not captured'
+    });
+  }catch(e){}
+  logAction('Marked '+eqId+' as scanned via GSO Records'+(loc?' at '+fmtLoc(loc):''));
+  showSyncToast('✅ '+eqId+' marked as scanned');
+  updateGSORecordsBadge();
+  const modal=document.getElementById('unscannedAssetsModal');
+  if(modal)modal.remove();
+  if(currentGSOTab==='alerts')renderGSOTab('alerts');
+}
+
+function openUnscannedAssetsModal(kind){
+  const alerts=getAuditAlerts();
+  let list=alerts.neverScanned.map(function(eq){return {...eq,_audit:'Never scanned'};});
+  if(kind!=='never')list=list.concat(alerts.notThisYear.map(function(eq){return {...eq,_audit:'Not scanned this year'};}));
+  if(kind==='year')list=alerts.notThisYear.map(function(eq){return {...eq,_audit:'Not scanned this year'};});
+  const old=document.getElementById('unscannedAssetsModal');
+  if(old)old.remove();
+  const overlay=document.createElement('div');
+  overlay.id='unscannedAssetsModal';
+  overlay.className='modal-overlay open';
+  overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
+  const title=kind==='never'?'Never Scanned Assets':kind==='year'?'Not Scanned This Year':'Total Unscanned Assets';
+  overlay.innerHTML='<div class="modal-box" style="max-width:700px;max-height:90vh;overflow-y:auto;text-align:left;">'+
+    '<button class="modal-close" onclick="document.getElementById(\'unscannedAssetsModal\').remove()">✕</button>'+
+    '<div class="modal-title">📋 '+title+'</div>'+
+    '<div class="modal-sub">'+list.length+' asset(s) need a scan record</div>'+
+    (list.length?'<div style="display:flex;flex-direction:column;gap:8px">'+list.map(function(eq){
+      const safe=eq.id.replace(/'/g,"\\'");
+      return '<div class="gso-card" style="margin:0;cursor:pointer" onclick="openGSOAsset(\''+safe+'\')">'+
+        '<div class="gso-card-header"><div><div class="gso-card-title">'+esc(eq.id)+' — '+esc(eq.name)+'</div>'+
+        '<div class="gso-card-meta">'+esc(eq.owner||'Unassigned')+' · '+esc(eq.location||'No location')+'</div></div>'+
+        '<span class="gso-chip '+(eq._audit==='Never scanned'?'gso-chip-red':'gso-chip-orange')+'">'+esc(eq._audit)+'</span></div>'+
+        '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">'+
+        '<button class="settings-btn" onclick="event.stopPropagation();markAssetScanned(\''+safe+'\')">✅ Mark Scanned</button>'+
+        '<button class="settings-btn" onclick="event.stopPropagation();openGSOAsset(\''+safe+'\')">View Asset</button>'+
+        '</div></div>';
+    }).join('')+'</div>':'<div class="empty-state"><div class="es-icon">✅</div><p>All assets are scanned.</p></div>')+
+    '</div>';
+  document.body.appendChild(overlay);
+}
 function updateGSORecordsBadge(){
   try{renderDashRecords();}catch(e){}
   const alerts=getAuditAlerts();
@@ -4469,24 +4549,24 @@ function renderAuditAlertsTab(c){
     <span style="font-size:0.72rem;color:var(--text-light);margin-left:auto">Scan Window: November 1 – December 31 · Semi-annual: June</span>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-    <div class="gso-card" style="flex:1;min-width:180px;border-left:3px solid var(--red);padding:14px">
+    <div class="gso-card" onclick="openUnscannedAssetsModal('never')" style="flex:1;min-width:180px;border-left:3px solid var(--red);padding:14px;cursor:pointer" title="View never-scanned assets">
       <div style="font-size:1.4rem;font-weight:700;color:var(--red)">${nv.length}</div>
       <div style="font-size:0.72rem;font-weight:600;color:var(--text-dark)">🔴 Never Scanned</div>
-      <div style="font-size:0.65rem;color:var(--text-light)">No QR scan record at all</div>
+      <div style="font-size:0.65rem;color:var(--text-light)">No QR scan record at all · View list ›</div>
     </div>
-    <div class="gso-card" style="flex:1;min-width:180px;border-left:3px solid var(--orange);padding:14px">
+    <div class="gso-card" onclick="openUnscannedAssetsModal('year')" style="flex:1;min-width:180px;border-left:3px solid var(--orange);padding:14px;cursor:pointer" title="View assets not scanned this year">
       <div style="font-size:1.4rem;font-weight:700;color:var(--orange)">${ny.length}</div>
       <div style="font-size:0.72rem;font-weight:600;color:var(--text-dark)">🟠 Not Scanned This Year</div>
-      <div style="font-size:0.65rem;color:var(--text-light)">Last scan before Jan 1, ${now.getFullYear()}</div>
+      <div style="font-size:0.65rem;color:var(--text-light)">Last scan before Jan 1, ${now.getFullYear()} · View list ›</div>
     </div>
-    <div class="gso-card" style="flex:1;min-width:180px;border-left:3px solid #2b5ca8;padding:14px">
+    <div class="gso-card" onclick="openUnscannedAssetsModal('all')" style="flex:1;min-width:180px;border-left:3px solid #2b5ca8;padding:14px;cursor:pointer" title="View all unscanned assets">
       <div style="font-size:1.4rem;font-weight:700;color:#2b5ca8">${nv.length+ny.length}</div>
       <div style="font-size:0.72rem;font-weight:600;color:var(--text-dark)">⚠️ Total Unscanned</div>
-      <div style="font-size:0.65rem;color:var(--text-light)">Requires COA verification</div>
+      <div style="font-size:0.65rem;color:var(--text-light)">Requires COA verification · View list ›</div>
     </div>
   </div>
   ${nv.length?`<div style="font-size:0.78rem;font-weight:700;color:var(--red);margin-bottom:8px">🔴 Never Scanned (${nv.length})</div>
-  ${nv.map(eq=>`<div class="gso-card audit-alert-never">
+  ${nv.map(eq=>`<div class="gso-card audit-alert-never" onclick="openGSOAsset('${eq.id.replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open this asset">
     <div class="gso-card-header"><div class="gso-card-title">${eq.id} — ${eq.name}</div><span class="gso-chip gso-chip-red">Never Scanned</span></div>
     <div class="gso-detail-grid">
       <div class="gso-detail-row"><div class="gso-detail-label">Owner</div><div class="gso-detail-val">${eq.owner||'—'}</div></div>
@@ -4495,15 +4575,23 @@ function renderAuditAlertsTab(c){
       <div class="gso-detail-row"><div class="gso-detail-label">Status</div><div class="gso-detail-val">${eq.status||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
     </div>
+    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
+      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">✅ Mark Scanned</button>
+      <button class="settings-btn" onclick="event.stopPropagation();openGSOAsset('${eq.id.replace(/'/g,"\\'")}')">View Asset</button>
+    </div>
   </div>`).join('')}`:''}
   ${ny.length?`<div style="font-size:0.78rem;font-weight:700;color:var(--orange);margin-bottom:8px;margin-top:14px">🟠 Not Scanned This Year (${ny.length})</div>
-  ${ny.map(eq=>{const last=new Date(eq.lastScanDate);return`<div class="gso-card audit-alert-year">
+  ${ny.map(eq=>{const last=new Date(eq.lastScanDate);return`<div class="gso-card audit-alert-year" onclick="openGSOAsset('${eq.id.replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open this asset">
     <div class="gso-card-header"><div class="gso-card-title">${eq.id} — ${eq.name}</div><span class="gso-chip gso-chip-orange">Not This Year</span></div>
     <div class="gso-detail-grid">
       <div class="gso-detail-row"><div class="gso-detail-label">Owner</div><div class="gso-detail-val">${eq.owner||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Last Scanned</div><div class="gso-detail-val">${last.toLocaleDateString('en-PH')}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Status</div><div class="gso-detail-val">${eq.status||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
+    </div>
+    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
+      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">✅ Mark Scanned</button>
+      <button class="settings-btn" onclick="event.stopPropagation();openGSOAsset('${eq.id.replace(/'/g,"\\'")}')">View Asset</button>
     </div>
   </div>`;}).join('')}`:''}
   ${nv.length===0&&ny.length===0?`<div class="empty-state"><div class="es-icon">✅</div><p>All equipment scanned — No COA alerts!</p></div>`:''}`;
@@ -4515,7 +4603,7 @@ function renderTransfersTab(c){
   entries.sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
   if(!entries.length){c.innerHTML=`<div class="empty-state"><div class="es-icon">🔄</div><p>No transfer records yet</p></div>`;return;}
   c.innerHTML=`<div style="font-size:0.72rem;color:var(--text-light);margin-bottom:12px">${entries.length} transfer record(s)</div>`+
-  entries.map(r=>`<div class="gso-card">
+  entries.map(r=>`<div class="gso-card" onclick="openGSOAsset('${String(r.eqId||'').replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open this asset">
     <div class="gso-card-header">
       <div><div class="gso-card-title">🔄 ${r.from||'—'} → ${r.to||'—'}</div>
       <div class="gso-card-meta">${r.eqId} · ${r.date||'—'}</div></div>
@@ -4539,7 +4627,7 @@ function renderRepairsTab(c){
     <div style="font-size:0.72rem;color:var(--text-light)">${entries.length} repair record(s)</div>
     <span class="repair-total-chip">Grand Total: ₱${grandTotal.toLocaleString('en-PH',{minimumFractionDigits:2})}</span>
   </div>`+
-  entries.map(r=>`<div class="gso-card">
+  entries.map(r=>`<div class="gso-card" onclick="openGSOAsset('${String(r.eqId||'').replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open this asset">
     <div class="gso-card-header">
       <div><div class="gso-card-title">🔧 ${r.type||'Repair'} — ${r.eqId}</div>
       <div class="gso-card-meta">${r.date||'—'} · ${r.tech||'—'}</div></div>
@@ -4565,7 +4653,7 @@ function renderBorrowsTab(c){
     const statusClass=status==='Returned'?'borrow-status-returned':status==='Overdue'?'borrow-status-overdue':'borrow-status-borrowed';
     const chipClass=status==='Returned'?'gso-chip-green':status==='Overdue'?'gso-chip-red':'gso-chip-orange';
     const statusIcon=status==='Returned'?'🟢':status==='Overdue'?'🔴':'🟠';
-    return`<div class="gso-card ${statusClass}">
+    return`<div class="gso-card ${statusClass}" onclick="openGSOAsset('${String(b.eqId||'').replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open this asset">
     <div class="gso-card-header">
       <div><span class="slip-number">${b.slip||'—'}</span>
       <span style="margin-left:6px;font-weight:700;font-size:0.82rem;color:var(--text-dark)">${b.borrower||'—'}</span>
