@@ -321,15 +321,15 @@
         <label class="ca-label">New password (min 8 characters)</label>
         <div style="position:relative;width:100%;">
           <input id="rpNewPw" type="password" autocomplete="new-password" style="width:100%;padding:10px 44px 10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--bg-dark,#0d1420);color:var(--text-dark);font-size:0.85rem;font-family:inherit;margin:4px 0 8px;box-sizing:border-box;">
-          <button type="button" onclick="toggleRpNewPwVisibility()" title="Show/Hide Password" style="position:absolute;right:7px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;color:var(--gold-dim);display:flex;align-items:center;padding:4px;">
-            <svg id="rpNewPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+          <button type="button" id="rpNewPwEyeBtn" onclick="toggleRpNewPwVisibility()" title="Show/Hide Password" aria-label="Show or hide new password" style="position:absolute;right:7px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:5px;">
+            <svg id="rpNewPwEyeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
           </button>
         </div>
         <label class="ca-label">Confirm new password</label>
         <div style="position:relative;width:100%;">
           <input id="rpConfirmPw" type="password" autocomplete="new-password" style="width:100%;padding:10px 44px 10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--bg-dark,#0d1420);color:var(--text-dark);font-size:0.85rem;font-family:inherit;margin:4px 0 8px;box-sizing:border-box;">
-          <button type="button" onclick="toggleRpConfirmPwVisibility()" title="Show/Hide Password" style="position:absolute;right:7px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;color:var(--gold-dim);display:flex;align-items:center;padding:4px;">
-            <svg id="rpConfirmPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+          <button type="button" id="rpConfirmPwEyeBtn" onclick="toggleRpConfirmPwVisibility()" title="Show/Hide Password" aria-label="Show or hide confirm password" style="position:absolute;right:7px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:5px;">
+            <svg id="rpConfirmPwEyeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
           </button>
         </div>
       </div>
@@ -647,14 +647,14 @@
               <input type="text" id="changeUsername" placeholder="Username" maxlength="64" autocomplete="username">
               <div style="position:relative;width:100%;">
                 <input type="password" id="newPassword" placeholder="New password (min 8 characters)" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
-                <button type="button" onclick="toggleSettingsNewPwVisibility()" title="Show/Hide Password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;color:var(--gold-dim);display:flex;align-items:center;padding:4px;">
-                  <svg id="newPwEyeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                <button type="button" id="newPwEyeBtn" onclick="toggleSettingsNewPwVisibility()" title="Show/Hide Password" aria-label="Show or hide new password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
+                  <svg id="newPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
                 </button>
               </div>
               <div style="position:relative;width:100%;">
                 <input type="password" id="confirmPassword" placeholder="Confirm new password" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
-                <button type="button" onclick="toggleSettingsConfirmPwVisibility()" title="Show/Hide Password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;color:var(--gold-dim);display:flex;align-items:center;padding:4px;">
-                  <svg id="confirmPwEyeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                <button type="button" id="confirmPwEyeBtn" onclick="toggleSettingsConfirmPwVisibility()" title="Show/Hide Password" aria-label="Show or hide confirm password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
+                  <svg id="confirmPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
                 </button>
               </div>
               <button class="settings-btn" onclick="changePassword()" style="align-self:flex-end;">Save Password</button>
