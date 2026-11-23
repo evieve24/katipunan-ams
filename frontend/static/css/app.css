@@ -2087,7 +2087,6 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .stats-row{grid-template-columns:1fr;}
   #eq-master-content .stats-row{grid-template-columns:1fr!important;}
   #dashRecordTiles{grid-template-columns:1fr!important;}
-  .topbar-right .top-gdrive-btn{display:none;}
   .notif-panel{top:56px;right:6px;left:6px;width:auto;max-width:none;max-height:82vh;}
   .settings-grid{grid-template-columns:1fr;}
   .scan-result-box .sr-field{flex-direction:column;gap:2px;}
