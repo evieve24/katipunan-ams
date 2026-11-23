@@ -49,6 +49,7 @@
       else el.classList.remove('show');
     }
     var failedLoginAttempts = 0;
+    try { failedLoginAttempts = Number(sessionStorage.getItem('kat_login_failures') || 0) || 0; } catch (e) {}
     function setForgotVisible(visible) {
       var link = byId('forgotPasswordLink');
       if (link) link.style.display = visible ? 'block' : 'none';
@@ -58,12 +59,17 @@
         reset.style.display = visible ? 'block' : 'none';
       }
     }
-    function noteLoginFailure(err) {
-      if (err && Number(err.status) === 401) {
-        failedLoginAttempts += 1;
-        if (failedLoginAttempts >= 3) setForgotVisible(true);
-      }
+    function resetLoginFailures() {
+      failedLoginAttempts = 0;
+      try { sessionStorage.removeItem('kat_login_failures'); } catch (e) {}
+      setForgotVisible(false);
     }
+    function noteLoginFailure(err) {
+      failedLoginAttempts += 1;
+      try { sessionStorage.setItem('kat_login_failures', String(failedLoginAttempts)); } catch (e) {}
+      if (failedLoginAttempts >= 3) setForgotVisible(true);
+    }
+    if (failedLoginAttempts >= 3) setForgotVisible(true);
 
     window.checkPassword = function () {
       var un = ((byId('login-pw-username') || {}).value || '').trim();
@@ -74,15 +80,16 @@
       showLoginError('Signing in…');
       apiLogin(un, pw).then(function (data) {
         if (data.user.role !== role) {
-          throw new Error('This account is registered as ' +
+          var roleError = new Error('This account is registered as ' +
             (ROLE_APP[data.user.role] || data.user.role) + '. Choose that role and try again.');
+          roleError.noFailureCount = true;
+          throw roleError;
         }
-        failedLoginAttempts = 0;
-        setForgotVisible(false);
+        resetLoginFailures();
         storeSession(data);
         location.reload();
       }).catch(function (err) {
-        noteLoginFailure(err);
+        if (!err || !err.noFailureCount) noteLoginFailure(err);
         showLoginError(err.message || 'Sign-in failed. Check the server connection.');
         var field = byId('login-pw-password');
         if (field) { field.value = ''; field.focus(); }
@@ -98,8 +105,7 @@
         return;
       }
       apiLogin(un, pw).then(function (data) {
-        failedLoginAttempts = 0;
-        setForgotVisible(false);
+        resetLoginFailures();
         storeSession(data);
         location.reload();
       }).catch(function (e) {
@@ -116,8 +122,7 @@
     if (typeof baseSelectRole === 'function') {
       window.selectRole = function (perm) {
         var result = baseSelectRole.apply(this, arguments);
-        failedLoginAttempts = 0;
-        setForgotVisible(false);
+        resetLoginFailures();
         var link = byId('signupLink');
         if (link) link.textContent = 'Sign up';
         showLoginError('');
