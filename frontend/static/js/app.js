@@ -668,6 +668,7 @@ function recordAssetScan(assetId,loc,source){
       eq.lastScanAcc=loc?loc.acc:null;
       eq.lastScanDemo=!!(loc&&loc.demo);
       eq.lastScannedLocation=loc?fmtLoc(loc):'Location not captured';
+      eq.lastScanSource=source||'qr_scan';
       eq.scanHistory=(eq.scanHistory||[]);
       eq.scanHistory.unshift({time:when,lat:eq.lastScanLat,lng:eq.lastScanLng,acc:eq.lastScanAcc,demo:eq.lastScanDemo,source:source||'qr_scan'});
       if(eq.scanHistory.length>20)eq.scanHistory.length=20;
@@ -4425,7 +4426,8 @@ async function markAssetScanned(assetId){
   const found=katFindAsset(assetId);
   if(!found||!found.eq){showSyncToast('Asset not found');return;}
   const eqId=found.eq.id;
-  if(!confirm('Mark '+eqId+' as scanned now?\n\nThis records the current date, time and location.'))return;
+  if(!confirm('Scan '+eqId+' now?\n\nThis records the current date, time and location.'))return;
+  showSyncToast('📷 Recording scan for '+eqId+'…');
   let loc=null;
   try{loc=await getScanLocation();}catch(e){}
   recordAssetScan(eqId,loc,'manual_gso_records');
@@ -4442,12 +4444,14 @@ async function markAssetScanned(assetId){
       scannedLocation:loc?fmtLoc(loc):'Location not captured'
     });
   }catch(e){}
-  logAction('Marked '+eqId+' as scanned via GSO Records'+(loc?' at '+fmtLoc(loc):''));
+  const when=new Date().toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'});
+  logAction('Marked '+eqId+' as scanned via GSO Records at '+when+(loc?' · '+fmtLoc(loc):''));
   showSyncToast('✅ '+eqId+' marked as scanned');
   updateGSORecordsBadge();
   const modal=document.getElementById('unscannedAssetsModal');
   if(modal)modal.remove();
   if(currentGSOTab==='alerts')renderGSOTab('alerts');
+  openAssetDetailsModal(eqId,{scannedAt:when,source:'GSO Records'});
 }
 
 function openUnscannedAssetsModal(kind){
@@ -4473,7 +4477,7 @@ function openUnscannedAssetsModal(kind){
         '<div class="gso-card-meta">'+esc(eq.owner||'Unassigned')+' · '+esc(eq.location||'No location')+'</div></div>'+
         '<span class="gso-chip '+(eq._audit==='Never scanned'?'gso-chip-red':'gso-chip-orange')+'">'+esc(eq._audit)+'</span></div>'+
         '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">'+
-        '<button class="settings-btn" onclick="event.stopPropagation();markAssetScanned(\''+safe+'\')">✅ Mark Scanned</button>'+
+        '<button class="settings-btn" onclick="event.stopPropagation();markAssetScanned(\''+safe+'\')">📷 Scan Asset</button>'+
         '<button class="settings-btn" onclick="event.stopPropagation();openAssetDetailsModal(\''+safe+'\')">View Asset</button>'+
         '</div></div>';
     }).join('')+'</div>':'<div class="empty-state"><div class="es-icon">✅</div><p>All assets are scanned.</p></div>')+
@@ -4589,7 +4593,7 @@ function renderAuditAlertsTab(c){
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
     </div>
     <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
-      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">✅ Mark Scanned</button>
+      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">📷 Scan Asset</button>
       <button class="settings-btn" onclick="event.stopPropagation();openAssetDetailsModal('${eq.id.replace(/'/g,"\\'")}')">View Asset</button>
     </div>
   </div>`).join('')}`:''}
@@ -4603,7 +4607,7 @@ function renderAuditAlertsTab(c){
       <div class="gso-detail-row"><div class="gso-detail-label">Location</div><div class="gso-detail-val">${eq.location||'Not Set'}</div></div>
     </div>
     <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
-      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">✅ Mark Scanned</button>
+      <button class="settings-btn" onclick="event.stopPropagation();markAssetScanned('${eq.id.replace(/'/g,"\\'")}')">📷 Scan Asset</button>
       <button class="settings-btn" onclick="event.stopPropagation();openAssetDetailsModal('${eq.id.replace(/'/g,"\\'")}')">View Asset</button>
     </div>
   </div>`;}).join('')}`:''}
@@ -5064,12 +5068,14 @@ function renderHistoryData() {
   }).join('');
 }
 
-function openAssetDetailsModal(assetId){
+function openAssetDetailsModal(assetId,scanInfo){
   const found=katFindAsset(assetId);
   if(!found||!found.eq){showSyncToast('Asset not found');return;}
   const eq=found.eq;
   const owner=assetAccountableOwner(eq.id, eq.owner||(found.staff&&found.staff.name)||'—');
   const photo=getAssetPhoto(eq);
+  const scannedAt=eq.lastScanTime?new Date(eq.lastScanTime).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}):(eq.lastScanDate||'Not yet scanned');
+  const scanSource=eq.lastScanSource==='manual_gso_records'?'GSO Records (manual scan)':(eq.lastScanSource||'—');
   const old=document.getElementById('assetDetailsModal');
   if(old)old.remove();
   const overlay=document.createElement('div');
@@ -5082,6 +5088,7 @@ function openAssetDetailsModal(assetId){
     '<button class="modal-close" onclick="document.getElementById(\'assetDetailsModal\').remove()">✕</button>'+
     '<div class="modal-title">📦 Asset Details</div>'+
     '<div class="modal-sub">'+esc(eq.id)+' — '+esc(eq.name)+'</div>'+
+    (scanInfo?'<div style="margin:10px 0;padding:10px 12px;border-radius:9px;background:rgba(45,125,70,.12);border:1px solid rgba(45,125,70,.35);color:#2d7d46;font-size:0.78rem;line-height:1.5"><b>✅ Marked as Scanned</b><br>Date &amp; time: '+esc(scanInfo.scannedAt||'')+(scanInfo.source?'<br>Source: '+esc(scanInfo.source):'')+'</div>':'')+
     (photo?'<img src="'+photo+'" alt="Asset photo" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin:10px 0;background:#fff">':'')+
     '<div class="qr-asset-detail" style="margin-top:8px;">'+
       '<div class="qr-detail-row"><span class="qr-detail-key">Asset ID</span><span class="qr-detail-val">'+esc(eq.id)+'</span></div>'+
@@ -5094,7 +5101,8 @@ function openAssetDetailsModal(assetId){
       '<div class="qr-detail-row"><span class="qr-detail-key">Category</span><span class="qr-detail-val">'+esc(getCategory(eq))+'</span></div>'+
       '<div class="qr-detail-row"><span class="qr-detail-key">Acquired</span><span class="qr-detail-val">'+esc(eq.acquiredDate||'—')+'</span></div>'+
       '<div class="qr-detail-row"><span class="qr-detail-key">Amount</span><span class="qr-detail-val">'+esc(formatAmt(eq.amount))+'</span></div>'+
-      '<div class="qr-detail-row"><span class="qr-detail-key">Last Scanned</span><span class="qr-detail-val">'+esc(eq.lastScanDate||'Not yet scanned')+'</span></div>'+
+      '<div class="qr-detail-row"><span class="qr-detail-key">Last Scanned</span><span class="qr-detail-val">'+esc(scannedAt)+'</span></div>'+
+      '<div class="qr-detail-row"><span class="qr-detail-key">Scan Source</span><span class="qr-detail-val">'+esc(scanSource)+'</span></div>'+
       '<div class="qr-detail-row"><span class="qr-detail-key">Status</span><span class="qr-detail-val"><span class="gso-chip '+statusClass+'">'+esc(eq.status||'—')+'</span></span></div>'+
       '<div class="qr-detail-row"><span class="qr-detail-key">Remarks</span><span class="qr-detail-val">'+esc(eq.remarks||'—')+'</span></div>'+
     '</div>'+
