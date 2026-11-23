@@ -190,7 +190,9 @@
               ? dashDeptName(eq.dept)
               : eq.dept || '';
           return (
-            '<div class="notif-item">' +
+            '<div class="notif-item" onclick="openNotificationAsset(\'' +
+            esc(String(eq.id).replace(/'/g, "\\'")) +
+            '\')" title="Open this asset">' +
             '<div class="notif-item-title">' +
             esc(eq.name + ' (' + eq.id + ')') +
             '</div>' +
@@ -269,7 +271,7 @@
   }
 
   function findAssetContext(assetId) {
-    const id = String(assetId || '').trim();
+    const id = String(assetId || '').trim().toUpperCase();
     if (!id || typeof staffData === 'undefined') return null;
     for (const dept of Object.keys(staffData)) {
       const list = staffData[dept];
@@ -277,7 +279,7 @@
       for (const staff of list) {
         if (
           (staff.equipment || []).some(function (eq) {
-            return String(eq.id) === id;
+            return String(eq.id || '').trim().toUpperCase() === id;
           })
         ) {
           return { dept: dept, staff: staff };
@@ -285,6 +287,44 @@
       }
     }
     return null;
+  }
+
+  function highlightAssetRow(assetId) {
+    const id = String(assetId || '').trim().toUpperCase();
+    setTimeout(function () {
+      const rows = document.querySelectorAll('#view-profile .equip-table tbody tr');
+      for (const row of rows) {
+        const first = row.querySelector('td');
+        if (first && String(first.textContent || '').trim().toUpperCase() === id) {
+          try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+          row.style.outline = '2px solid var(--gold)';
+          row.style.outlineOffset = '-2px';
+          setTimeout(function () { row.style.outline = ''; row.style.outlineOffset = ''; }, 2400);
+          return;
+        }
+      }
+    }, 260);
+  }
+
+  function openNotificationAsset(assetId) {
+    const id = String(assetId || '').trim();
+    if (!id) return false;
+    const context = findAssetContext(id);
+    if (context && typeof showStaff === 'function') {
+      showStaff(context.dept);
+      setTimeout(function () {
+        if (typeof showProfile === 'function') showProfile(context.staff);
+        highlightAssetRow(id);
+      }, 120);
+      return true;
+    }
+    if (typeof handleSearch === 'function') {
+      const input = el('searchInput');
+      if (input) input.value = id;
+      handleSearch(id);
+      return true;
+    }
+    return false;
   }
 
   function navigateToNotification(item) {
@@ -318,20 +358,7 @@
       return;
     }
     if (item.asset_id) {
-      const context = findAssetContext(item.asset_id);
-      if (context && typeof showStaff === 'function') {
-        showStaff(context.dept);
-        setTimeout(function () {
-          if (typeof showProfile === 'function') showProfile(context.staff);
-        }, 120);
-        return;
-      }
-      if (typeof handleSearch === 'function') {
-        const input = el('searchInput');
-        if (input) input.value = item.asset_id;
-        handleSearch(item.asset_id);
-        return;
-      }
+      if (openNotificationAsset(item.asset_id)) return;
     }
     openDetail(item.id);
   }
@@ -646,6 +673,7 @@
   window.openNotificationDetail = openDetail;
   window.closeNotificationDetail = closeDetail;
   window.activateNotification = activateNotification;
+  window.openNotificationAsset = openNotificationAsset;
   window.markAllNotificationsRead = markAll;
   window.approveSignupAccount = approveSignupAccount;
   window.loadNotifications = load;
