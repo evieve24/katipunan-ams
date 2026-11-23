@@ -451,16 +451,38 @@ function restoreFromBackup(){
     const say=(t,ok)=>{if(msg){msg.textContent=t;msg.style.color=ok?'#2d7d46':'var(--red)';}};
     const u=curRole();
     if(!u||!u.un){say('Log in first.');return;}
-    const np=(document.getElementById('newPassword')||{}).value||'',cp=(document.getElementById('confirmPassword')||{}).value||'';
-    if(np.length<8){say('Password must be at least 8 characters.');return;}
+    const current=(document.getElementById('currentPassword')||{}).value||'';
+    const np=(document.getElementById('newPassword')||{}).value||'';
+    const cp=(document.getElementById('confirmPassword')||{}).value||'';
+    if(!current){say('Enter your current password.');return;}
+    if(np.length<8){say('New password must be at least 8 characters.');return;}
     if(np!==cp){say('Passwords do not match.');return;}
-    const o=ovr();o[u.un]=np;localStorage.setItem(OV,JSON.stringify(o));
-    ['newPassword','confirmPassword'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
-    if(typeof resetPasswordFieldVisibility==='function'){
-      resetPasswordFieldVisibility('newPassword','newPwEyeIcon');
-      resetPasswordFieldVisibility('confirmPassword','confirmPwEyeIcon');
-    }
-    say('Password updated for '+u.un+'.',true);logAction('Password changed for '+u.un);
+    const token=localStorage.getItem('kat_token')||'';
+    if(!token){say('Session expired. Please sign in again.');return;}
+    say('Saving password…',true);
+    fetch('/api/auth/password',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      cache:'no-store',
+      body:JSON.stringify({currentPassword:current,newPassword:np})
+    }).then(function(res){
+      return res.json().catch(function(){return{};}).then(function(data){
+        if(!res.ok)throw new Error(data.error||('Password update failed (HTTP '+res.status+')'));
+        return data;
+      });
+    }).then(function(){
+      ['currentPassword','newPassword','confirmPassword'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+      if(typeof resetPasswordFieldVisibility==='function'){
+        resetPasswordFieldVisibility('currentPassword','currentPwEyeIcon');
+        resetPasswordFieldVisibility('newPassword','newPwEyeIcon');
+        resetPasswordFieldVisibility('confirmPassword','confirmPwEyeIcon');
+      }
+      say('Password updated successfully for '+u.un+'.',true);
+      logAction('Server password changed for '+u.un);
+      if(typeof showSyncToast==='function')showSyncToast('✅ Password updated');
+    }).catch(function(err){
+      say(err.message||'Could not save password. Check the server connection.');
+    });
   };
   const ls=window.lockSystem;
   window.lockSystem=function(){

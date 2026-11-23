@@ -124,6 +124,7 @@ function toggleRpNewPwVisibility(){togglePasswordFieldVisibility('rpNewPw','rpNe
 function toggleRpConfirmPwVisibility(){togglePasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');}
 function toggleSettingsNewPwVisibility(){togglePasswordFieldVisibility('newPassword','newPwEyeIcon');}
 function toggleSettingsConfirmPwVisibility(){togglePasswordFieldVisibility('confirmPassword','confirmPwEyeIcon');}
+function toggleSettingsCurrentPwVisibility(){togglePasswordFieldVisibility('currentPassword','currentPwEyeIcon');}
 
 function _renderRpPinDots(){
   const rd=document.getElementById('rpPinDots');if(!rd)return;
@@ -5994,7 +5995,7 @@ function updateStatusTime(){const el=document.getElementById('statusTime');if(el
 /* ── INIT ── */
 document.addEventListener('DOMContentLoaded',()=>{
   // Password/PIN fields start hidden, so show the slashed-eye icon first.
-  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon','rpNewPwEyeIcon','rpConfirmPwEyeIcon','newPwEyeIcon','confirmPwEyeIcon'].forEach(id=>{
+  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon','rpNewPwEyeIcon','rpConfirmPwEyeIcon','newPwEyeIcon','confirmPwEyeIcon','currentPwEyeIcon'].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.innerHTML=EYE_CLOSED_SVG;
   });

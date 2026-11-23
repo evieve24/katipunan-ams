@@ -646,6 +646,12 @@
             <div class="pin-change-row" style="flex-direction:column;gap:7px;align-items:stretch;">
               <input type="text" id="changeUsername" placeholder="Username" maxlength="64" autocomplete="username">
               <div style="position:relative;width:100%;">
+                <input type="password" id="currentPassword" placeholder="Current password" maxlength="64" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding-right:38px;">
+                <button type="button" id="currentPwEyeBtn" onclick="toggleSettingsCurrentPwVisibility()" title="Show/Hide Password" aria-label="Show or hide current password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
+                  <svg id="currentPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                </button>
+              </div>
+              <div style="position:relative;width:100%;">
                 <input type="password" id="newPassword" placeholder="New password (min 8 characters)" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
                 <button type="button" id="newPwEyeBtn" onclick="toggleSettingsNewPwVisibility()" title="Show/Hide Password" aria-label="Show or hide new password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
                   <svg id="newPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
