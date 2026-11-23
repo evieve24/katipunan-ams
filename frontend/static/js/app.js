@@ -4538,6 +4538,8 @@ function renderAuditAlertsTab(c){
   const inactiveThreshold=new Date(now-auditInactivityDays*24*3600*1000);
   const nv=alerts.neverScanned;
   const ny=alerts.notThisYear;
+  const totalAssets=getAllEquipment().length;
+  const scannedCount=Math.max(0,totalAssets-nv.length-ny.length);
   c.innerHTML=`
   <div class="audit-config-bar">
     <label>Inactivity Alert Threshold:</label>
@@ -4563,6 +4565,11 @@ function renderAuditAlertsTab(c){
       <div style="font-size:1.4rem;font-weight:700;color:#2b5ca8">${nv.length+ny.length}</div>
       <div style="font-size:0.72rem;font-weight:600;color:var(--text-dark)">⚠️ Total Unscanned</div>
       <div style="font-size:0.65rem;color:var(--text-light)">Requires COA verification · View list ›</div>
+    </div>
+    <div class="gso-card" onclick="openScannedAssetsModal()" style="flex:1;min-width:180px;border-left:3px solid var(--green);padding:14px;cursor:pointer" title="View scanned assets and details">
+      <div style="font-size:1.4rem;font-weight:700;color:var(--green)">${scannedCount}</div>
+      <div style="font-size:0.72rem;font-weight:600;color:var(--text-dark)">✅ Total Scanned</div>
+      <div style="font-size:0.65rem;color:var(--text-light)">With scan records · View details ›</div>
     </div>
   </div>
   ${nv.length?`<div style="font-size:0.78rem;font-weight:700;color:var(--red);margin-bottom:8px">🔴 Never Scanned (${nv.length})</div>
