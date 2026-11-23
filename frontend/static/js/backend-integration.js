@@ -52,6 +52,11 @@
     function setForgotVisible(visible) {
       var link = byId('forgotPasswordLink');
       if (link) link.style.display = visible ? 'block' : 'none';
+      var reset = byId('resetCredentialsWrap');
+      if (reset) {
+        reset.hidden = !visible;
+        reset.style.display = visible ? 'block' : 'none';
+      }
     }
     function noteLoginFailure(err) {
       if (err && Number(err.status) === 401) {

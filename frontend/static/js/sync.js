@@ -488,6 +488,7 @@ window.resetPasswordCredentials=function(){
   window.showRoleSelect=function(){
     window._pendingRole=null;attempts=0;err('');
     const fl=$('forgotPasswordLink');if(fl)fl.style.display='none';
+    const rc=$('resetCredentialsWrap');if(rc){rc.hidden=true;rc.style.display='none';}
     $('loginScreen').classList.add('hidden');
     $('roleSelectScreen').style.display='flex';
   };
@@ -495,6 +496,7 @@ window.resetPasswordCredentials=function(){
     window._pendingRole=perm;attempts=0;err('');
     $('roleSelectScreen').style.display='none';
     const fl=$('forgotPasswordLink');if(fl)fl.style.display='none';
+    const rc=$('resetCredentialsWrap');if(rc){rc.hidden=true;rc.style.display='none';}
     $('loginRoleName').textContent=ROLES[perm];
     ['login-pw-username','login-pw-password'].forEach(id=>{const e=$(id);if(e)e.value='';});
     const pm=$('login-pin-mode'),wm=$('login-pw-mode');if(pm)pm.style.display='none';if(wm)wm.style.display='';
@@ -508,7 +510,7 @@ window.resetPasswordCredentials=function(){
     const acc=GSO_CREDS.find(c=>c.un===un&&c.perm===role);
     if(!acc||pw!==(ovr()[un]||acc.pw)){
       attempts++;
-      if(attempts>=MAXA){err('Incorrect password ('+attempts+' failed attempts).');$('forgotPasswordLink').style.display='block';}
+      if(attempts>=MAXA){err('Incorrect password ('+attempts+' failed attempts).');$('forgotPasswordLink').style.display='block';const rc=$('resetCredentialsWrap');if(rc){rc.hidden=false;rc.style.display='block';}}
       else err('Incorrect username or password. Attempt '+attempts+'/'+MAXA+'.');
       logAction('Failed login attempt ('+attempts+'): '+(un||'(blank)')+' as '+ROLES[role]);
       const f=$('login-pw-password');f.value='';f.focus();return;
