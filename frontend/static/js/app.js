@@ -89,22 +89,22 @@ const EYE_CLOSED_SVG=`<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8
 
 function toggleLoginPinVisibility(){
   loginPinVisible=!loginPinVisible;
-  document.getElementById('loginEyeIcon').innerHTML=loginPinVisible?EYE_CLOSED_SVG:EYE_OPEN_SVG;
+  document.getElementById('loginEyeIcon').innerHTML=loginPinVisible?EYE_OPEN_SVG:EYE_CLOSED_SVG;
   updateLoginPinSpan();
 }
 function toggleCaPinVisibility(){
   caPinVisible=!caPinVisible;
-  document.getElementById('caEyeIcon').innerHTML=caPinVisible?EYE_CLOSED_SVG:EYE_OPEN_SVG;
+  document.getElementById('caEyeIcon').innerHTML=caPinVisible?EYE_OPEN_SVG:EYE_CLOSED_SVG;
   renderCaPinDots(caPin,'caPinDots');
 }
 function toggleCaPinConfirmVisibility(){
   caPinConfirmVisible=!caPinConfirmVisible;
-  document.getElementById('caConfirmEyeIcon').innerHTML=caPinConfirmVisible?EYE_CLOSED_SVG:EYE_OPEN_SVG;
+  document.getElementById('caConfirmEyeIcon').innerHTML=caPinConfirmVisible?EYE_OPEN_SVG:EYE_CLOSED_SVG;
   renderCaPinDots(caPinConfirm,'caPinConfirmDots');
 }
 function toggleRpPinVisibility(){
   rpPinVisible=!rpPinVisible;
-  document.getElementById('rpEyeIcon').innerHTML=rpPinVisible?EYE_CLOSED_SVG:EYE_OPEN_SVG;
+  document.getElementById('rpEyeIcon').innerHTML=rpPinVisible?EYE_OPEN_SVG:EYE_CLOSED_SVG;
   const rd=document.getElementById('rpPinDots');if(!rd)return;
   rd.textContent=rpPinVisible?(rpPin||'')+'─'.repeat(Math.max(0,PIN_LENGTH-rpPin.length)):'●'.repeat(rpPin.length)+'─'.repeat(Math.max(0,PIN_LENGTH-rpPin.length));
 }
@@ -497,7 +497,7 @@ function resetPinOption(){
 }
 function rpPinPress(d){if(rpPin.length>=PIN_MAX)return;rpPin+=d;_renderRpPinDots();}
 function rpPinClear(){rpPin=rpPin.slice(0,-1);_renderRpPinDots();}
-function rpPinReset(){rpPin='';const rd=document.getElementById('rpPinDots');if(rd)rd.textContent='──────';rpPinVisible=false;const ic=document.getElementById('rpEyeIcon');if(ic)ic.innerHTML=EYE_OPEN_SVG;}
+function rpPinReset(){rpPin='';const rd=document.getElementById('rpPinDots');if(rd)rd.textContent='──────';rpPinVisible=false;const ic=document.getElementById('rpEyeIcon');if(ic)ic.innerHTML=EYE_CLOSED_SVG;}
 function saveResetPin(){
   if(rpPin.length<PIN_LENGTH){document.getElementById('rpError').textContent=`PIN must be at least ${PIN_LENGTH} digits.`;return;}
   localStorage.setItem('mets_pin',rpPin);
@@ -5975,6 +5975,11 @@ function updateStatusTime(){const el=document.getElementById('statusTime');if(el
 
 /* ── INIT ── */
 document.addEventListener('DOMContentLoaded',()=>{
+  // Password/PIN fields start hidden, so show the slashed-eye icon first.
+  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.innerHTML=EYE_CLOSED_SVG;
+  });
   // Status select sync
   document.getElementById('statusSelect')?.addEventListener('change',function(){
     const sv=document.getElementById('auditStatusVal');

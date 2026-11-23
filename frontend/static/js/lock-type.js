@@ -159,23 +159,22 @@ function toggleLoginPwVisibility() {
   const icon  = document.getElementById('loginPwEyeIcon');
   const show  = input.type === 'password';
   input.type  = show ? 'text' : 'password';
-  icon.innerHTML = show
-    ? '<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
-    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>';
+  // Open eye = password is visible; slashed eye = password is hidden.
+  icon.innerHTML = show ? EYE_OPEN_SVG : EYE_CLOSED_SVG;
 }
 function toggleLtPw1Visibility() {
   const input = document.getElementById('lt-pw1');
   const icon  = document.getElementById('ltPw1EyeIcon');
   const show  = input.type === 'password';
   input.type  = show ? 'text' : 'password';
-  icon.innerHTML = show ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+  icon.innerHTML = show ? EYE_OPEN_SVG : EYE_CLOSED_SVG;
 }
 function toggleLtPw2Visibility() {
   const input = document.getElementById('lt-pw2');
   const icon  = document.getElementById('ltPw2EyeIcon');
   const show  = input.type === 'password';
   input.type  = show ? 'text' : 'password';
-  icon.innerHTML = show ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+  icon.innerHTML = show ? EYE_OPEN_SVG : EYE_CLOSED_SVG;
 }
 
 function checkPassword() {
