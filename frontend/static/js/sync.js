@@ -553,9 +553,11 @@ window.resetPasswordCredentials=function(){
     $('recoveryOptions').style.display='none';$('newPinSetArea').style.display='block';
     $('rpUsername').value=($('login-pw-username').value||'').trim();
     $('rpNewPw').value='';$('rpConfirmPw').value='';$('rpError').textContent='';
+    const rcp=$('rpCurrentPw');if(rcp)rcp.value='';
     if(typeof resetPasswordFieldVisibility==='function'){
       resetPasswordFieldVisibility('rpNewPw','rpNewPwEyeIcon');
       resetPasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');
+      resetPasswordFieldVisibility('rpCurrentPw','rpCurrentPwEyeIcon');
     }
   };
   window.saveResetPassword=function(){

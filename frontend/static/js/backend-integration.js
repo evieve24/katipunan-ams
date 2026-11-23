@@ -37,6 +37,88 @@
     try { sessionStorage.setItem('kat_skip_landing', '1'); } catch (e) {}
   }
 
+  // Always use the server for password recovery. This must be defined even
+  // when a session is active so the old browser-only save can never win.
+  window.saveResetPassword = function () {
+    var errorEl = document.getElementById('rpError');
+    var username = ((document.getElementById('rpUsername') || {}).value || '').trim();
+    var newPassword = (document.getElementById('rpNewPw') || {}).value || '';
+    var confirmPassword = (document.getElementById('rpConfirmPw') || {}).value || '';
+    var currentPassword = (document.getElementById('rpCurrentPw') || {}).value || '';
+    function fail(message) {
+      if (errorEl) errorEl.textContent = message;
+    }
+    if (!username) { fail('Enter your username.'); return; }
+    if (newPassword.length < 8) { fail('Password must be at least 8 characters.'); return; }
+    if (newPassword !== confirmPassword) { fail('Passwords do not match.'); return; }
+
+    var headers = { 'Content-Type': 'application/json' };
+    var sessionToken = '';
+    try { sessionToken = localStorage.getItem('kat_token') || ''; } catch (e) {}
+    if (sessionToken) headers.Authorization = 'Bearer ' + sessionToken;
+    var payload = { username: username, newPassword: newPassword };
+    if (currentPassword) payload.currentPassword = currentPassword;
+
+    if (errorEl) errorEl.textContent = 'Saving new password…';
+    fetch('/api/auth/password-reset', {
+      method: 'POST',
+      headers: headers,
+      cache: 'no-store',
+      body: JSON.stringify(payload)
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          var error = new Error(data.error || 'Password reset failed.');
+          error.status = response.status;
+          throw error;
+        }
+        return data;
+      });
+    }).then(function () {
+      if (errorEl) errorEl.textContent = '';
+      try {
+        sessionStorage.removeItem('kat_login_failures');
+        var forgot = document.getElementById('forgotPasswordLink');
+        if (forgot) forgot.style.display = 'none';
+        var resetWrap = document.getElementById('resetCredentialsWrap');
+        if (resetWrap) { resetWrap.hidden = true; resetWrap.style.display = 'none'; }
+      } catch (e) {}
+
+      var signedInUser = window.__KAT_USER__ || window.KAT_USER || null;
+      var signedIn = !!(signedInUser && String(signedInUser.username || '').toLowerCase() ===
+        username.toLowerCase());
+      try { if (typeof closeForgotPassword === 'function') closeForgotPassword(); } catch (e) {}
+      if (signedIn) {
+        if (typeof showSyncToast === 'function') showSyncToast('✅ Password updated');
+      } else {
+        var loginUser = document.getElementById('login-pw-username');
+        if (loginUser) loginUser.value = username;
+        var loginPassword = document.getElementById('login-pw-password');
+        if (loginPassword) { loginPassword.value = ''; loginPassword.focus(); }
+        var loginError = document.getElementById('loginError');
+        if (loginError) {
+          loginError.textContent = 'Password reset successful. Sign in with your new password.';
+          loginError.classList.add('show');
+        }
+      }
+      if (typeof resetPasswordFieldVisibility === 'function') {
+        resetPasswordFieldVisibility('rpCurrentPw', 'rpCurrentPwEyeIcon');
+        resetPasswordFieldVisibility('rpNewPw', 'rpNewPwEyeIcon');
+        resetPasswordFieldVisibility('rpConfirmPw', 'rpConfirmPwEyeIcon');
+      }
+      ['rpCurrentPw', 'rpNewPw', 'rpConfirmPw'].forEach(function (id) {
+        var field = document.getElementById(id);
+        if (field) field.value = '';
+      });
+    }).catch(function (err) {
+      fail(err.message || 'Password reset failed. Ask the GSO-OIC to allow it.');
+      if (/verify|current[\s\S]{0,40}password/i.test(err.message || '')) {
+        var proof = document.getElementById('rpCurrentPw');
+        if (proof) proof.focus();
+      }
+    });
+  };
+
   if (!user) {
     // No active session: use the app's own v71 role/login screens, backed by
     // the server instead of the old browser-only credential list.
@@ -199,41 +281,6 @@
     };
     window.resetPasswordCredentials = function () {
       showLoginError('Passwords are managed on the server. Ask the GSO-OIC to reset your password.');
-    };
-
-    window.saveResetPassword = function () {
-      var errorEl = byId('rpError');
-      var username = ((byId('rpUsername') || {}).value || '').trim();
-      var newPassword = (byId('rpNewPw') || {}).value || '';
-      var confirmPassword = (byId('rpConfirmPw') || {}).value || '';
-      function fail(message) {
-        if (errorEl) errorEl.textContent = message;
-      }
-      if (!username) { fail('Enter your username.'); return; }
-      if (newPassword.length < 8) { fail('Password must be at least 8 characters.'); return; }
-      if (newPassword !== confirmPassword) { fail('Passwords do not match.'); return; }
-      if (errorEl) errorEl.textContent = 'Saving new password…';
-      fetch('/api/auth/password-reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        cache: 'no-store',
-        body: JSON.stringify({ username: username, newPassword: newPassword })
-      }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (data) {
-          if (!response.ok) throw new Error(data.error || 'Password reset failed.');
-          return data;
-        });
-      }).then(function () {
-        if (errorEl) errorEl.textContent = '';
-        try { if (typeof closeForgotPassword === 'function') closeForgotPassword(); } catch (e) {}
-        var loginUser = byId('login-pw-username');
-        if (loginUser) loginUser.value = username;
-        var loginPassword = byId('login-pw-password');
-        if (loginPassword) { loginPassword.value = ''; loginPassword.focus(); }
-        showLoginError('Password reset successful. Sign in with your new password.');
-      }).catch(function (err) {
-        fail(err.message || 'Password reset failed. Ask the GSO-OIC to allow it.');
-      });
     };
 
     return;

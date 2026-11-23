@@ -616,12 +616,19 @@ class Handler(BaseHTTPRequestHandler):
             con.close()
 
     def _api_password_reset(self) -> None:
-        """Public self-service reset, allowed only after GSO-OIC approval."""
+        """Self-service reset.
+
+        Anonymous resets still require the GSO-OIC one-time permission. A
+        signed-in user may reset their own account, and the GSO-OIC may verify
+        a reset with the account's current password instead of waiting for a
+        self-approval.
+        """
         body = self._read_json()
         if body is None:
             return
         username = str(body.get("username") or "").strip()
         new = str(body.get("newPassword") or "")
+        current = str(body.get("currentPassword") or "")
         if not username:
             self._error(400, "Enter your username")
             return
@@ -632,35 +639,89 @@ class Handler(BaseHTTPRequestHandler):
             "Password reset is not allowed for this account. "
             "Ask the GSO-OIC to allow your password reset first."
         )
+        approver = self._current_user()
         con = connect()
         try:
             row = con.execute(
                 "SELECT * FROM users WHERE username = %s", (username,)
             ).fetchone()
-            if not row or not row["active"] or not row["password_reset_allowed"]:
+            if not row or not row["active"]:
                 self._error(403, denied)
                 return
-            allowed_at = str(row["password_reset_allowed_at"] or "")
-            if allowed_at:
-                try:
-                    when = datetime.fromisoformat(allowed_at.replace("Z", "+00:00"))
-                    if when.tzinfo is None:
-                        when = when.replace(tzinfo=timezone.utc)
-                    if (datetime.now(timezone.utc) - when).total_seconds() > 86400:
-                        con.execute(
-                            "UPDATE users SET password_reset_allowed = 0,"
-                            " password_reset_allowed_at = NULL WHERE id = %s",
-                            (row["id"],),
+
+            authenticated_self = bool(
+                approver and approver.get("id") == row["id"]
+            )
+            attempt_key = f"reset|{self._client_ip()}|{username.lower()}"
+            reset_flag = bool(row["password_reset_allowed"])
+            flag_expired = False
+            if reset_flag:
+                allowed_at = str(row["password_reset_allowed_at"] or "")
+                if allowed_at:
+                    try:
+                        when = datetime.fromisoformat(
+                            allowed_at.replace("Z", "+00:00")
                         )
-                        con.commit()
-                        self._error(
-                            403,
-                            "This password reset permission has expired. "
-                            "Ask the GSO-OIC to allow it again.",
+                        if when.tzinfo is None:
+                            when = when.replace(tzinfo=timezone.utc)
+                        if (
+                            datetime.now(timezone.utc) - when
+                        ).total_seconds() > 86400:
+                            con.execute(
+                                "UPDATE users SET password_reset_allowed = 0,"
+                                " password_reset_allowed_at = NULL WHERE id = %s",
+                                (row["id"],),
+                            )
+                            con.commit()
+                            reset_flag = False
+                            flag_expired = True
+                    except ValueError:
+                        pass
+
+            oic_verified = False
+            if (
+                not (authenticated_self or reset_flag)
+                and row["role"] == "oic"
+                and current
+            ):
+                if login_blocked(attempt_key):
+                    self._error(429, "Too many failed attempts. Try again in a minute.")
+                    return
+                if not verify_password(
+                    current, row["password_salt"], row["password_hash"]
+                ):
+                    note_login_failure(attempt_key)
+                    self._error(
+                        403,
+                        "Current GSO-OIC password is incorrect. "
+                        "Enter the current password to verify this reset.",
+                    )
+                    return
+                clear_login_failures(attempt_key)
+                oic_verified = True
+
+            if not (authenticated_self or reset_flag or oic_verified):
+                if flag_expired:
+                    message = "This password reset permission has expired. "
+                    if row["role"] == "oic":
+                        message += (
+                            "Enter the current GSO-OIC password below, or ask "
+                            "the GSO-OIC to allow it again."
                         )
-                        return
-                except ValueError:
-                    pass
+                    else:
+                        message += "Ask the GSO-OIC to allow it again."
+                    self._error(403, message)
+                elif row["role"] == "oic":
+                    self._error(
+                        403,
+                        "This GSO-OIC account must verify with the current "
+                        "password. Enter it below, or allow the reset from "
+                        "User Administration.",
+                    )
+                else:
+                    self._error(403, denied)
+                return
+
             salt, digest = hash_password(new)
             con.execute(
                 "UPDATE users SET password_salt = %s, password_hash = %s,"
@@ -668,12 +729,28 @@ class Handler(BaseHTTPRequestHandler):
                 " WHERE id = %s",
                 (salt, digest, row["id"]),
             )
-            con.execute("DELETE FROM sessions WHERE user_id = %s", (row["id"],))
+            if authenticated_self:
+                con.execute(
+                    "DELETE FROM sessions WHERE user_id = %s AND token <> %s",
+                    (row["id"], approver["token"]),
+                )
+                method = "authenticated self-reset"
+            else:
+                con.execute(
+                    "DELETE FROM sessions WHERE user_id = %s", (row["id"],)
+                )
+                method = (
+                    "GSO-OIC current-password verification"
+                    if oic_verified
+                    else "self-service reset after GSO-OIC permission"
+                )
+            clear_login_failures(attempt_key)
+            clear_login_failures(f"{self._client_ip()}|{username.lower()}")
             audit(
                 con,
                 {"id": row["id"], "username": row["username"]},
                 "password_reset_completed",
-                "self-service reset after GSO-OIC permission",
+                method,
                 self._client_ip(),
             )
             con.commit()
