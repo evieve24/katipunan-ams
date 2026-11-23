@@ -49,6 +49,19 @@ function getStoredPhoto(key){
   }catch(e){}
   return photoStore[key];
 }
+function getAssetPhoto(eq){
+  if(!eq)return '';
+  if(eq.photo)return eq.photo;
+  // Backward compatibility for photos saved before photos moved onto assets.
+  return getStoredPhoto(`eq_${eq.id}`)||'';
+}
+function setAssetPhoto(eqId,dataUrl){
+  const found=katFindAsset(eqId);
+  if(!found||!found.eq)return false;
+  found.eq.photo=dataUrl||'';
+  if(typeof persistAssets==='function')persistAssets();
+  return true;
+}
 let currentLocation=null, currentQRData=null;
 let lockTimer=null, lockMinutes=10;
 let statusChartInstance=null;
@@ -1584,7 +1597,7 @@ function showProfile(staff){
   navStack.push({label:staff.name,fn:()=>showProfile(staff)});
   const photo=getStoredPhoto(`avatar_${staff.id}`);
   const eqRows=staff.equipment.map(eq=>{
-    const eqPhoto=getStoredPhoto(`eq_${eq.id}`);
+    const eqPhoto=getAssetPhoto(eq);
     const loc=eq.location||'Not Set';
     const acquiredDate=eq.acquiredDate||'N/A';
     const amount=eq.amount||'';
@@ -1944,8 +1957,7 @@ function uploadEqPhoto(eqId,input){
   const file=input.files[0];if(!file)return;
   const reader=new FileReader();
   reader.onload=e=>{
-    photoStore[`eq_${eqId}`]=e.target.result;
-    localStorage.setItem('mets_photos',JSON.stringify(photoStore));
+    setAssetPhoto(eqId,e.target.result);
     logAction(`Photo attached to equipment ${eqId}`);
     if(currentStaff)showProfile(currentStaff);
   };
@@ -1963,7 +1975,8 @@ function uploadAvatarPhoto(staffId,input){
   reader.readAsDataURL(file);
 }
 function openPhotoLightbox(eqId){
-  const src=getStoredPhoto(`eq_${eqId}`);if(!src)return;
+  const found=katFindAsset(eqId);
+  const src=getAssetPhoto(found&&found.eq);if(!src)return;
   const lb=document.getElementById('photoLightbox');
   const img=document.getElementById('photoLightboxImg');
   img.src=src;
@@ -1979,6 +1992,7 @@ function lightboxRemovePhoto(){
   const eqId=document.getElementById('photoLightbox').dataset.eqId;
   if(!eqId)return;
   if(!confirm('Remove this photo? This cannot be undone.'))return;
+  setAssetPhoto(eqId,'');
   delete photoStore[`eq_${eqId}`];
   localStorage.setItem('mets_photos',JSON.stringify(photoStore));
   logAction(`Photo removed from equipment ${eqId}`);
@@ -1993,8 +2007,7 @@ function lightboxFileChanged(input){
   if(!eqId||!input.files[0])return;
   const reader=new FileReader();
   reader.onload=e=>{
-    photoStore[`eq_${eqId}`]=e.target.result;
-    localStorage.setItem('mets_photos',JSON.stringify(photoStore));
+    setAssetPhoto(eqId,e.target.result);
     logAction(`Photo changed for equipment ${eqId}`);
     document.getElementById('photoLightboxImg').src=e.target.result;
     input.value='';
@@ -2149,7 +2162,7 @@ function renderEquipmentMaster(){
       <table class="equip-table">
         <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th>Transfer</th><th>Repairs</th><th>Borrow</th><th>Actions</th></tr></thead>
         <tbody>${filtered.map(eq=>{
-          const eqPhoto=getStoredPhoto(`eq_${eq.id}`);
+          const eqPhoto=getAssetPhoto(eq);
           const cat=getCategory(eq);
           return`<tr>
             <td><strong>${eq.id}</strong></td><td>${eq.name}</td><td>${eq.brand||'—'}</td><td>${eq.model||'—'}</td>
@@ -5100,20 +5113,11 @@ function saveUpdate() {
   if (localEq) {
     localEq.status = newStatus;
     if (remarks) localEq.remarks = remarks;
+    if (photo) localEq.photo = photo;
     localEq.lastUpdated = now.toISOString();
     if (typeof persistAssets === 'function') persistAssets();
   }
-  if (photo) {
-    const photoId=(localEq&&localEq.id)||assetId;
-    let stored=photoStore;
-    try{
-      const fresh=JSON.parse(localStorage.getItem('mets_photos')||'{}');
-      if(fresh&&typeof fresh==='object'&&!Array.isArray(fresh))stored=fresh;
-    }catch(e){}
-    stored[`eq_${photoId}`]=photo;
-    photoStore=stored;
-    try{ localStorage.setItem('mets_photos', JSON.stringify(photoStore)); }catch(e){}
-  }
+  if (photo) scannedAsset.photo = photo;
 
   scannedAsset.status = newStatus;
   if (remarks) scannedAsset.remarks = remarks;

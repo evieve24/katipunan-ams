@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -506,6 +507,74 @@ def ensure_foreign_keys(con: Database) -> None:
             print(f"  [schema] Could not add {name}: {exc}")
 
 
+def migrate_legacy_asset_photos(con: Database) -> None:
+    """Move equipment photos from the old mets_photos store onto asset records."""
+    rows = {
+        row["key"]: row["value"]
+        for row in con.execute(
+            "SELECT `key`, `value` FROM app_state"
+            " WHERE `key` IN ('mets_staffdata', 'mets_photos')"
+        ).fetchall()
+    }
+    raw_staff = rows.get("mets_staffdata")
+    raw_photos = rows.get("mets_photos")
+    if not raw_staff or not raw_photos:
+        return
+    try:
+        staff = json.loads(raw_staff)
+        photos = json.loads(raw_photos)
+    except (TypeError, ValueError):
+        return
+    if not isinstance(staff, dict) or not isinstance(photos, dict):
+        return
+
+    legacy = {
+        str(key).lower(): key
+        for key in photos
+        if str(key).lower().startswith("eq_")
+    }
+    if not legacy:
+        return
+
+    assets_changed = False
+    photos_changed = False
+    for people in staff.values():
+        if not isinstance(people, list):
+            continue
+        for person in people:
+            if not isinstance(person, dict):
+                continue
+            for asset in person.get("equipment") or []:
+                if not isinstance(asset, dict):
+                    continue
+                asset_id = str(asset.get("id") or "").strip()
+                if not asset_id:
+                    continue
+                legacy_key = legacy.get(("eq_" + asset_id).lower())
+                if not legacy_key:
+                    continue
+                photo = photos.get(legacy_key)
+                if photo and not asset.get("photo"):
+                    asset["photo"] = photo
+                    assets_changed = True
+                del photos[legacy_key]
+                photos_changed = True
+
+    if assets_changed:
+        con.execute(
+            "UPDATE app_state SET `value` = %s, updated_at = %s"
+            " WHERE `key` = 'mets_staffdata'",
+            (json.dumps(staff, ensure_ascii=False), iso_now()),
+        )
+    if photos_changed:
+        con.execute(
+            "UPDATE app_state SET `value` = %s, updated_at = %s"
+            " WHERE `key` = 'mets_photos'",
+            (json.dumps(photos, ensure_ascii=False), iso_now()),
+        )
+    con.commit()
+
+
 def init_db() -> None:
     # Imported lazily to avoid a db <-> erd import cycle.
     from erd import sync_erd
@@ -536,6 +605,7 @@ def init_db() -> None:
                 "ALTER TABLE `users` ADD COLUMN `password_reset_allowed_at` VARCHAR(40) NULL AFTER `password_reset_allowed`"
             )
         ensure_foreign_keys(con)
+        migrate_legacy_asset_photos(con)
         existing = con.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
         if existing == 0:
             for username, password, name, role, office in SEED_USERS:
