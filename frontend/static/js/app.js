@@ -4399,6 +4399,10 @@ function getAuditAlerts(){
 function openGSOAsset(assetId){
   const id=String(assetId||'').trim();
   if(!id)return;
+  const unscanned=document.getElementById('unscannedAssetsModal');
+  if(unscanned)unscanned.remove();
+  const scanned=document.getElementById('scannedAssetsModal');
+  if(scanned)scanned.remove();
   if(typeof window.openNotificationAsset==='function'){
     window.openNotificationAsset(id);
     return;
