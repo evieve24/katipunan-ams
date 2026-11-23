@@ -108,6 +108,22 @@ function toggleRpPinVisibility(){
   const rd=document.getElementById('rpPinDots');if(!rd)return;
   rd.textContent=rpPinVisible?(rpPin||'')+'─'.repeat(Math.max(0,PIN_LENGTH-rpPin.length)):'●'.repeat(rpPin.length)+'─'.repeat(Math.max(0,PIN_LENGTH-rpPin.length));
 }
+function togglePasswordFieldVisibility(inputId,iconId){
+  const input=document.getElementById(inputId),icon=document.getElementById(iconId);
+  if(!input)return;
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  if(icon)icon.innerHTML=show?EYE_OPEN_SVG:EYE_CLOSED_SVG;
+}
+function resetPasswordFieldVisibility(inputId,iconId){
+  const input=document.getElementById(inputId),icon=document.getElementById(iconId);
+  if(input)input.type='password';
+  if(icon)icon.innerHTML=EYE_CLOSED_SVG;
+}
+function toggleRpNewPwVisibility(){togglePasswordFieldVisibility('rpNewPw','rpNewPwEyeIcon');}
+function toggleRpConfirmPwVisibility(){togglePasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');}
+function toggleSettingsNewPwVisibility(){togglePasswordFieldVisibility('newPassword','newPwEyeIcon');}
+function toggleSettingsConfirmPwVisibility(){togglePasswordFieldVisibility('confirmPassword','confirmPwEyeIcon');}
 
 function _renderRpPinDots(){
   const rd=document.getElementById('rpPinDots');if(!rd)return;
@@ -474,6 +490,8 @@ function openForgotPassword(){
   document.getElementById('recoveryOptions').style.display='none';
   document.getElementById('newPinSetArea').style.display='none';
   rpPin='';
+  resetPasswordFieldVisibility('rpNewPw','rpNewPwEyeIcon');
+  resetPasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');
   const rd=document.getElementById('rpPinDots');if(rd)rd.textContent='──────';
 }
 function closeForgotPassword(){document.getElementById('forgotPasswordModal').style.display='none';}
@@ -5976,7 +5994,7 @@ function updateStatusTime(){const el=document.getElementById('statusTime');if(el
 /* ── INIT ── */
 document.addEventListener('DOMContentLoaded',()=>{
   // Password/PIN fields start hidden, so show the slashed-eye icon first.
-  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon'].forEach(id=>{
+  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon','rpNewPwEyeIcon','rpConfirmPwEyeIcon','newPwEyeIcon','confirmPwEyeIcon'].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.innerHTML=EYE_CLOSED_SVG;
   });

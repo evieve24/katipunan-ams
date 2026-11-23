@@ -456,6 +456,10 @@ function restoreFromBackup(){
     if(np!==cp){say('Passwords do not match.');return;}
     const o=ovr();o[u.un]=np;localStorage.setItem(OV,JSON.stringify(o));
     ['newPassword','confirmPassword'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    if(typeof resetPasswordFieldVisibility==='function'){
+      resetPasswordFieldVisibility('newPassword','newPwEyeIcon');
+      resetPasswordFieldVisibility('confirmPassword','confirmPwEyeIcon');
+    }
     say('Password updated for '+u.un+'.',true);logAction('Password changed for '+u.un);
   };
   const ls=window.lockSystem;
@@ -527,6 +531,10 @@ window.resetPasswordCredentials=function(){
     $('recoveryOptions').style.display='none';$('newPinSetArea').style.display='block';
     $('rpUsername').value=($('login-pw-username').value||'').trim();
     $('rpNewPw').value='';$('rpConfirmPw').value='';$('rpError').textContent='';
+    if(typeof resetPasswordFieldVisibility==='function'){
+      resetPasswordFieldVisibility('rpNewPw','rpNewPwEyeIcon');
+      resetPasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');
+    }
   };
   window.saveResetPassword=function(){
     const e=$('rpError'),un=$('rpUsername').value.trim(),np=$('rpNewPw').value,cp=$('rpConfirmPw').value;
