@@ -5012,24 +5012,26 @@ function renderHistoryData() {
     </div>`).join('');
 
   // Scanned tab
-  const done = ALL_ASSETS.filter(a=>a.scanned);
-  const pct  = Math.round((done.filter(a=>a.updated).length/ALL_ASSETS.length)*100);
+  const allEq = getAllEquipment();
+  const done = allEq.filter(a=>a.lastScanDate);
+  const updatedCount = done.filter(a=>a.lastUpdated).length;
+  const pct  = allEq.length ? Math.round((done.length/allEq.length)*100) : 0;
   setText('hstat-done',    done.length);
-  setText('hstat-updated', done.filter(a=>a.updated).length);
+  setText('hstat-updated', updatedCount);
   setText('hstat-pct',     pct+'%');
   document.getElementById('scannedList').innerHTML = done.map(a=>`
-    <div class="hitem">
+    <div class="hitem" onclick="openGSOAsset('${String(a.id||'').replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open asset details">
       <div class="hdot done"><i class="ti ti-circle-check"></i></div>
       <div style="flex:1;min-width:0">
         <div class="hname">${esc(a.name)}</div>
         <div class="hid">${esc(a.id)}</div>
-        <div class="hmeta">${esc(a.location)} · ${esc(a.owner)}<br>${esc(a.brand)}${a.model?' '+esc(a.model):''}</div>
+        <div class="hmeta">${esc(a.location)} · ${esc(a.owner)}<br>${esc(a.brand)}${a.model?' '+esc(a.model):''}${a.lastScanDate?' · Last scan: '+esc(a.lastScanDate):''}</div>
       </div>
-      <span class="hbadge ${a.updated?'upd':'done'}">${a.updated?'Updated':'Scanned'}</span>
+      <span class="hbadge ${a.lastUpdated?'upd':'done'}">${a.lastUpdated?'Updated':'Scanned'}</span>
     </div>`).join('');
 
   // Pending tab
-  const pend = ALL_ASSETS.filter(a=>!a.scanned);
+  const pend = allEq.filter(a=>!a.lastScanDate);
   setText('pendingBadge', pend.length);
   document.getElementById('pendingList').innerHTML = pend.map(a=>{
     const isMiss = a.status==='Missing';
@@ -5037,7 +5039,7 @@ function renderHistoryData() {
     const cls    = isMiss?'miss':isDmg?'pend':'pend';
     const bcls   = isMiss?'miss':'pend';
     return `
-    <div class="hitem">
+    <div class="hitem" onclick="openGSOAsset('${String(a.id||'').replace(/'/g,"\\'")}')" style="cursor:pointer" title="Open asset details">
       <div class="hdot ${cls}"><i class="ti ti-clock"></i></div>
       <div style="flex:1;min-width:0">
         <div class="hname">${esc(a.name)}</div>
@@ -5047,6 +5049,34 @@ function renderHistoryData() {
       <span class="hbadge ${bcls}">${esc(a.status)}</span>
     </div>`;
   }).join('');
+}
+
+function openScannedAssetsModal(){
+  const list=getAllEquipment().filter(eq=>eq.lastScanDate).sort(function(a,b){
+    return new Date(b.lastScanTime||b.lastScanDate||0)-new Date(a.lastScanTime||a.lastScanDate||0);
+  });
+  const old=document.getElementById('scannedAssetsModal');
+  if(old)old.remove();
+  const overlay=document.createElement('div');
+  overlay.id='scannedAssetsModal';
+  overlay.className='modal-overlay open';
+  overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
+  overlay.innerHTML='<div class="modal-box" style="max-width:700px;max-height:90vh;overflow-y:auto;text-align:left;">'+
+    '<button class="modal-close" onclick="document.getElementById(\'scannedAssetsModal\').remove()">✕</button>'+
+    '<div class="modal-title">📋 Scanned Assets</div>'+
+    '<div class="modal-sub">'+list.length+' asset(s) with scan records</div>'+
+    (list.length?'<div style="display:flex;flex-direction:column;gap:8px">'+list.map(function(eq){
+      const safe=String(eq.id||'').replace(/'/g,"\\'");
+      return '<div class="gso-card" style="margin:0;cursor:pointer" onclick="openGSOAsset(\''+safe+'\')">'+
+        '<div class="gso-card-header"><div><div class="gso-card-title">'+esc(eq.id)+' — '+esc(eq.name)+'</div>'+
+        '<div class="gso-card-meta">'+esc(eq.owner||'Unassigned')+' · '+esc(eq.location||'No location')+' · Last scan: '+esc(eq.lastScanDate||'—')+'</div></div>'+
+        '<span class="gso-chip gso-chip-green">'+esc(eq.status||'—')+'</span></div>'+
+        '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">'+
+        '<button class="settings-btn" onclick="event.stopPropagation();openGSOAsset(\''+safe+'\')">View Asset</button>'+
+        '</div></div>';
+    }).join('')+'</div>':'<div class="empty-state"><div class="es-icon">📷</div><p>No scanned assets yet.</p></div>')+
+    '</div>';
+  document.body.appendChild(overlay);
 }
 
 /* ── STEP NAVIGATION ── */
@@ -5096,7 +5126,7 @@ function populateResult() {
     catEl.innerHTML = `<span style="background:rgba(13,27,62,.5);border:.5px solid rgba(201,168,76,.3);border-radius:6px;padding:1px 7px;font-size:10px;color:${p?'var(--gold)':'var(--amber-text)'};">${cat}</span> ${p?'₱50,000 &amp; above':'below ₱50,000'}`;
   }
   updateDDLoginState();
-  setText('pendingBadge', ALL_ASSETS.filter(a=>!a.scanned).length);
+  setText('pendingBadge', getAllEquipment().filter(a=>!a.lastScanDate).length);
   try{renderScanMonitoring(MOBILE_SCAN_SPEC,a.id,window._lastScanLoc||_scanLoc,(typeof katFindAsset==='function'?katFindAsset(a.id).eq:null));}catch(e){}
 }
 
@@ -5858,7 +5888,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
 
   // Badge init
-  setText('pendingBadge', ALL_ASSETS.filter(a=>!a.scanned).length);
+  setText('pendingBadge', getAllEquipment().filter(a=>!a.lastScanDate).length);
 });
 
 
