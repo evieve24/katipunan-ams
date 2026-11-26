@@ -115,6 +115,20 @@ Copy the `https://...trycloudflare.com` URL it prints. Keep both terminals open
 while using the public link. If you use Google Drive through that URL, add the
 exact HTTPS origin to the OAuth client's **Authorized JavaScript origins**.
 
+### Forgotten GSO-OIC Password
+
+A password reset must be allowed first. For the GSO-OIC account, run this on
+the server when the account is locked out:
+
+```powershell
+python backend\allow_reset.py admin
+```
+
+Then use the **Forgot password?** flow on the login screen within 24 hours.
+The permission is used once and cleared after the reset. No current password
+is required. Staff accounts can be allowed from **User Administration** by the
+GSO-OIC, or with the same command.
+
 ### Stop the System
 
 Press **Ctrl + C** in the terminal running `python backend\server.py`. Then stop

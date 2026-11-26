@@ -122,7 +122,6 @@ function resetPasswordFieldVisibility(inputId,iconId){
 }
 function toggleRpNewPwVisibility(){togglePasswordFieldVisibility('rpNewPw','rpNewPwEyeIcon');}
 function toggleRpConfirmPwVisibility(){togglePasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');}
-function toggleRpCurrentPwVisibility(){togglePasswordFieldVisibility('rpCurrentPw','rpCurrentPwEyeIcon');}
 function toggleSettingsNewPwVisibility(){togglePasswordFieldVisibility('newPassword','newPwEyeIcon');}
 function toggleSettingsConfirmPwVisibility(){togglePasswordFieldVisibility('confirmPassword','confirmPwEyeIcon');}
 function toggleSettingsCurrentPwVisibility(){togglePasswordFieldVisibility('currentPassword','currentPwEyeIcon');}
@@ -494,8 +493,6 @@ function openForgotPassword(){
   rpPin='';
   resetPasswordFieldVisibility('rpNewPw','rpNewPwEyeIcon');
   resetPasswordFieldVisibility('rpConfirmPw','rpConfirmPwEyeIcon');
-  resetPasswordFieldVisibility('rpCurrentPw','rpCurrentPwEyeIcon');
-  const rcp=document.getElementById('rpCurrentPw');if(rcp)rcp.value='';
   const rd=document.getElementById('rpPinDots');if(rd)rd.textContent='──────';
 }
 function closeForgotPassword(){document.getElementById('forgotPasswordModal').style.display='none';}
@@ -5998,7 +5995,7 @@ function updateStatusTime(){const el=document.getElementById('statusTime');if(el
 /* ── INIT ── */
 document.addEventListener('DOMContentLoaded',()=>{
   // Password/PIN fields start hidden, so show the slashed-eye icon first.
-  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon','rpNewPwEyeIcon','rpConfirmPwEyeIcon','rpCurrentPwEyeIcon','newPwEyeIcon','confirmPwEyeIcon','currentPwEyeIcon'].forEach(id=>{
+  ['loginEyeIcon','caEyeIcon','caConfirmEyeIcon','rpEyeIcon','loginPwEyeIcon','ltPw1EyeIcon','ltPw2EyeIcon','rpNewPwEyeIcon','rpConfirmPwEyeIcon','newPwEyeIcon','confirmPwEyeIcon','currentPwEyeIcon'].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.innerHTML=EYE_CLOSED_SVG;
   });

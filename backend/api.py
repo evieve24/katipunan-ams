@@ -618,17 +618,15 @@ class Handler(BaseHTTPRequestHandler):
     def _api_password_reset(self) -> None:
         """Self-service reset.
 
-        Anonymous resets still require the GSO-OIC one-time permission. A
-        signed-in user may reset their own account, and the GSO-OIC may verify
-        a reset with the account's current password instead of waiting for a
-        self-approval.
+        A signed-in user may reset their own account. Anonymous resets require
+        the one-time GSO-OIC reset permission; no current password is asked
+        for, because this is a forgotten-password flow.
         """
         body = self._read_json()
         if body is None:
             return
         username = str(body.get("username") or "").strip()
         new = str(body.get("newPassword") or "")
-        current = str(body.get("currentPassword") or "")
         if not username:
             self._error(400, "Enter your username")
             return
@@ -652,7 +650,6 @@ class Handler(BaseHTTPRequestHandler):
             authenticated_self = bool(
                 approver and approver.get("id") == row["id"]
             )
-            attempt_key = f"reset|{self._client_ip()}|{username.lower()}"
             reset_flag = bool(row["password_reset_allowed"])
             flag_expired = False
             if reset_flag:
@@ -678,45 +675,20 @@ class Handler(BaseHTTPRequestHandler):
                     except ValueError:
                         pass
 
-            oic_verified = False
-            if (
-                not (authenticated_self or reset_flag)
-                and row["role"] == "oic"
-                and current
-            ):
-                if login_blocked(attempt_key):
-                    self._error(429, "Too many failed attempts. Try again in a minute.")
-                    return
-                if not verify_password(
-                    current, row["password_salt"], row["password_hash"]
-                ):
-                    note_login_failure(attempt_key)
+            if not (authenticated_self or reset_flag):
+                if flag_expired:
                     self._error(
                         403,
-                        "Current GSO-OIC password is incorrect. "
-                        "Enter the current password to verify this reset.",
+                        "This password reset permission has expired. "
+                        "Ask for a new one-time reset permission.",
                     )
-                    return
-                clear_login_failures(attempt_key)
-                oic_verified = True
-
-            if not (authenticated_self or reset_flag or oic_verified):
-                if flag_expired:
-                    message = "This password reset permission has expired. "
-                    if row["role"] == "oic":
-                        message += (
-                            "Enter the current GSO-OIC password below, or ask "
-                            "the GSO-OIC to allow it again."
-                        )
-                    else:
-                        message += "Ask the GSO-OIC to allow it again."
-                    self._error(403, message)
                 elif row["role"] == "oic":
                     self._error(
                         403,
-                        "This GSO-OIC account must verify with the current "
-                        "password. Enter it below, or allow the reset from "
-                        "User Administration.",
+                        "Password reset for the GSO-OIC account requires a "
+                        "one-time reset permission. Ask the system "
+                        "administrator to allow it, or use Allow reset in "
+                        "User Administration while signed in.",
                     )
                 else:
                     self._error(403, denied)
@@ -739,12 +711,7 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute(
                     "DELETE FROM sessions WHERE user_id = %s", (row["id"],)
                 )
-                method = (
-                    "GSO-OIC current-password verification"
-                    if oic_verified
-                    else "self-service reset after GSO-OIC permission"
-                )
-            clear_login_failures(attempt_key)
+                method = "self-service reset after GSO-OIC permission"
             clear_login_failures(f"{self._client_ip()}|{username.lower()}")
             audit(
                 con,

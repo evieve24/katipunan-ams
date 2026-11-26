@@ -44,7 +44,6 @@
     var username = ((document.getElementById('rpUsername') || {}).value || '').trim();
     var newPassword = (document.getElementById('rpNewPw') || {}).value || '';
     var confirmPassword = (document.getElementById('rpConfirmPw') || {}).value || '';
-    var currentPassword = (document.getElementById('rpCurrentPw') || {}).value || '';
     function fail(message) {
       if (errorEl) errorEl.textContent = message;
     }
@@ -57,7 +56,6 @@
     try { sessionToken = localStorage.getItem('kat_token') || ''; } catch (e) {}
     if (sessionToken) headers.Authorization = 'Bearer ' + sessionToken;
     var payload = { username: username, newPassword: newPassword };
-    if (currentPassword) payload.currentPassword = currentPassword;
 
     if (errorEl) errorEl.textContent = 'Saving new password…';
     fetch('/api/auth/password-reset', {
@@ -102,20 +100,15 @@
         }
       }
       if (typeof resetPasswordFieldVisibility === 'function') {
-        resetPasswordFieldVisibility('rpCurrentPw', 'rpCurrentPwEyeIcon');
         resetPasswordFieldVisibility('rpNewPw', 'rpNewPwEyeIcon');
         resetPasswordFieldVisibility('rpConfirmPw', 'rpConfirmPwEyeIcon');
       }
-      ['rpCurrentPw', 'rpNewPw', 'rpConfirmPw'].forEach(function (id) {
+      ['rpNewPw', 'rpConfirmPw'].forEach(function (id) {
         var field = document.getElementById(id);
         if (field) field.value = '';
       });
     }).catch(function (err) {
       fail(err.message || 'Password reset failed. Ask the GSO-OIC to allow it.');
-      if (/verify|current[\s\S]{0,40}password/i.test(err.message || '')) {
-        var proof = document.getElementById('rpCurrentPw');
-        if (proof) proof.focus();
-      }
     });
   };
 
