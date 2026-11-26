@@ -166,6 +166,18 @@
   letter-spacing:0.14em;text-transform:uppercase;white-space:nowrap;
   opacity:0;animation:fadeIn 1s ease 2.8s forwards;
 }
+.lp-auto-note {
+  position:absolute;bottom:88px;left:50%;transform:translateX(-50%);
+  z-index:5;text-align:center;white-space:nowrap;
+  font-size:0.68rem;font-weight:700;color:#e8c96d;
+  letter-spacing:0.16em;text-transform:uppercase;
+  text-shadow:0 2px 10px rgba(0,0,0,0.75);
+  opacity:0;animation:fadeIn 1s ease 2.8s forwards;
+}
+.lp-auto-note::before {
+  content:'';display:block;width:180px;height:1px;margin:0 auto 8px;
+  background:linear-gradient(90deg,transparent,#c9a84c,#e8c96d,#c9a84c,transparent);
+}
 /* Scan line effect */
 .lp-scanline {
   position:absolute;inset:0;pointer-events:none;
@@ -2011,7 +2023,6 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
 @media(max-width:600px){
   .breadcrumb span:not(.current),
   .breadcrumb .sep{display:none;}
-}
   .topbar-right{flex:1 1 100%;justify-content:flex-end;gap:5px;}
   .topbar-right .geo-indicator{display:none;}
   .search-box{order:10;width:100%;margin-top:2px;box-sizing:border-box;}
@@ -2043,15 +2054,18 @@ body:not(.role-oic) .action-btn.delete,body:not(.role-oic) .staff-card .action-b
   .lp-subtitle{font-size:.62rem;letter-spacing:.08em;}
   .lp-location{font-size:.6rem;margin-bottom:10px;line-height:1.4;}
   .lp-divider{margin-bottom:10px;}
-  .lp-features{gap:5px;margin-bottom:14px;max-height:84px;overflow:hidden;}
+  .lp-features{gap:6px;margin-bottom:18px;}
   .lp-feat-pill{font-size:.54rem;padding:3px 7px;}
-  .lp-feat-pill:nth-child(n+5){display:none;}
   .lp-enter-btn{padding:11px 28px;font-size:.88rem;margin-bottom:8px;}
   .lp-caption{
     bottom:42px;width:calc(100% - 28px);max-width:360px;
     white-space:normal;text-align:center;line-height:1.65;
     font-size:.58rem;letter-spacing:.1em;
   }
+  .lp-auto-note{
+    bottom:92px;font-size:.55rem;letter-spacing:.12em;
+  }
+  .lp-auto-note::before{width:120px;margin-bottom:6px;}
 
   #view-mobilescanner .sc-page-wrap{padding:8px;}
   #view-mobilescanner .sc-topbar{padding:8px 10px;gap:5px;}
