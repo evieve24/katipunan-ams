@@ -129,6 +129,24 @@ The permission is used once and cleared after the reset. No current password
 is required. Staff accounts can be allowed from **User Administration** by the
 GSO-OIC, or with the same command.
 
+### View the Source Code
+
+The app includes a browsable source viewer at:
+
+```text
+http://localhost:8080/static/code-viewer.html
+```
+
+It lists every first-party source file and displays its contents in the
+browser. Regenerate it after changing source files:
+
+```powershell
+python backend\build_code_viewer.py
+```
+
+The generated viewer is intentionally not committed; the public repository at
+https://github.com/evieve24/katipunan-ams already contains every source file.
+
 ### Stop the System
 
 Press **Ctrl + C** in the terminal running `python backend\server.py`. Then stop

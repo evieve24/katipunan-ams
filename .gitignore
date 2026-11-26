@@ -66,3 +66,6 @@ desktop.ini
 *.tmp
 *.orig
 *.rej
+
+# Generated source viewer (run backend/build_code_viewer.py)
+frontend/static/code-viewer.html
