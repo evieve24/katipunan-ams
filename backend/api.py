@@ -303,6 +303,48 @@ class Handler(BaseHTTPRequestHandler):
         if user is None:
             return
 
+        # Municipal Office Head is read-only. Enforce this on the server, not
+        # only by hiding buttons in the interface.
+        if (user.get("role") == "officehead"
+                and method in ("POST", "PUT", "PATCH", "DELETE")):
+            allowed = (
+                path == "/api/auth/logout"
+                or path == "/api/auth/password"
+                or path == "/api/reports"
+                or path == "/api/notifications/read-all"
+                or (
+                    path.startswith("/api/notifications/")
+                    and path.endswith("/read")
+                )
+            )
+            # The Office Head may append to the shared activity log, but may
+            # not change assets, staff, scans, users, or backups.
+            if (not allowed and path == "/api/state"
+                    and method in ("PUT", "POST")):
+                body = self._read_json()
+                if body is None:
+                    return
+                if isinstance(body, dict):
+                    updates = body.get("updates")
+                    if (isinstance(updates, dict) and updates
+                            and set(updates).issubset({"mets_log"})):
+                        allowed = True
+            if not allowed:
+                self._error(
+                    403,
+                    "Municipal Office Head accounts have read-only access",
+                )
+                return
+
+        # Backups are an inventory-management function for the GSO.
+        if (path == "/api/backups" and method == "POST"
+                and user.get("role") not in ("gsostaff", "oic")):
+            self._error(
+                403,
+                "Backups are available to GSO Office Personnel and the GSO-OIC",
+            )
+            return
+
         if path == "/api/auth/me" and method == "GET":
             self._json(
                 200, {"ok": True, "user": public_user(user), "serverTime": iso_now()}
@@ -426,7 +468,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
 
             clear_login_failures(attempt_key)
-            con.execute("DELETE FROM sessions WHERE expires_at <= %s", (iso_now(),))
+            try:
+                con.execute(
+                    "DELETE FROM sessions WHERE expires_at <= %s", (iso_now(),)
+                )
+            except Exception:
+                # Expired-session cleanup is housekeeping. A deadlock here
+                # must never turn a valid sign-in into a 500.
+                try:
+                    con.rollback()
+                except Exception:
+                    pass
             token = secrets.token_urlsafe(32)
             expires = iso_plus(SESSION_HOURS)
             con.execute(

@@ -125,5 +125,5 @@ SEED_USERS = [
     ("admin", "Katipunan@2026", "GSO-OIC Administrator", "oic", "gso"),
     ("inspector", "Inspector@2026", "Inspectorate Officer", "inspector", "gso"),
     ("gsostaff", "GSOStaff@2026", "GSO Office Personnel", "gsostaff", "gso"),
-    ("officehead", "OfficeHead@2026", "Municipal Office Head", "officehead", "gso"),
+    ("officehead", "OfficeHead@2026", "Municipal Office Head", "officehead", "mayors"),
 ]
