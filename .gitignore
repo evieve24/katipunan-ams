@@ -26,15 +26,15 @@ ENV/
 
 # Database (keep the folder, ignore the live data)
 backend/data/*
-!backend/data/.gitkeep
+!backend/data/keep.py
 
 # Log files (keep the folder, ignore the contents)
 logs/*
-!logs/.gitkeep
+!logs/keep.py
 
 # Media uploads (keep the folder, ignore user files)
 media/uploads/*
-!media/uploads/.gitkeep
+!media/uploads/keep.py
 
 # Node / frontend tooling
 node_modules/
