@@ -100,8 +100,6 @@ function gdRenderSetup() {
   if (msg && !configured) msg.textContent = '';
   const originEl = document.getElementById('gdpSetupOrigin');
   if (originEl) originEl.textContent = location.origin;
-  const currentOriginEl = document.getElementById('gdpCurrentOrigin');
-  if (currentOriginEl) currentOriginEl.textContent = location.origin;
   const status = document.getElementById('gdpSetupStatus');
   if (status) {
     const secure =
