@@ -169,7 +169,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | --- | --- | --- | --- |
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | Inspection / verification views |
-| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Asset operations, inventory, forecasting, backups, sync |
+| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Asset operations, inventory, forecasting, backups, sync, add personnel |
 | `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped views |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
@@ -731,6 +731,8 @@ require `Authorization: Bearer <token>`.
 - Reports, CSV export, activity log, recycle bin.
 - All report generation is centralized in the Reports Center: serviceable, unserviceable, by office, overall master list, PPE, semi-expendable, and procurement forecast reports. Each report opens in a preview window and automatically opens the browser print dialog; click **Print Report** in the preview to print again or **Close** to cancel. In the print dialog, select a physical printer under **Destination** — choosing **Microsoft Print to PDF** saves a PDF file instead of printing. Only printers currently connected to the computer appear in that list.
 - Role-based permissions (GSO-OIC, Inspectorate, GSO Staff, Office Head).
+  GSO Office Personnel can add personnel records; editing and deleting personnel
+  or offices remains restricted to the GSO-OIC.
 - Dark mode, search, backup/restore, sync center.
 - Search totals and a matching-assets summary by type for each search.
 - Server-side authentication, audit trail, and account administration.

@@ -348,7 +348,7 @@ function exportActivityLogCSV(){_csvDl('activity_log.csv',[['User','Action','Dat
 const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','view:reports','updatestatus','repair'],
-  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','view:forecast','editasset','updatestatus','qr','borrow','repair','backup'],
+  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','view:forecast','editasset','updatestatus','qr','borrow','repair','backup','addpersonnel'],
   officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}
@@ -358,14 +358,15 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
   const sv=window.showView;
   window.showView=function(id){if(!can('view:'+id)){denyMsg('open this page');logAction('Access denied: '+id+' ('+((curRole()||{}).role||'')+')');return;}return sv.apply(this,arguments);};
   const G={editasset:['saveAddEquipment','saveEditEquipment','openAddEquipmentModal','openEditEquipmentModal'],
+    addpersonnel:['saveAddPersonnel','openAddPersonnelModal'],
     borrow:['openBorrowModal','saveBorrowRecord','markBorrowReturned'],
     qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus'],export:['exportMasterCSV','exportActivityLogCSV'],
-    edit:['saveAddPersonnel','saveEditPersonnel','openAddPersonnelModal','openEditPersonnelModal','saveAddOffice','saveEditOffice','openAddOfficeModal','openEditOfficeModal'],
+    edit:['saveEditPersonnel','openEditPersonnelModal','saveAddOffice','saveEditOffice','openAddOfficeModal','openEditOfficeModal'],
     delete:['deleteEquipment','confirmDeleteEquipment','deletePersonnel','deleteOfficeSection','deleteEquipmentByEqId','emptyRecycleBin'],
     transfer:['saveTransferRecord'],repair:['saveRepairRecord'],
     backup:['backupToHardDrive','backupToGoogleDrive'],restore:['restoreFromBackup'],
     settings:['resetSystemFull','syncResetCache']};
-  Object.keys(G).forEach(a=>G[a].forEach(n=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){if(!can(a)){denyMsg(({editasset:'add or edit asset records',borrow:'record borrow/issuance',qr:'generate QR codes',updatestatus:'update asset status',export:'export data',edit:'manage personnel and offices',delete:'delete records',transfer:'record transfers',repair:'record repairs',backup:'create backups',restore:'restore backups',settings:'change system settings'})[a]);return;}return o.apply(this,arguments);};}));
+  Object.keys(G).forEach(a=>G[a].forEach(n=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){if(!can(a)){denyMsg(({editasset:'add or edit asset records',addpersonnel:'add personnel',borrow:'record borrow/issuance',qr:'generate QR codes',updatestatus:'update asset status',export:'export data',edit:'edit personnel and offices',delete:'delete records',transfer:'record transfers',repair:'record repairs',backup:'create backups',restore:'restore backups',settings:'change system settings'})[a]);return;}return o.apply(this,arguments);};}));
   const dl=window.doLogin;
   window.doLogin=function(){const un=(document.getElementById('loginUsername')||{}).value,was=isGSOLoggedIn;dl.apply(this,arguments);
     if(isGSOLoggedIn&&curRole()&&(!was||true)&&isGSOLoggedIn)logAction('Logged in: '+curRole().name+' ('+curRole().role+')');else logAction('Failed login attempt: '+(un||''));};
@@ -718,6 +719,7 @@ window.resetPasswordCredentials=function(){
       if(k.indexOf('exportMasterCSV')>-1)c.style.display=can('export')?'':'none';
       if(k.indexOf('showProcurementForecast')>-1)c.style.display=can('view:forecast')?'':'none';});
     const pf=$('pfDashCard');if(pf)pf.style.display=can('view:forecast')?'':'none';
+    document.querySelectorAll('button[onclick*="openAddPersonnelModal"]').forEach(b=>{b.style.display=can('addpersonnel')?'':'none';});
     document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,.sc-footer .scan-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
     const al=document.querySelector('#view-activitylog button[onclick*="exportActivityLogCSV"]');if(al)al.style.display=can('export')?'':'none';
   }
