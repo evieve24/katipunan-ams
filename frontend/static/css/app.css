@@ -1707,15 +1707,18 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
 .pf-edit:hover{border-color:var(--gold-dim)}
 body:not(.role-oic) .action-btn.delete{display:none!important}
 body.role-inspector button[onclick*="openEditPersonnelModal"],
-body.role-officehead button[onclick*="openEditPersonnelModal"],
 body.role-inspector button[onclick*="openAddPersonnelModal"],
-body.role-officehead button[onclick*="openAddPersonnelModal"],
 body.role-inspector button[onclick*="openAddEquipmentModal"]{display:none!important}
-body:not(.role-oic) button[onclick*="openEditOfficeModal"],
-body:not(.role-oic) button[onclick*="openEditAdminDeptModal"],
-body:not(.role-oic) button[onclick*="openEditNavOfficeModal"],
-body:not(.role-oic) button[onclick*="openAddOfficeModal"],
-body:not(.role-oic) button[onclick*="openAddNavOfficeModal"]{display:none!important}
+body.role-inspector button[onclick*="openEditOfficeModal"],
+body.role-gsostaff button[onclick*="openEditOfficeModal"],
+body.role-inspector button[onclick*="openEditAdminDeptModal"],
+body.role-gsostaff button[onclick*="openEditAdminDeptModal"],
+body.role-inspector button[onclick*="openEditNavOfficeModal"],
+body.role-gsostaff button[onclick*="openEditNavOfficeModal"],
+body.role-inspector button[onclick*="openAddOfficeModal"],
+body.role-gsostaff button[onclick*="openAddOfficeModal"],
+body.role-inspector button[onclick*="openAddNavOfficeModal"],
+body.role-gsostaff button[onclick*="openAddNavOfficeModal"]{display:none!important}
 
 /* ---- Style block 2 (from index.html) ---- */
 @keyframes slideInRight{from{transform:translateX(100%)}to{transform:translateX(0)}}

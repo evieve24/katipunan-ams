@@ -349,7 +349,7 @@ const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','view:reports','updatestatus','repair'],
   gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','view:forecast','addasset','editasset','updatestatus','qr','borrow','repair','backup','addpersonnel','editpersonnel'],
-  officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter','addasset']
+  officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter','addasset','addpersonnel','editpersonnel','addoffice','editoffice']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}
 function can(a){const r=curRole(),p=ROLE_PERMS[(r&&r.perm)||'oic']||[];return p.includes('*')||p.includes(a);}
@@ -361,14 +361,15 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
     editasset:['saveEditEquipment','openEditEquipmentModal'],
     addpersonnel:['saveAddPersonnel','openAddPersonnelModal'],
     editpersonnel:['saveEditPersonnel','openEditPersonnelModal'],
+    addoffice:['saveAddOffice','openAddOfficeModal'],
+    editoffice:['saveEditOffice','openEditOfficeModal'],
     borrow:['openBorrowModal','saveBorrowRecord','markBorrowReturned'],
     qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus'],export:['exportMasterCSV','exportActivityLogCSV'],
-    edit:['saveAddOffice','saveEditOffice','openAddOfficeModal','openEditOfficeModal'],
     delete:['deleteEquipment','confirmDeleteEquipment','deletePersonnel','deleteOfficeSection','deleteEquipmentByEqId','emptyRecycleBin'],
     transfer:['saveTransferRecord'],repair:['saveRepairRecord'],
     backup:['backupToHardDrive','backupToGoogleDrive'],restore:['restoreFromBackup'],
     settings:['resetSystemFull','syncResetCache']};
-  Object.keys(G).forEach(a=>G[a].forEach(n=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){if(!can(a)){denyMsg(({addasset:'add asset records',editasset:'edit asset records',addpersonnel:'add personnel',editpersonnel:'edit personnel',borrow:'record borrow/issuance',qr:'generate QR codes',updatestatus:'update asset status',export:'export data',edit:'edit offices',delete:'delete records',transfer:'record transfers',repair:'record repairs',backup:'create backups',restore:'restore backups',settings:'change system settings'})[a]);return;}return o.apply(this,arguments);};}));
+  Object.keys(G).forEach(a=>G[a].forEach(n=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){if(!can(a)){denyMsg(({addasset:'add asset records',editasset:'edit asset records',addpersonnel:'add personnel',editpersonnel:'edit personnel',addoffice:'add office sections',editoffice:'edit office sections',borrow:'record borrow/issuance',qr:'generate QR codes',updatestatus:'update asset status',export:'export data',delete:'delete records',transfer:'record transfers',repair:'record repairs',backup:'create backups',restore:'restore backups',settings:'change system settings'})[a]);return;}return o.apply(this,arguments);};}));
   const dl=window.doLogin;
   window.doLogin=function(){const un=(document.getElementById('loginUsername')||{}).value,was=isGSOLoggedIn;dl.apply(this,arguments);
     if(isGSOLoggedIn&&curRole()&&(!was||true)&&isGSOLoggedIn)logAction('Logged in: '+curRole().name+' ('+curRole().role+')');else logAction('Failed login attempt: '+(un||''));};
@@ -687,6 +688,18 @@ window.resetPasswordCredentials=function(){
   window.showOfficeDept=function(id){const o=myOffice();if(o&&o!==id){denyMsg('open other offices');return;}return sod.apply(this,arguments);};
   const so=window.showOffices;
   window.showOffices=function(t){const o=myOffice();if(o&&o!=='municipal'){denyMsg('open other offices');return;}return so.apply(this,arguments);};
+  const oao=window.openAddOfficeModal;
+  window.openAddOfficeModal=function(source){const o=myOffice();
+    if(o){const src=source==='municipal'?'municipal':(source||currentOfficeId||'');if(src!==o){denyMsg('add sections outside your office');return;}}
+    return oao.apply(this,arguments);};
+  const oeo=window.openEditOfficeModal;
+  window.openEditOfficeModal=function(officeId,deptId){const o=myOffice();
+    if(o&&officeId!==o){denyMsg('edit sections outside your office');return;}
+    return oeo.apply(this,arguments);};
+  const oead=window.openEditAdminDeptModal;
+  window.openEditAdminDeptModal=function(deptId){const o=myOffice();
+    if(o&&o!=='municipal'){denyMsg('edit sections outside your office');return;}
+    return oead.apply(this,arguments);};
   const rbo=window.openReportByOfficeModal;
   window.openReportByOfficeModal=function(){const r=rbo.apply(this,arguments),o=myOffice();
     if(o)document.querySelectorAll('#rboOfficeList label').forEach(l=>{const c=l.querySelector('input');if(c&&c.value!==o)l.remove();});return r;};
@@ -853,6 +866,9 @@ window.resetPasswordCredentials=function(){
           changed=true;
         }
         try{localStorage.setItem(key,value);}catch(e){}
+        if(key==='mets_office_changes'&&typeof window.applyOfficeChanges==='function'){
+          try{window.applyOfficeChanges();}catch(e){}
+        }
       });
     }finally{
       window.__KAT_REMOTE_HYDRATE__=false;

@@ -1588,6 +1588,49 @@ if(!window.adminOfficeDepts){
     {id:'liaison',name:'Liaison Office',icon:'🤝',desc:'Inter-agency coordination',color:'#6b4c11',count:2}
   ];
 }
+function readOfficeChanges(){
+  try{return JSON.parse(localStorage.getItem('mets_office_changes')||'{}')||{};}catch(e){return{};}
+}
+function writeOfficeChanges(changes){
+  try{localStorage.setItem('mets_office_changes',JSON.stringify(changes));}catch(e){}
+}
+function recordOfficeSectionAdd(officeId,dept){
+  if(!officeId||!dept||!dept.id)return;
+  const changes=readOfficeChanges();
+  changes.sections=changes.sections||{};
+  const list=Array.isArray(changes.sections[officeId])?changes.sections[officeId]:[];
+  if(!list.some(item=>item.id===dept.id))list.push({...dept});
+  changes.sections[officeId]=list;
+  writeOfficeChanges(changes);
+}
+function recordOfficeSectionEdit(officeId,deptId,fields){
+  if(!officeId||!deptId)return;
+  const changes=readOfficeChanges();
+  changes.edits=changes.edits||{};
+  const officeEdits=changes.edits[officeId]||{};
+  officeEdits[deptId]={...(officeEdits[deptId]||{}),...fields};
+  changes.edits[officeId]=officeEdits;
+  writeOfficeChanges(changes);
+}
+function applyOfficeChanges(){
+  const changes=readOfficeChanges();
+  const sections=changes.sections||{};
+  const edits=changes.edits||{};
+  Object.entries(sections).forEach(([officeId,list])=>{
+    const depts=officeId==='municipal'?window.adminOfficeDepts:((officeData[officeId]||{}).depts||[]);
+    (Array.isArray(list)?list:[]).forEach(sec=>{
+      if(sec&&sec.id&&!depts.some(d=>d.id===sec.id))depts.push({...sec});
+    });
+  });
+  Object.entries(edits).forEach(([officeId,officeEdits])=>{
+    const depts=officeId==='municipal'?window.adminOfficeDepts:((officeData[officeId]||{}).depts||[]);
+    Object.entries(officeEdits||{}).forEach(([deptId,fields])=>{
+      const dept=depts.find(d=>d.id===deptId);
+      if(dept)Object.assign(dept,fields||{});
+    });
+  });
+}
+applyOfficeChanges();
 function renderMunicipalView(){
   const depts=window.adminOfficeDepts;
   document.getElementById('municipal-list-content').innerHTML=depts.map(d=>`
@@ -3933,28 +3976,43 @@ function openAddOfficeModal(source){
   document.getElementById('addOfficeIcon').value='🏢';
   document.getElementById('addOfficeModal').classList.add('open');
 }
-function saveAddOffice(){
+async function saveAddOffice(){
   const name=document.getElementById('addOfficeName').value.trim();
   if(!name){alert('Section name is required.');return;}
   const id='sec_'+Date.now();
   const icon=document.getElementById('addOfficeIcon').value.trim()||'🏢';
   const desc=document.getElementById('addOfficeDesc').value.trim()||'Section';
   const source=document.getElementById('addOfficeId').value;
+  const officeId=source==='municipal'?'municipal':(source||currentOfficeId);
+  if(!officeId||(officeId!=='municipal'&&!officeData[officeId])){alert('No office selected.');return;}
+  const newDept={id,name,desc,icon,color:'#1e3a6e',count:0};
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/sections',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'add',officeId,deptId:id,section:newDept})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not add this section.');return;}
+    }catch(e){alert('Could not add this section. Check the server connection.');return;}
+  }
   document.getElementById('addOfficeModal').classList.remove('open');
-  if(source==='municipal'){
-    const newDept={id,name,desc,icon,color:'#1e3a6e',count:0};
+  if(officeId==='municipal'){
     window.adminOfficeDepts.push(newDept);
     staffData[id]=[];
+    recordOfficeSectionAdd(officeId,newDept);
     logAction(`Added section: ${name} to Admin Office`);
     showSyncToast(`✅ ${name} added`);
     renderMunicipalView();
     return;
   }
-  const officeId=source||currentOfficeId;
-  if(!officeId||!officeData[officeId]){alert('No office selected.');return;}
-  const newDept={id,name,desc,icon,color:'#1e3a6e',count:0};
   officeData[officeId].depts.push(newDept);
   staffData[id]=[];
+  recordOfficeSectionAdd(officeId,newDept);
   logAction(`Added section: ${name} to ${officeData[officeId].name}`);
   showSyncToast(`✅ ${name} added`);
   showOfficeDept(officeId);
@@ -3969,15 +4027,33 @@ function openEditOfficeModal(officeId,deptId){
   document.getElementById('editOfficeIcon').value=dept.icon||'🏢';
   document.getElementById('editOfficeModal').classList.add('open');
 }
-function saveEditOffice(){
+async function saveEditOffice(){
   const officeId=document.getElementById('editOfficeOfficeId').value;
   const deptId=document.getElementById('editOfficeDeptId').value;
+  const name=document.getElementById('editOfficeName').value.trim();
+  const desc=document.getElementById('editOfficeDesc').value.trim();
+  const icon=document.getElementById('editOfficeIcon').value.trim();
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/sections',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'edit',officeId,deptId,section:{name,desc,icon}})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not update this section.');return;}
+    }catch(e){alert('Could not update this section. Check the server connection.');return;}
+  }
   document.getElementById('editOfficeModal').classList.remove('open');
   if(officeId==='municipal'){
     const dept=window.adminOfficeDepts.find(d=>d.id===deptId);if(!dept)return;
-    dept.name=document.getElementById('editOfficeName').value.trim()||dept.name;
-    dept.desc=document.getElementById('editOfficeDesc').value.trim()||dept.desc;
-    dept.icon=document.getElementById('editOfficeIcon').value.trim()||dept.icon;
+    dept.name=name||dept.name;
+    dept.desc=desc||dept.desc;
+    dept.icon=icon||dept.icon;
+    recordOfficeSectionEdit(officeId,deptId,{name:dept.name,desc:dept.desc,icon:dept.icon});
     logAction(`Edited admin section: ${dept.name}`);
     showSyncToast(`✏️ ${dept.name} updated`);
     renderMunicipalView();
@@ -3985,9 +4061,10 @@ function saveEditOffice(){
   }
   const office=officeData[officeId];if(!office)return;
   const dept=office.depts.find(d=>d.id===deptId);if(!dept)return;
-  dept.name=document.getElementById('editOfficeName').value.trim()||dept.name;
-  dept.desc=document.getElementById('editOfficeDesc').value.trim()||dept.desc;
-  dept.icon=document.getElementById('editOfficeIcon').value.trim()||dept.icon;
+  dept.name=name||dept.name;
+  dept.desc=desc||dept.desc;
+  dept.icon=icon||dept.icon;
+  recordOfficeSectionEdit(officeId,deptId,{name:dept.name,desc:dept.desc,icon:dept.icon});
   logAction(`Edited section: ${dept.name}`);
   showSyncToast(`✏️ ${dept.name} updated`);
   showOfficeDept(officeId);
@@ -4066,7 +4143,7 @@ function openAddPersonnelModal(){
   document.getElementById('addPersGender').value='M';
   document.getElementById('addPersModal').classList.add('open');
 }
-function saveAddPersonnel(){
+async function saveAddPersonnel(){
   const name=document.getElementById('addPersName').value.trim();
   const pos=document.getElementById('addPersPos').value.trim();
   if(!name||!pos){alert('Name and Position are required.');return;}
@@ -4086,6 +4163,20 @@ function saveAddPersonnel(){
     yos:parseInt(document.getElementById('addPersYos').value)||0,
     equipment:[]
   };
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/personnel',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'add',dept:deptId,staff:newStaff})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not add this personnel.');return;}
+    }catch(e){alert('Could not add this personnel. Check the server connection.');return;}
+  }
   staffData[deptId]=staffData[deptId]||[];
   staffData[deptId].push(newStaff);
   if(typeof persistAssets==='function')persistAssets();
@@ -4109,18 +4200,35 @@ function openEditPersonnelModal(deptId,staffId){
   document.getElementById('editPersStatus').value=staff.status||'Active';
   document.getElementById('editPersModal').classList.add('open');
 }
-function saveEditPersonnel(){
+async function saveEditPersonnel(){
   const deptId=document.getElementById('editPersDeptId').value;
   const staffId=document.getElementById('editPersStaffId').value;
   const staff=(staffData[deptId]||[]).find(s=>s.id===staffId);if(!staff)return;
-  staff.name=document.getElementById('editPersName').value.trim()||staff.name;
-  staff.pos=document.getElementById('editPersPos').value.trim()||staff.pos;
-  staff.age=parseInt(document.getElementById('editPersAge').value)||staff.age;
-  staff.address=document.getElementById('editPersAddress').value.trim()||staff.address;
-  staff.contact=document.getElementById('editPersContact').value.trim()||staff.contact;
-  staff.yos=parseInt(document.getElementById('editPersYos').value)||staff.yos;
-  staff.gender=document.getElementById('editPersGender').value;
-  staff.status=document.getElementById('editPersStatus').value;
+  const updates={
+    name:document.getElementById('editPersName').value.trim()||staff.name,
+    pos:document.getElementById('editPersPos').value.trim()||staff.pos,
+    age:parseInt(document.getElementById('editPersAge').value)||staff.age,
+    address:document.getElementById('editPersAddress').value.trim()||staff.address,
+    contact:document.getElementById('editPersContact').value.trim()||staff.contact,
+    yos:parseInt(document.getElementById('editPersYos').value)||staff.yos,
+    gender:document.getElementById('editPersGender').value,
+    status:document.getElementById('editPersStatus').value
+  };
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/personnel',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'edit',dept:deptId,staffId,...updates})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not update this personnel.');return;}
+    }catch(e){alert('Could not update this personnel. Check the server connection.');return;}
+  }
+  Object.assign(staff,updates);
   staff.initials=staff.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
   if(typeof persistAssets==='function')persistAssets();
   document.getElementById('editPersModal').classList.remove('open');

@@ -67,6 +67,7 @@ LIVE_STATE_KEYS = (
     "mets_transfers",
     "mets_updates",
     "mets_slip_counter",
+    "mets_office_changes",
 )
 
 
@@ -75,6 +76,23 @@ def _office_scope(user: dict) -> str:
     if (user or {}).get("role") != "officehead":
         return ""
     return str((user or {}).get("office") or "").strip()
+
+
+def _office_dept_ids(state: dict[str, str], office: str) -> set[str]:
+    """Department IDs belonging to an office, including added sections."""
+    staff = state_json(state, "mets_staffdata", {})
+    dept_ids = {
+        dept
+        for dept in (staff.keys() if isinstance(staff, dict) else [])
+        if dept_office_key(dept) == office
+    }
+    changes = state_json(state, "mets_office_changes", {})
+    sections = changes.get("sections") if isinstance(changes, dict) else {}
+    office_sections = sections.get(office) if isinstance(sections, dict) else []
+    for section in office_sections if isinstance(office_sections, list) else []:
+        if isinstance(section, dict) and section.get("id"):
+            dept_ids.add(str(section["id"]))
+    return dept_ids
 
 
 def _filter_state_for_office(state: dict[str, str], user: dict) -> dict[str, str]:
@@ -89,11 +107,12 @@ def _filter_state_for_office(state: dict[str, str], user: dict) -> dict[str, str
     office = str((user or {}).get("office") or "").strip()
     scoped = dict(state)
     staff = state_json(state, "mets_staffdata", {})
+    allowed_depts = _office_dept_ids(state, office)
     scoped_staff: dict = {}
     staff_ids: set[str] = set()
     asset_ids: set[str] = set()
     for dept, people in (staff.items() if isinstance(staff, dict) else []):
-        if dept_office_key(dept) != office:
+        if dept not in allowed_depts:
             continue
         scoped_staff[dept] = people
         for person in people if isinstance(people, list) else []:
@@ -163,6 +182,22 @@ def _filter_state_for_office(state: dict[str, str], user: dict) -> dict[str, str
                 == office
             ],
             ensure_ascii=False,
+        )
+
+    office_changes = state_json(state, "mets_office_changes", {})
+    if isinstance(office_changes, dict):
+        filtered_changes = {}
+        for bucket in ("sections", "edits"):
+            values = office_changes.get(bucket)
+            if not isinstance(values, dict):
+                continue
+            filtered_changes[bucket] = {
+                office_id: value
+                for office_id, value in values.items()
+                if str(office_id) == office
+            }
+        scoped["mets_office_changes"] = json.dumps(
+            filtered_changes, ensure_ascii=False
         )
 
     log = state_json(state, "mets_log", [])
@@ -423,6 +458,8 @@ class Handler(BaseHTTPRequestHandler):
                 or path == "/api/auth/password"
                 or path == "/api/reports"
                 or path == "/api/officehead/assets"
+                or path == "/api/officehead/personnel"
+                or path == "/api/officehead/sections"
                 or path == "/api/notifications/read-all"
                 or (
                     path.startswith("/api/notifications/")
@@ -472,6 +509,10 @@ class Handler(BaseHTTPRequestHandler):
             self._api_assets(user, query)
         elif path == "/api/officehead/assets" and method == "POST":
             self._api_officehead_asset_create(user)
+        elif path == "/api/officehead/personnel" and method == "POST":
+            self._api_officehead_personnel(user)
+        elif path == "/api/officehead/sections" and method == "POST":
+            self._api_officehead_section(user)
         elif path == "/api/scans" and method == "POST":
             self._api_scan_create(user)
         elif path == "/api/scans" and method == "GET":
@@ -1144,6 +1185,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api_assets(self, user, query) -> None:
         con = connect()
+        scope = _office_scope(user)
+        allowed_depts: set[str] = set()
         try:
             rows = con.execute(
                 "SELECT asset_id, asset_name, brand, model, serial_no, `condition`, acquisition_cost,"
@@ -1151,15 +1194,16 @@ class Handler(BaseHTTPRequestHandler):
                 " office, staff_id, owner_name, owner_position"
                 " FROM assets WHERE is_trashed = 0 ORDER BY asset_id"
             ).fetchall()
+            if scope:
+                allowed_depts = _office_dept_ids(get_state(con), scope)
         finally:
             con.close()
         items = [self._asset_item(row) for row in rows]
-        scope = _office_scope(user)
         if scope:
             items = [
                 item
                 for item in items
-                if dept_office_key(str(item.get("dept") or "")) == scope
+                if str(item.get("dept") or "") in allowed_depts
             ]
         q = (query.get("q") or [""])[0].strip().lower()
         status = (query.get("status") or [""])[0].strip().lower()
@@ -1207,6 +1251,8 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _api_asset_detail(self, user, asset_id: str) -> None:
+        scope = _office_scope(user)
+        allowed_depts: set[str] = set()
         con = connect()
         try:
             row = con.execute(
@@ -1237,11 +1283,12 @@ class Handler(BaseHTTPRequestHandler):
                 " FROM borrow WHERE asset_id = %s ORDER BY borrow_id",
                 (asset_id,),
             ).fetchall()
+            if scope:
+                allowed_depts = _office_dept_ids(get_state(con), scope)
         finally:
             con.close()
         item = self._asset_item(row)
-        scope = _office_scope(user)
-        if scope and dept_office_key(str(item.get("dept") or "")) != scope:
+        if scope and str(item.get("dept") or "") not in allowed_depts:
             self._error(404, f"Asset not found: {asset_id}")
             return
         item["repairs"] = [dict(record) for record in repairs]
@@ -1346,9 +1393,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         dept = str(body.get("dept") or "").strip()
         staff_id = str(body.get("staffId") or "").strip()
-        if dept_office_key(dept) != office:
-            self._error(403, "You can only add assets inside your own office")
-            return
         asset_id = str(raw_asset.get("id") or "").strip()
         name = str(raw_asset.get("name") or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9._-]{2,60}", asset_id):
@@ -1400,6 +1444,9 @@ class Handler(BaseHTTPRequestHandler):
         con = connect()
         try:
             before_state = get_state(con)
+            if dept not in _office_dept_ids(before_state, office):
+                self._error(403, "You can only add assets inside your own office")
+                return
             staff = state_json(before_state, "mets_staffdata", {})
             people = staff.get(dept) if isinstance(staff, dict) else None
             person = next(
@@ -1453,6 +1500,278 @@ class Handler(BaseHTTPRequestHandler):
                 }
             )
             self._json(200, {"ok": True, "asset": asset, "updated_at": now})
+        finally:
+            con.close()
+
+    def _api_officehead_personnel(self, user) -> None:
+        office = _office_scope(user)
+        if not office:
+            self._error(403, "Only Municipal Office Head accounts can use this route")
+            return
+        body = self._read_json()
+        if body is None:
+            return
+        action = str(body.get("action") or "").strip()
+        dept = str(body.get("dept") or "").strip()
+
+        def clipped(value, limit: int, default: str = "") -> str:
+            if value is None:
+                value = default
+            return str(value).strip()[:limit]
+
+        con = connect()
+        try:
+            before_state = get_state(con)
+            if dept not in _office_dept_ids(before_state, office):
+                self._error(403, "You can only manage personnel inside your own office")
+                return
+            staff = state_json(before_state, "mets_staffdata", {})
+            if not isinstance(staff, dict):
+                staff = {}
+            people = staff.get(dept)
+            if not isinstance(people, list):
+                people = []
+                staff[dept] = people
+            now = iso_now()
+            if action == "add":
+                raw = body.get("staff") if isinstance(body.get("staff"), dict) else {}
+                staff_id = str(raw.get("id") or "").strip()
+                name = clipped(raw.get("name"), 160)
+                pos = clipped(raw.get("pos"), 160)
+                if not re.fullmatch(r"[A-Za-z0-9._-]{3,80}", staff_id):
+                    self._error(400, "Personnel ID is invalid")
+                    return
+                if any(
+                    isinstance(person, dict) and person.get("id") == staff_id
+                    for group in staff.values()
+                    for person in (group if isinstance(group, list) else [])
+                ):
+                    self._error(409, "That personnel ID already exists")
+                    return
+                if not name or not pos:
+                    self._error(400, "Personnel name and position are required")
+                    return
+                try:
+                    age = max(0, min(150, int(raw.get("age") or 30)))
+                except (TypeError, ValueError):
+                    age = 30
+                try:
+                    yos = max(0, min(100, int(raw.get("yos") or 0)))
+                except (TypeError, ValueError):
+                    yos = 0
+                person = {
+                    "id": staff_id,
+                    "name": name,
+                    "pos": pos,
+                    "initials": clipped(raw.get("initials"), 4)
+                    or "".join(word[0] for word in name.split() if word)[:2].upper(),
+                    "color": clipped(raw.get("color"), 20, "#2c5282"),
+                    "age": age,
+                    "address": clipped(raw.get("address"), 250, "Katipunan, ZDN"),
+                    "contact": clipped(raw.get("contact"), 120, "-"),
+                    "gender": clipped(raw.get("gender"), 20, "M"),
+                    "status": clipped(raw.get("status"), 30, "Active"),
+                    "yos": yos,
+                    "equipment": [],
+                }
+                people.append(person)
+                result = person
+            elif action == "edit":
+                staff_id = str(body.get("staffId") or "").strip()
+                person = next(
+                    (
+                        item
+                        for item in people
+                        if isinstance(item, dict) and item.get("id") == staff_id
+                    ),
+                    None,
+                )
+                if person is None:
+                    self._error(404, "Personnel record not found")
+                    return
+                for key, limit in (
+                    ("name", 160),
+                    ("pos", 160),
+                    ("address", 250),
+                    ("contact", 120),
+                    ("gender", 20),
+                    ("status", 30),
+                ):
+                    if key in body:
+                        value = clipped(body.get(key), limit)
+                        if value:
+                            person[key] = value
+                for key in ("age", "yos"):
+                    if key in body:
+                        try:
+                            person[key] = max(0, int(body.get(key) or 0))
+                        except (TypeError, ValueError):
+                            pass
+                if "name" in body:
+                    person["initials"] = "".join(
+                        word[0] for word in str(person.get("name") or "").split() if word
+                    )[:2].upper()
+                result = person
+            else:
+                self._error(400, "Action must be add or edit")
+                return
+
+            con.execute(
+                "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
+                " VALUES ('mets_staffdata',%s,%s,%s)"
+                " ON DUPLICATE KEY UPDATE `value`=VALUES(`value`),"
+                " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
+                (json.dumps(staff, ensure_ascii=False), now, user["id"]),
+            )
+            audit(
+                con,
+                user,
+                f"officehead_personnel_{action}",
+                f"{result.get('id')} ({result.get('name')}) in {dept}",
+                self._client_ip(),
+            )
+            con.commit()
+            after_state = get_state(con)
+            hub.broadcast(
+                {
+                    "type": "state",
+                    "version": self._version_from_state(after_state),
+                    "updated_at": now,
+                }
+            )
+            self._json(200, {"ok": True, "staff": result, "updated_at": now})
+        finally:
+            con.close()
+
+    def _api_officehead_section(self, user) -> None:
+        office = _office_scope(user)
+        if not office:
+            self._error(403, "Only Municipal Office Head accounts can use this route")
+            return
+        body = self._read_json()
+        if body is None:
+            return
+        action = str(body.get("action") or "").strip()
+        office_id = str(body.get("officeId") or office).strip()
+        dept_id = str(body.get("deptId") or "").strip()
+        section = body.get("section") if isinstance(body.get("section"), dict) else {}
+        if office_id != office:
+            self._error(403, "You can only manage sections inside your own office")
+            return
+        if action == "add":
+            dept_id = str(section.get("id") or dept_id).strip()
+            if not re.fullmatch(r"[A-Za-z0-9._-]{3,80}", dept_id):
+                self._error(400, "Section ID is invalid")
+                return
+            name = str(section.get("name") or "").strip()[:160]
+            if not name:
+                self._error(400, "Section name is required")
+                return
+        elif action == "edit":
+            if not dept_id:
+                self._error(400, "Section ID is required")
+                return
+        else:
+            self._error(400, "Action must be add or edit")
+            return
+
+        con = connect()
+        try:
+            before_state = get_state(con)
+            staff = state_json(before_state, "mets_staffdata", {})
+            if not isinstance(staff, dict):
+                staff = {}
+            changes = state_json(before_state, "mets_office_changes", {})
+            if not isinstance(changes, dict):
+                changes = {}
+            sections = changes.get("sections")
+            if not isinstance(sections, dict):
+                sections = {}
+            edits = changes.get("edits")
+            if not isinstance(edits, dict):
+                edits = {}
+            now = iso_now()
+            if action == "add":
+                if dept_id in staff:
+                    self._error(409, "That section already exists")
+                    return
+                existing = sections.get(office_id) or []
+                if any(
+                    isinstance(item, dict) and item.get("id") == dept_id
+                    for item in existing
+                ):
+                    self._error(409, "That section already exists")
+                    return
+                new_section = {
+                    "id": dept_id,
+                    "name": name,
+                    "desc": str(section.get("desc") or "Section").strip()[:250],
+                    "icon": str(section.get("icon") or "📁").strip()[:20],
+                    "color": str(section.get("color") or "#1e3a6e").strip()[:20],
+                    "count": 0,
+                }
+                existing.append(new_section)
+                sections[office_id] = existing
+                staff[dept_id] = []
+                result = new_section
+            else:
+                fields = {}
+                for key, limit in (("name", 160), ("desc", 250), ("icon", 20)):
+                    if key in section:
+                        value = str(section.get(key) or "").strip()[:limit]
+                        if value:
+                            fields[key] = value
+                if not fields:
+                    self._error(400, "No section changes supplied")
+                    return
+                office_edits = edits.get(office_id)
+                if not isinstance(office_edits, dict):
+                    office_edits = {}
+                current = office_edits.get(dept_id)
+                if not isinstance(current, dict):
+                    current = {}
+                current.update(fields)
+                office_edits[dept_id] = current
+                edits[office_id] = office_edits
+                for item in sections.get(office_id) or []:
+                    if isinstance(item, dict) and item.get("id") == dept_id:
+                        item.update(fields)
+                result = {"id": dept_id, **current}
+
+            changes["sections"] = sections
+            changes["edits"] = edits
+            con.execute(
+                "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
+                " VALUES ('mets_office_changes',%s,%s,%s)"
+                " ON DUPLICATE KEY UPDATE `value`=VALUES(`value`),"
+                " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
+                (json.dumps(changes, ensure_ascii=False), now, user["id"]),
+            )
+            if action == "add":
+                con.execute(
+                    "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
+                    " VALUES ('mets_staffdata',%s,%s,%s)"
+                    " ON DUPLICATE KEY UPDATE `value`=VALUES(`value`),"
+                    " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
+                    (json.dumps(staff, ensure_ascii=False), now, user["id"]),
+                )
+            audit(
+                con,
+                user,
+                f"officehead_section_{action}",
+                f"{dept_id} ({result.get('name') or ''}) in {office_id}",
+                self._client_ip(),
+            )
+            con.commit()
+            after_state = get_state(con)
+            hub.broadcast(
+                {
+                    "type": "state",
+                    "version": self._version_from_state(after_state),
+                    "updated_at": now,
+                }
+            )
+            self._json(200, {"ok": True, "section": result, "updated_at": now})
         finally:
             con.close()
 
@@ -1909,12 +2228,7 @@ class Handler(BaseHTTPRequestHandler):
                 params.append(asset_id[:60])
             scope = _office_scope(user)
             if scope:
-                staff = state_json(get_state(con), "mets_staffdata", {})
-                scoped_depts = [
-                    dept
-                    for dept in (staff.keys() if isinstance(staff, dict) else [])
-                    if dept_office_key(dept) == scope
-                ]
+                scoped_depts = sorted(_office_dept_ids(get_state(con), scope))
                 sql += " AND " if asset_id else " WHERE "
                 if scoped_depts:
                     placeholders = ",".join(["%s"] * len(scoped_depts))
@@ -2305,6 +2619,8 @@ class Handler(BaseHTTPRequestHandler):
             con.close()
 
     def _api_report_summary(self, user) -> None:
+        scope = _office_scope(user)
+        allowed_depts: set[str] = set()
         con = connect()
         try:
             rows = con.execute(
@@ -2317,14 +2633,15 @@ class Handler(BaseHTTPRequestHandler):
             sync_rows = con.execute(
                 "SELECT action, COUNT(*) AS n FROM sync_events GROUP BY action"
             ).fetchall()
+            if scope:
+                allowed_depts = _office_dept_ids(get_state(con), scope)
         finally:
             con.close()
-        scope = _office_scope(user)
         if scope:
             rows = [
                 row
                 for row in rows
-                if dept_office_key(str(row["dept"] or "")) == scope
+                if str(row["dept"] or "") in allowed_depts
             ]
         departments = [
             {
