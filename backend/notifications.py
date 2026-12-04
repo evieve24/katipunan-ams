@@ -62,6 +62,7 @@ INSPECTOR_EVENT_TYPES = {
     "transfer_updated",
 }
 OFFICE_HEAD_EVENT_TYPES = ASSET_EVENT_TYPES
+TRANSFER_EVENT_TYPES = {"asset_transferred", "transfer_updated"}
 
 DEPT_OFFICE_EXACT = {
     "exec_asst": "mayors",
@@ -173,7 +174,6 @@ TRANSFER_FIELD_LABELS = {
     "toOffice": "To office",
     "date": "Transfer date",
     "reason": "Reason",
-    "officer": "Approving officer",
     "remarks": "Remarks",
 }
 
@@ -657,7 +657,6 @@ def _transfer_events(
         "toOffice",
         "date",
         "reason",
-        "officer",
         "remarks",
     )
     events: list[dict] = []
@@ -675,7 +674,7 @@ def _transfer_events(
         events.append(
             _event(
                 "asset_transferred",
-                "Asset transferred",
+                "Asset transferred to a new custodian",
                 asset_id,
                 asset.get("name") or _text(record.get("eqName")) or asset_id,
                 details,
@@ -795,8 +794,45 @@ def _user_receives_event(user: dict, event_type: str, offices: set[str]) -> bool
     return False
 
 
+def _transfer_recipients(users: list[dict], actor_id) -> list[int]:
+    """One account for each of the four roles, including the OIC actor."""
+    roles = ("oic", "inspector", "gsostaff", "officehead")
+    preferred = {
+        "oic": "admin",
+        "inspector": "inspector",
+        "gsostaff": "gsostaff",
+        "officehead": "officehead",
+    }
+    chosen: dict[str, dict] = {}
+    for role in roles:
+        candidates = [row for row in users if _text(row.get("role")) == role]
+        if not candidates:
+            continue
+        pick = next(
+            (
+                row
+                for row in candidates
+                if _text(row.get("username")) == preferred[role]
+            ),
+            None,
+        )
+        if pick is None:
+            pick = sorted(candidates, key=lambda row: int(row.get("id") or 0))[0]
+        chosen[role] = pick
+    if actor_id:
+        actor_row = next(
+            (row for row in users if row.get("id") == actor_id), None
+        )
+        actor_role = _text((actor_row or {}).get("role"))
+        if actor_row and actor_role in roles:
+            chosen[actor_role] = actor_row
+    return [chosen[role]["id"] for role in roles if role in chosen]
+
+
 def _recipients_for_event(event: dict, users: list[dict], actor_id) -> list[int]:
     event_type = _text(event.get("action_type")) or "activity"
+    if event_type in TRANSFER_EVENT_TYPES:
+        return _transfer_recipients(users, actor_id)
     offices = {str(item) for item in (event.get("offices") or []) if item}
     return [
         row["id"]
@@ -874,12 +910,16 @@ def _existing_asset_ids(con: Database, events: list[dict]) -> set[str]:
 
 
 def insert_notifications(con: Database, events: list[dict], actor) -> list[dict]:
-    """Insert one row per authorized recipient, excluding the actor."""
+    """Insert one row per recipient.
+
+    Transfer events notify one account for each of the four roles, including
+    the OIC who performed the transfer. Other events exclude the actor.
+    """
     if not events:
         return []
     actor_id = (actor or {}).get("id")
     users = con.execute(
-        "SELECT id, role, office FROM users WHERE active = 1"
+        "SELECT id, username, role, office FROM users WHERE active = 1"
     ).fetchall()
     if not users:
         return []
