@@ -1812,8 +1812,12 @@ class Handler(BaseHTTPRequestHandler):
         asset_id = str(body.get("assetId") or body.get("eqId") or "").strip()
         dept = str(body.get("dept") or "").strip()
         raw = body.get("repair") if isinstance(body.get("repair"), dict) else {}
+        action = str(body.get("action") or "report").strip().lower()
         if not asset_id or not dept:
             self._error(400, "Asset and section are required")
+            return
+        if action not in ("report", "complete"):
+            self._error(400, "Action must be report or complete")
             return
 
         def clipped(value, limit: int, default: str = "") -> str:
@@ -1832,17 +1836,21 @@ class Handler(BaseHTTPRequestHandler):
             cost = 0
         if cost < 0:
             cost = 0
-        status = clipped(raw.get("status"), 40) or "Under Maintenance"
-        if status == "For Further Repair" or status not in (
+        result_status = clipped(raw.get("status"), 40)
+        if action == "complete" and result_status not in (
             "Serviceable",
-            "Under Maintenance",
-            "Damaged",
             "Unserviceable",
+            "Damaged",
         ):
-            status = "Under Maintenance"
+            self._error(
+                400,
+                "Choose the repair result: Serviceable, Unserviceable, or Damaged",
+            )
+            return
         tech = clipped(raw.get("tech"), 160)
         coord = clipped(raw.get("coord"), 160)
         recorded_at = clipped(raw.get("recordedAt"), 60) or iso_now()
+        record_id = clipped(raw.get("id"), 80) or f"rep_{secrets.token_hex(8)}"
         now = iso_now()
 
         con = connect()
@@ -1877,18 +1885,71 @@ class Handler(BaseHTTPRequestHandler):
             records = repairs.get(asset_id)
             if not isinstance(records, list):
                 records = []
-            record = {
-                "type": repair_type,
-                "date": repair_date,
-                "cost": cost,
-                "status": status,
-                "tech": tech,
-                "coord": coord,
-                "recordedAt": recorded_at,
-            }
-            records.append(record)
+            active_idx = -1
+            for i in range(len(records) - 1, -1, -1):
+                item = records[i]
+                if (
+                    isinstance(item, dict)
+                    and item.get("status") == "Under Maintenance"
+                    and not item.get("completedAt")
+                ):
+                    active_idx = i
+                    break
+            current_status = str(asset.get("status") or "")
+            if action == "report":
+                if current_status == "Under Maintenance" or active_idx >= 0:
+                    self._error(
+                        409,
+                        "This asset is already under maintenance. Complete the active repair first.",
+                    )
+                    return
+                record = {
+                    "id": record_id,
+                    "type": repair_type,
+                    "date": repair_date,
+                    "cost": cost,
+                    "status": "Under Maintenance",
+                    "tech": tech,
+                    "coord": coord,
+                    "recordedAt": recorded_at,
+                    "completedAt": None,
+                }
+                records.append(record)
+                asset["status"] = "Under Maintenance"
+            else:
+                if current_status != "Under Maintenance" and active_idx < 0:
+                    self._error(409, "This asset is not under maintenance.")
+                    return
+                completed_at = iso_now()
+                if active_idx >= 0:
+                    record = dict(records[active_idx])
+                    record.update(
+                        {
+                            "type": repair_type,
+                            "date": repair_date,
+                            "cost": cost,
+                            "status": result_status,
+                            "tech": tech,
+                            "coord": coord,
+                            "completedAt": completed_at,
+                        }
+                    )
+                    records[active_idx] = record
+                else:
+                    record = {
+                        "id": record_id,
+                        "type": repair_type,
+                        "date": repair_date,
+                        "cost": cost,
+                        "status": result_status,
+                        "tech": tech,
+                        "coord": coord,
+                        "recordedAt": recorded_at,
+                        "completedAt": completed_at,
+                    }
+                    records.append(record)
+                asset["status"] = result_status
             repairs[asset_id] = records
-            asset["status"] = status
 
             after_state = dict(before_state)
             after_state["mets_repairs"] = json.dumps(repairs, ensure_ascii=False)
@@ -1925,7 +1986,7 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "ok": True,
                     "repair": record,
-                    "assetStatus": status,
+                    "assetStatus": asset.get("status"),
                     "updated_at": now,
                 },
             )

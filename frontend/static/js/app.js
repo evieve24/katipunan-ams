@@ -1328,7 +1328,9 @@ function applyQuickStatus(newStatus){
       if(s.equipment){
         const eq=s.equipment.find(e=>e.id===eqId);
         if(eq){
-          const old=eq.status;eq.status=newStatus;
+          const old=eq.status;
+          if(old==='Under Maintenance'&&newStatus!=='Under Maintenance')completeActiveRepair(eqId,newStatus);
+          eq.status=newStatus;
           logAction(`[QR Scan] Asset ${eqId} status updated: ${old} → ${newStatus}`);pushAssetUpdate(eqId,newStatus);
           queueSync('status_update',{assetId:eqId,staffId:s.id,oldStatus:old,newStatus,source:'qr_scan',timestamp:new Date().toISOString()});
           buildAlertsPanel();buildStatusChart();updateDashStats();
@@ -3670,7 +3672,26 @@ function openEditEquipmentModal(staffId,eqId){
   document.getElementById('editEqBrand').value=eq.brand;
   document.getElementById('editEqModel').value=eq.model||'';
   document.getElementById('editEqSerial').value=eq.serial;
-  document.getElementById('editEqStatus').value=eq.status;
+  const statusSel=document.getElementById('editEqStatus');
+  if(statusSel){
+    let underOpt=Array.from(statusSel.options).find(o=>o.value==='Under Maintenance');
+    if(eq.status==='Under Maintenance'){
+      if(!underOpt){
+        underOpt=document.createElement('option');
+        underOpt.value='Under Maintenance';
+        underOpt.textContent='Under Maintenance (active repair)';
+        statusSel.appendChild(underOpt);
+      }
+      underOpt.disabled=true;
+      statusSel.disabled=true;
+      statusSel.title='Complete the repair from the Repairs button to change status.';
+    }else{
+      if(underOpt)underOpt.remove();
+      statusSel.disabled=false;
+      statusSel.title='';
+    }
+    statusSel.value=eq.status;
+  }
   document.getElementById('editEqCategory').value=eq.category||'Semi-Expendable';
   populateLocationSelect('editEqLocation',eq.location||'Not Set');
   document.getElementById('editEqAcquired').value=eq.acquiredDate||'';
@@ -3792,6 +3813,7 @@ async function saveEditEquipment(){
       if(!res.ok){alert(data.error||'Could not update this asset.');return;}
     }catch(e){alert('Could not update this asset. Check the server connection.');return;}
   }
+  if(eq.status==='Under Maintenance'&&updates.status!=='Under Maintenance')completeActiveRepair(origId,updates.status);
   Object.assign(eq,updates);
   if(regAcc!==null&&regAcc!==''&&isFinite(Number(regAcc)))eq.regAcc=Number(regAcc);
   if(regAt)eq.regAt=regAt;
@@ -4722,9 +4744,39 @@ function saveRepairs(eqId,arr){
   all[eqId]=arr;
   localStorage.setItem('mets_repairs',JSON.stringify(all));
 }
+function completeActiveRepair(eqId,newStatus){
+  if(!newStatus||newStatus==='Under Maintenance')return false;
+  const records=getRepairs(eqId);
+  let idx=-1;
+  for(let i=records.length-1;i>=0;i--){
+    const r=records[i];
+    if(r&&r.status==='Under Maintenance'&&!r.completedAt){idx=i;break;}
+  }
+  if(idx<0)return false;
+  records[idx]={...records[idx],status:newStatus,completedAt:new Date().toISOString()};
+  saveRepairs(eqId,records);
+  return true;
+}
 function openRepairModal(eqId,eqName){
+  const found=katFindAsset(eqId);
+  const eq=found&&found.eq?found.eq:null;
   const records=getRepairs(eqId);
   const totalCost=records.reduce((s,r)=>s+(parseFloat(r.cost)||0),0);
+  let activeIdx=-1;
+  for(let i=records.length-1;i>=0;i--){
+    const r=records[i];
+    if(r&&r.status==='Under Maintenance'&&!r.completedAt){activeIdx=i;break;}
+  }
+  const under=(eq&&eq.status==='Under Maintenance')||activeIdx>=0;
+  const active=activeIdx>=0?records[activeIdx]:null;
+  const types=['Preventive Maintenance','Corrective Repair','Parts Replacement','Calibration','Cleaning & Inspection','Major Overhaul','Other'];
+  if(active&&active.type&&!types.includes(active.type))types.unshift(active.type);
+  const typeOpts=types.map(t=>`<option${active&&active.type===t?' selected':''}>${t}</option>`).join('');
+  const resultOpts=['Serviceable','Unserviceable','Damaged'].map(s=>`<option${active&&active.status===s?' selected':''}>${s}</option>`).join('');
+  const dateVal=active&&active.date?active.date:new Date().toISOString().slice(0,10);
+  const costVal=active&&active.cost!=null?String(active.cost):'';
+  const techVal=active&&active.tech?String(active.tech).replace(/"/g,'&quot;'):'';
+  const coordVal=active&&active.coord?String(active.coord).replace(/"/g,'&quot;'):'';
   const html=`
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
     <div><div class="modal-title" style="margin-bottom:2px">🔧 Maintenance and Repair</div>
@@ -4733,26 +4785,27 @@ function openRepairModal(eqId,eqName){
       <span class="repair-total-chip">Total Repairs: ₱${totalCost.toLocaleString('en-PH',{minimumFractionDigits:2})}</span>
     </div>
   </div>
-  <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px">
-    <div style="font-size:0.78rem;font-weight:700;color:var(--text-dark);margin-bottom:10px">➕ Log Repair / Maintenance</div>
+  <div class="repair-entry-box" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px">
+    <div style="font-size:0.78rem;font-weight:700;color:var(--text-dark);margin-bottom:6px">${under?'✅ Complete Repair / Maintenance':'➕ Report to Maintenance'}</div>
+    <div class="pf-sub" style="margin-bottom:10px">${under?'This asset is currently Under Maintenance. Choose the result to close this repair.':'Reporting will mark this asset Under Maintenance. Complete it before reporting again.'}</div>
     <div class="modal-form-grid" style="grid-template-columns:1fr 1fr;">
       <div class="modal-form-row"><label>Repair Type</label>
         <select id="repType" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text-dark);font-size:0.78rem;font-family:'Source Sans 3',sans-serif">
-          <option>Preventive Maintenance</option><option>Corrective Repair</option><option>Parts Replacement</option><option>Calibration</option><option>Cleaning & Inspection</option><option>Major Overhaul</option><option>Other</option>
+          ${typeOpts}
         </select>
       </div>
-      <div class="modal-form-row"><label>Repair Date</label><input type="date" id="repDate"></div>
-      <div class="modal-form-row"><label>Cost (₱)</label><input type="number" min="0" step="0.01" id="repCost" placeholder="0.00"></div>
-      <div class="modal-form-row"><label>Resulting Asset Status</label>
+      <div class="modal-form-row"><label>Repair Date</label><input type="date" id="repDate" value="${dateVal}"></div>
+      <div class="modal-form-row"><label>Cost (₱)</label><input type="number" min="0" step="0.01" id="repCost" placeholder="0.00" value="${costVal}"></div>
+      ${under?`<div class="modal-form-row"><label>Repair Result</label>
         <select id="repStatus" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text-dark);font-size:0.78rem;font-family:'Source Sans 3',sans-serif">
-          <option>Under Maintenance</option><option>Serviceable</option><option>Unserviceable</option><option>Damaged</option>
+          ${resultOpts}
         </select>
-      </div>
-      <div class="modal-form-row"><label>Technician / Shop</label><input id="repTech" placeholder="Name or shop"></div>
-      <div class="modal-form-row"><label>Coordinator</label><input id="repCoord" placeholder="GSO coordinator"></div>
+      </div>`:''}
+      <div class="modal-form-row"><label>Technician / Shop</label><input id="repTech" placeholder="Name or shop" value="${techVal}"></div>
+      <div class="modal-form-row"><label>Coordinator</label><input id="repCoord" placeholder="GSO coordinator" value="${coordVal}"></div>
     </div>
     <div style="display:flex;justify-content:flex-end;margin-top:8px">
-      <button class="action-btn add" onclick="saveRepairRecord('${eqId}','${eqName.replace(/'/g,"&#39;")}')" style="padding:6px 16px">✅ Save Repair Record</button>
+      <button class="action-btn add" onclick="saveRepairRecord('${eqId}','${eqName.replace(/'/g,"&#39;")}','${under?'complete':'report'}')" style="padding:6px 16px">${under?'✅ Mark Repair Complete':'🛠️ Report to Maintenance'}</button>
     </div>
   </div>
   <div style="font-size:0.78rem;font-weight:700;color:var(--text-dark);margin-bottom:10px">📋 Repair History (${records.length} records)</div>
@@ -4778,17 +4831,40 @@ function renderRepairTimeline(records){
     </div>
   </div>`).join('');
 }
-async function saveRepairRecord(eqId,eqName){
+async function saveRepairRecord(eqId,eqName,mode){
   const type=document.getElementById('repType').value;
   const date=document.getElementById('repDate').value;
   const cost=document.getElementById('repCost').value;
-  const status=document.getElementById('repStatus').value;
   const tech=document.getElementById('repTech').value.trim();
   const coord=document.getElementById('repCoord').value.trim();
   if(!date){alert('Repair Date is required.');return;}
-  const newStatus=status==='For Further Repair'?'Under Maintenance':status;
   const found=katFindAsset(eqId);
-  const record={type,date,cost,status:newStatus,tech,coord,recordedAt:new Date().toISOString()};
+  const records=getRepairs(eqId);
+  let activeIdx=-1;
+  for(let i=records.length-1;i>=0;i--){
+    const r=records[i];
+    if(r&&r.status==='Under Maintenance'&&!r.completedAt){activeIdx=i;break;}
+  }
+  const under=(found.eq&&found.eq.status==='Under Maintenance')||activeIdx>=0;
+  const action=mode||(under?'complete':'report');
+  let record,newStatus;
+  if(action==='report'){
+    if(under){alert('This asset is already under maintenance. Complete the active repair first.');return;}
+    newStatus='Under Maintenance';
+    record={id:'rep_'+Date.now(),type,date,cost,status:newStatus,tech,coord,recordedAt:new Date().toISOString(),completedAt:null};
+  }else{
+    if(!under){alert('This asset is not under maintenance.');return;}
+    const statusEl=document.getElementById('repStatus');
+    newStatus=statusEl?statusEl.value:'';
+    if(!['Serviceable','Unserviceable','Damaged'].includes(newStatus)){
+      alert('Choose the repair result: Serviceable, Unserviceable, or Damaged.');
+      return;
+    }
+    const now=new Date().toISOString();
+    record=activeIdx>=0
+      ?{...records[activeIdx],type,date,cost,status:newStatus,tech,coord,completedAt:now}
+      :{id:'rep_'+Date.now(),type,date,cost,status:newStatus,tech,coord,recordedAt:now,completedAt:now};
+  }
   const role=typeof curRole==='function'?curRole():null;
   if(role&&role.perm==='officehead'){
     const deptId=found.staff?staffDeptId(found.staff):currentDeptId;
@@ -4798,24 +4874,26 @@ async function saveRepairRecord(eqId,eqName){
       const res=await fetch('/api/officehead/repairs',{
         method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-        body:JSON.stringify({assetId:eqId,dept:deptId,repair:record})
+        body:JSON.stringify({action,assetId:eqId,dept:deptId,repair:record})
       });
       const data=await res.json().catch(()=>({}));
       if(!res.ok){alert(data.error||'Could not save this repair record.');return;}
     }catch(e){alert('Could not save this repair record. Check the server connection.');return;}
   }
-  const records=getRepairs(eqId);
-  records.push(record);
+  if(action==='report')records.push(record);
+  else if(activeIdx>=0)records[activeIdx]=record;
+  else records.push(record);
   saveRepairs(eqId,records);
   if(found.eq){found.eq.status=newStatus;}
   if(typeof persistAssets==='function')persistAssets();
-  logAction(`Repair logged for ${eqId}: ${type} on ${date} — status: ${newStatus}`);
-  showSyncToast(`🔧 Repair saved · ${eqName}: ${newStatus}`);
-  const totalCost=records.reduce((s,r)=>s+(parseFloat(r.cost)||0),0);
-  const tc=document.querySelector('.repair-total-chip');if(tc)tc.textContent=`Total Repairs: ₱${totalCost.toLocaleString('en-PH',{minimumFractionDigits:2})}`;
-  document.getElementById('repairTimeline').innerHTML=renderRepairTimeline(records);
-  ['repCost','repTech','repCoord'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-  document.getElementById('repDate').value='';
+  logAction(action==='report'
+    ?`Asset reported to maintenance: ${eqId} — ${type} on ${date}`
+    :`Repair completed for ${eqId}: ${type} — status: ${newStatus}`);
+  showSyncToast(action==='report'
+    ?`🛠️ ${eqName} reported to maintenance`
+    :`✅ ${eqName} repair complete — ${newStatus}`);
+  const modal=document.getElementById('repairModal');
+  if(modal)modal.classList.remove('open');
   updateGSORecordsBadge();
   try{if(typeof renderEquipmentMaster==='function')renderEquipmentMaster();}catch(e){}
   try{if(typeof updateDashStats==='function')updateDashStats();}catch(e){}
@@ -5976,6 +6054,7 @@ function saveUpdate() {
   const found = (typeof katFindAsset === 'function') ? katFindAsset(assetId) : { eq: null };
   const localEq = found && found.eq;
   if (localEq) {
+    if (oldStatus === 'Under Maintenance' && newStatus !== 'Under Maintenance') completeActiveRepair(assetId, newStatus);
     localEq.status = newStatus;
     if (remarks) localEq.remarks = remarks;
     if (photo) localEq.photo = photo;

@@ -1272,7 +1272,6 @@
             <div class="sel-wrap">
               <select class="fs" id="statusSelect">
                 <option value="Serviceable" selected>✓ Serviceable</option>
-                <option value="Under Maintenance">🛠️ Under Maintenance</option>
                 <option value="Damaged">⚠ Damaged</option>
                 <option value="Unserviceable">✗ Unserviceable</option>
                 <option value="Lost">⊘ Lost</option>
@@ -1665,7 +1664,7 @@
       </div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>⚙️ Status</label>
         <select id="addEqStatus" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
-          <option>Serviceable</option><option>Under Maintenance</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
+          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
         </select>
       </div>
     </div>
@@ -1691,7 +1690,7 @@
       <div class="modal-form-row"><label>Serial No.</label><input id="scanAddAssetSerial" placeholder="Serial number"></div>
       <div class="modal-form-row"><label>Status</label>
         <select id="scanAddAssetStatus">
-          <option>Serviceable</option><option>Under Maintenance</option><option>Damaged</option><option>Unserviceable</option><option>Lost</option><option>Missing</option>
+          <option>Serviceable</option><option>Damaged</option><option>Unserviceable</option><option>Lost</option><option>Missing</option>
         </select>
       </div>
       <div class="modal-form-row"><label>Location</label><input id="scanAddAssetLocation" placeholder="Office / room"></div>
@@ -1753,7 +1752,7 @@
       </div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>⚙️ Status</label>
         <select id="editEqStatus" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
-          <option>Serviceable</option><option>Under Maintenance</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
+          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
         </select>
       </div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>📝 Remarks</label>
@@ -1884,7 +1883,6 @@
         <button class="action-btn add" onclick="applyQuickStatus('Serviceable')">✅ Serviceable</button>
         <button class="action-btn cancel" style="background:var(--red-light);color:var(--red);border-color:var(--red)" onclick="applyQuickStatus('Unserviceable')">❌ Unserviceable</button>
         <button class="action-btn edit" onclick="applyQuickStatus('Damaged')">🔧 Damaged</button>
-        <button class="action-btn edit" style="background:rgba(43,108,176,0.12);color:#2b6cb0;border-color:#2b6cb0" onclick="applyQuickStatus('Under Maintenance')">🛠️ Under Maintenance</button>
         <button class="action-btn cancel" onclick="applyQuickStatus('Lost')">🔴 Lost</button>
         <button class="action-btn cancel" style="border-color:#7a5c00;color:#7a5c00" onclick="applyQuickStatus('Missing')">🟡 Missing</button>
       </div>

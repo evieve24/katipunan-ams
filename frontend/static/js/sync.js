@@ -723,7 +723,9 @@ window.resetPasswordCredentials=function(){
       const t=(d.firstElementChild&&d.firstElementChild.textContent||'').trim();
       if(t.indexOf(txt)===0&&d.children.length>1&&d.querySelector('input,select'))d.style.display='none';}),0);}
   const oc=window.openChainModal;window.openChainModal=function(){const r=oc.apply(this,arguments);hideForm('📝 Add Transfer Record','transfer');return r;};
-  const orp=window.openRepairModal;window.openRepairModal=function(){const r=orp.apply(this,arguments);hideForm('➕ Log Repair','repair');return r;};
+  const orp=window.openRepairModal;window.openRepairModal=function(){const r=orp.apply(this,arguments);
+    if(!can('repair'))setTimeout(()=>document.querySelectorAll('#repairModal .repair-entry-box').forEach(el=>{el.style.display='none';}),0);
+    return r;};
 
   // Sidebar, report cards, scan screen
   function roleUI(){
