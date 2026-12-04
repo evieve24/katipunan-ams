@@ -1,0 +1,21 @@
+    <!-- GSO RECORDS VIEW -->
+    <div class="view" id="view-gsorecords">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <button class="back-btn" style="margin-bottom:0" onclick="goHome()">← Back to Dashboard</button>
+        <div style="font-size:0.75rem;color:var(--text-light);font-weight:500">COA Compliance Records — FY <span id="gsoCurrentYear"></span></div>
+      </div>
+      <h2 class="section-title">📋 GSO Records Module</h2>
+      <p class="section-subtitle">Transfer History · Repair Logs · Borrow/Issuance Logs · Scan Alerts</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" id="gsoTabBar">
+        <button class="gso-tab active" id="gsoTab-alerts" onclick="switchGSOTab('alerts',this)">🔴 Unscanned Alerts <span class="gso-badge" id="gsoBadgeAlerts">0</span></button>
+        <button class="gso-tab" id="gsoTab-transfers" onclick="switchGSOTab('transfers',this)">🔄 Transfer History <span class="gso-badge" id="gsoBadgeTransfers">0</span></button>
+        <button class="gso-tab" id="gsoTab-repairs" onclick="switchGSOTab('repairs',this)">🔧 Repair Logs <span class="gso-badge" id="gsoBadgeRepairs">0</span></button>
+        <button class="gso-tab" id="gsoTab-borrows" onclick="switchGSOTab('borrows',this)">📤 Borrow/Issuance <span class="gso-badge" id="gsoBadgeBorrows">0</span></button>
+      </div>
+      <div id="gsoTabContent"></div>
+    </div>
+
+  </div><!-- /content-area -->
+
+  <footer class="app-footer">Copyright © 2026 printf</footer>
+

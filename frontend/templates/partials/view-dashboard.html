@@ -1,0 +1,62 @@
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="dash-hero">
+        <h2>QR Code-Based Asset Management System with Procurement Forecasting</h2>
+        <p>Local Government Unit of Katipunan, Zamboanga del Norte · QR Asset Management &amp; Personnel Portal · AY 2026–2027</p>
+        <div class="hero-meta">
+          <span class="hero-chip" id="heroTime">⏱ Loading...</span>
+          <span class="hero-chip" id="heroGeo">📍 Location not set</span>
+          <span class="hero-chip">🔐 GSO Admin Access Only</span>
+          <span class="hero-chip" id="heroSyncChip">📴 Offline Mode</span>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon">🏢</div><div class="stat-num" id="dashTotalOff">0</div><div class="stat-label">Total Offices</div><div class="stat-sub" id="dashTotalOffSub">Offices across all departments</div></div>
+        <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-num" id="dashTotalStaff">0</div><div class="stat-label">Total Personnel</div><div class="stat-sub">Across all offices</div></div>
+        <div class="stat-card"><div class="stat-icon">🖥️</div><div class="stat-num" id="dashTotalEq">0</div><div class="stat-label">Total Equipment</div><div class="stat-sub">Items tracked</div></div>
+        <div class="stat-card"><div class="stat-icon">🔧</div><div class="stat-num" id="dashRepairEq" style="color:var(--orange)">0</div><div class="stat-label">Needs Attention</div><div class="stat-sub" id="dashRepairSub" style="color:var(--red)">Under maintenance, damaged, unserviceable, lost or missing</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-panel">
+          <div class="panel-title">📊 Asset Condition &amp; Life Cycle Overview</div>
+          <canvas id="statusChart" height="180"></canvas>
+          <div class="status-legend-counts" id="statusLegendCounts">
+            <div class="slc-item">✅ Serviceable <span class="slc-num green" id="slcSvc">0</span></div>
+            <div class="slc-item">🛠️ Under Maintenance <span class="slc-num" style="color:#2b6cb0" id="slcMaint">0</span></div>
+            <div class="slc-item">❌ Unserviceable <span class="slc-num red" id="slcUnsvc">0</span></div>
+            <div class="slc-item">🔧 Damaged <span class="slc-num orange" id="slcDmg">0</span></div>
+            <div class="slc-item">🔴 Lost <span class="slc-num dark-red" id="slcLost">0</span></div>
+            <div class="slc-item">🟡 Missing <span class="slc-num gold" id="slcMiss">0</span></div>
+            <div class="slc-item" id="slcNoneWrap" style="display:none">⚪ No status <span class="slc-num" id="slcNone">0</span></div>
+          </div>
+          <div id="lcDashCard" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--text-dark)">♻️ Asset Age &amp; Life Cycle</div>
+              <button class="pf-btn primary" onclick="lcOpenFiltered('all')">View full life cycle →</button>
+            </div>
+            <div id="lcDashBody" class="pf-dash-grid"></div>
+            <div id="lcDashNote" class="pf-sub"></div>
+          </div>
+        </div>
+        <div class="dash-panel" id="dashRecordsPanel">
+          <div class="panel-title">📋 Records Summary</div>
+          <div id="dashRecordTiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px"></div>
+          <div style="font-size:0.82rem;font-weight:700;color:var(--text-dark);margin-bottom:8px">🕒 Recent asset updates</div>
+          <div id="dashRecentUpdates"></div>
+        </div>
+      </div>
+      <div class="dash-panel" id="pfDashCard" style="margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="panel-title" style="margin-bottom:0">🛒 Procurement Forecast</div>
+          <button class="pf-btn primary" onclick="showProcurementForecast()">View full forecast →</button>
+        </div>
+        <div id="pfDashBody" class="pf-dash-grid"></div>
+        <div id="pfDashNote" class="pf-sub"></div>
+      </div>
+      <div id="dashOfficesSection">
+        <h2 class="section-title">LGU Katipunan — Offices</h2>
+        <p class="section-subtitle">Click an office to view its sections and personnel</p>
+        <div class="staff-grid" id="dashOfficeGrid"></div>
+      </div>
+    </div>
+

@@ -1,0 +1,155 @@
+    <!-- SETTINGS VIEW -->
+    <div class="view" id="view-settings">
+      <button class="back-btn" onclick="goHome()">← Back to Dashboard</button>
+      <h2 class="section-title">⚙️ System Settings</h2>
+      <p class="section-subtitle">Configure system preferences and security</p>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3>🔐 Security</h3>
+
+          <!-- Password section -->
+          <div id="locktype-pw-section">
+            <div class="setting-row" style="margin-top:4px;">
+              <div><div class="setting-label">Change Password</div><div class="setting-sub">Update the password of the account you are logged in with</div></div>
+            </div>
+            <div class="pin-change-row" style="flex-direction:column;gap:7px;align-items:stretch;">
+              <input type="text" id="changeUsername" placeholder="Username" maxlength="64" autocomplete="username">
+              <div style="position:relative;width:100%;">
+                <input type="password" id="currentPassword" placeholder="Current password" maxlength="64" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding-right:38px;">
+                <button type="button" id="currentPwEyeBtn" onclick="toggleSettingsCurrentPwVisibility()" title="Show/Hide Password" aria-label="Show or hide current password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
+                  <svg id="currentPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                </button>
+              </div>
+              <div style="position:relative;width:100%;">
+                <input type="password" id="newPassword" placeholder="New password (min 8 characters)" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
+                <button type="button" id="newPwEyeBtn" onclick="toggleSettingsNewPwVisibility()" title="Show/Hide Password" aria-label="Show or hide new password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
+                  <svg id="newPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                </button>
+              </div>
+              <div style="position:relative;width:100%;">
+                <input type="password" id="confirmPassword" placeholder="Confirm new password" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
+                <button type="button" id="confirmPwEyeBtn" onclick="toggleSettingsConfirmPwVisibility()" title="Show/Hide Password" aria-label="Show or hide confirm password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
+                  <svg id="confirmPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                </button>
+              </div>
+              <button class="settings-btn" onclick="changePassword()" style="align-self:flex-end;">Save Password</button>
+            </div>
+            <div id="pw-change-msg" style="font-size:0.72rem;margin-top:4px;padding:0 2px;"></div>
+          </div>
+
+          <div class="setting-row" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+            <div><div class="setting-label">Auto-Lock Timer</div><div class="setting-sub">Lock after inactivity</div></div>
+            <select class="settings-input" style="width:120px" id="lockTimerSel" onchange="saveLockTimer()">
+              <option value="0">Disabled</option>
+              <option value="5">5 minutes</option>
+              <option value="10" selected>10 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+          </div>
+          <div class="setting-row" id="userAdminSettingRow" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+            <div><div class="setting-label">User Administration</div><div class="setting-sub">Approve sign-ups, create accounts, allow password resets, enable or disable users</div></div>
+            <button class="settings-btn" onclick="window.open('/admin.html','_blank')">Open</button>
+          </div>
+        </div>
+        <input type="hidden" id="oicNameInput" value="GSO Officer-In-Charge">
+        <input type="hidden" id="oicPosInput" value="GSO Officer-In-Charge">
+        <input type="hidden" id="systemNameInput" value="QR Code-Based Asset Management System with Procurement Forecasting for the Local Government Unit of Katipunan, Zamboanga del Norte">
+        <input type="hidden" id="darkModeToggle">
+        <div class="settings-card">
+          <h3>📍 Geolocation</h3>
+          <div class="setting-row">
+            <div><div class="setting-label">Auto-Detect Location</div><div class="setting-sub">Embed Geolocation in QR codes</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="geoAutoToggle"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Current Location</div><div class="setting-sub" id="geoSettingStatus">Not detected</div></div>
+            <button class="settings-btn" onclick="requestGeolocation()">Detect</button>
+          </div>
+          <div class="setting-row" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px">
+            <div><div class="setting-label">View Activity Log</div><div class="setting-sub">All system actions are recorded here</div></div>
+            <button class="settings-btn" onclick="showActivityLog()">View</button>
+          </div>
+        </div>
+        <div class="settings-card" id="settingsBackupCard">
+          <h3>💾 Additional Backup</h3>
+          <div class="setting-sub" style="margin-bottom:10px">Your records are kept in the system. Each backup is a ZIP containing the data plus the Reports Center report files. Google Drive and a hard drive are used only as additional backups.</div>
+          <div class="setting-row">
+            <div><div class="setting-label">☁️ Backup to Google Drive</div><div class="setting-sub" id="bkLastDrive">Last backup: Never</div></div>
+            <button class="settings-btn" onclick="backupToGoogleDrive()">Backup</button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">🖴 Backup to Hard Drive</div><div class="setting-sub" id="bkLastDisk">Last backup: Never</div></div>
+            <button class="settings-btn" onclick="backupToHardDrive()">Backup</button>
+          </div>
+          <div class="setting-row" id="settingsRestoreRow">
+            <div><div class="setting-label">♻️ Restore from Backup</div><div class="setting-sub">Choose a backup ZIP (data + reports) or a legacy JSON backup</div></div>
+            <button class="settings-btn" onclick="restoreFromBackup()">Restore</button>
+          </div>
+        </div>
+        <!-- OFFICE GROUPS MANAGEMENT CARD - square card matching other cards -->
+        <div class="settings-card">
+          <h3>🏛️ Department &amp; Office Management</h3>
+          <!-- Compact tab buttons -->
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="og-tab-btn active" id="og-tab-municipal"   onclick="switchOGTab('municipal',this)">🏢 Municipal</button>
+            <button class="og-tab-btn"        id="og-tab-operations"  onclick="switchOGTab('operations',this)">🚧 Operational</button>
+            <button class="og-tab-btn"        id="og-tab-social"      onclick="switchOGTab('social',this)">❤️ Social Services</button>
+            <button class="og-tab-btn"        id="og-tab-utilities"   onclick="switchOGTab('utilities',this)">💡 Utility</button>
+          </div>
+          <!-- Office list (scrollable) -->
+          <div id="og-list" style="max-height:140px;overflow-y:auto;margin-bottom:10px;"></div>
+          <!-- Add Office row -->
+          <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+            <div>
+              <div class="setting-label">Add Office</div>
+              <div class="setting-sub">Add an office to the selected department</div>
+            </div>
+            <button class="settings-btn" onclick="openAddNavOfficeModal()">＋ Add</button>
+          </div>
+          <!-- Category Management row -->
+          <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+            <div>
+              <div class="setting-label">Manage Departments</div>
+              <div class="setting-sub">Add, rename or delete departments</div>
+            </div>
+            <button class="settings-btn" onclick="openCategoryManagerModal()">🗂 Manage</button>
+          </div>
+
+          <!-- ═══ COLUMN MANAGER SECTION ═══ -->
+          <div style="margin-top:14px;padding-top:14px;border-top:2px dashed var(--border);">
+            <div style="font-size:0.75rem;font-weight:700;color:var(--text-mid);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">📋 Table Column Manager</div>
+
+            <!-- Equipment Table Columns -->
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div>
+                  <div class="setting-label" style="font-size:0.78rem;">🖥️ Equipment Table</div>
+                  <div class="setting-sub">Custom columns on all equipment tables</div>
+                </div>
+                <div style="display:flex;gap:5px;">
+                  <button class="settings-btn" onclick="openSettingsAddColModal('equipment')" style="font-size:0.68rem;padding:4px 10px;">＋ Add Column</button>
+                  <button class="settings-btn danger" onclick="openDelColFromSettings()" style="font-size:0.68rem;padding:4px 10px;">🗑 Delete Column</button>
+                </div>
+              </div>
+              <div id="settings-eq-col-list" style="display:flex;flex-wrap:wrap;gap:5px;min-height:22px;"></div>
+            </div>
+
+
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>🗑️ Recycle Bin</h3>
+          <div class="setting-row">
+            <div><div class="setting-label">View Recycle Bin</div><div class="setting-sub">Restore or permanently remove deleted items</div></div>
+            <button class="settings-btn" onclick="showRecycleBin()">View <span id="recycleBinCount" style="background:var(--red);color:#fff;border-radius:10px;padding:1px 6px;font-size:0.65rem;margin-left:4px">0</span></button>
+          </div>
+          <div class="setting-row" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px">
+            <div><div class="setting-label" style="color:var(--red)">Reset System</div><div class="setting-sub">Wipe all data — returns to first-run setup</div></div>
+            <button class="settings-btn danger" onclick="resetSystemFull()" style="white-space:nowrap">🗑 Reset</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+

@@ -1,0 +1,19 @@
+    <!-- EQUIPMENT MASTER -->
+    <div class="view" id="view-equipment">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <button class="back-btn" style="margin-bottom:0" onclick="goHome()">← Back to Dashboard</button>
+      </div>
+      <h2 class="section-title">📦 Equipment Master List</h2>
+      <p class="section-subtitle">All tracked assets across all offices</p>
+      <div class="eq-master-filter">
+        <button class="filter-btn active" onclick="filterEquipment('all',this)">All</button>
+        <button class="filter-btn" onclick="filterEquipment('Serviceable',this)">✅ Serviceable</button>
+        <button class="filter-btn" onclick="filterEquipment('Under Maintenance',this)">🛠️ Under Maintenance</button>
+        <button class="filter-btn" onclick="filterEquipment('Damaged',this)">🔧 Damaged</button>
+        <button class="filter-btn" onclick="filterEquipment('Unserviceable',this)">❌ Unserviceable</button>
+        <button class="filter-btn" onclick="filterEquipment('Lost',this)">🔴 Lost</button>
+        <button class="filter-btn" onclick="filterEquipment('Missing',this)">🟡 Missing</button>
+      </div>
+      <div id="eq-master-content"></div>
+    </div>
+

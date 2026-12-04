@@ -1,0 +1,122 @@
+
+<!-- OFFICE PICKER MODAL (shown before opening cam scanner) -->
+<div id="officePickerModal" style="
+  display:none;position:fixed;inset:0;z-index:99990;
+  background:rgba(5,12,26,0.75);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;
+">
+  <div style="
+    background:#0e1a38;border:1px solid rgba(201,168,76,0.35);
+    border-radius:18px;width:min(92%,380px);overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,0.7);
+    animation:officePickerIn .22s cubic-bezier(.34,1.56,.64,1);
+  ">
+    <!-- Header -->
+    <div style="background:#060e20;padding:16px 18px 14px;border-bottom:.5px solid rgba(201,168,76,0.15);display:flex;align-items:center;gap:10px;">
+      <span style="font-size:20px;">📍</span>
+      <div style="flex:1;">
+        <div style="color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.02em;">Set Scanning Office</div>
+        <div style="color:rgba(168,184,212,.55);font-size:10px;margin-top:2px;">Select your office before scanning</div>
+      </div>
+      <button onclick="closeOfficePicker()" style="background:none;border:none;color:rgba(168,184,212,.5);font-size:18px;cursor:pointer;line-height:1;padding:2px 4px;">✕</button>
+    </div>
+    <!-- Office List -->
+    <div style="max-height:52vh;overflow-y:auto;padding:8px 0;" id="officePickerList">
+      <div class="opm-opt" onclick="officePickerSelect(this,'Mayor\'s Office')"><i class="ti ti-building-bank"></i><span>Mayor's Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'Budget Office')"><i class="ti ti-building"></i><span>Budget Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'Accounting Office')"><i class="ti ti-calculator"></i><span>Accounting Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'Engineering Office')"><i class="ti ti-ruler"></i><span>Engineering Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'Treasurer\'s Office')"><i class="ti ti-coin"></i><span>Treasurer's Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'GSO')"><i class="ti ti-tools"></i><span>GSO</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'MPDC Office')"><i class="ti ti-map"></i><span>MPDC Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'MSWDO Office')"><i class="ti ti-heart-handshake"></i><span>MSWDO Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'HR Office')"><i class="ti ti-users"></i><span>HR Office</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'Civil Registrar')"><i class="ti ti-id-badge"></i><span>Civil Registrar</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'RHU')"><i class="ti ti-stethoscope"></i><span>RHU</span></div>
+      <div class="opm-opt" onclick="officePickerSelect(this,'LDRRMO')"><i class="ti ti-alert-triangle"></i><span>LDRRMO</span></div>
+    </div>
+    <!-- Footer -->
+    <div style="padding:12px 16px;border-top:.5px solid rgba(201,168,76,0.12);display:flex;gap:8px;">
+      <button onclick="closeOfficePicker()" style="flex:1;background:rgba(255,255,255,0.05);border:.5px solid rgba(255,255,255,0.12);color:rgba(168,184,212,.7);border-radius:10px;padding:10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Cancel</button>
+      <button id="officePickerConfirmBtn" onclick="confirmOfficePicker()" disabled style="flex:2;background:var(--gold);color:#0d1b3e;border:none;border-radius:10px;padding:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;opacity:0.45;transition:opacity .2s;">
+        <i class="ti ti-qrcode" style="margin-right:5px;"></i>Proceed to Scanner
+      </button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- PHOTO LIGHTBOX -->
+
+<div id="photoLightbox" onclick="if(event.target===this)closePhotoLightbox()">
+  <div class="lb-img-wrap">
+    <button class="lb-close" onclick="closePhotoLightbox()">✕</button>
+    <img id="photoLightboxImg" src="" alt="Equipment Photo">
+  </div>
+  <div class="lb-actions">
+    <button class="lb-btn change" onclick="lightboxChangePhoto()">📷 Change Photo</button>
+    <button class="lb-btn remove" onclick="lightboxRemovePhoto()">🗑 Remove Photo</button>
+    <button class="lb-btn cancel" onclick="closePhotoLightbox()">✕ Close</button>
+  </div>
+  <div class="lb-hint">Double-click photo to expand · Click outside to close</div>
+  <input type="file" id="lightboxFileInput" accept="image/*" style="display:none" onchange="lightboxFileChanged(this)">
+</div>
+
+<!-- LOCK TYPE CHOOSER + PASSWORD LOGIN SCRIPTS -->
+<script src="static/js/lock-type.js"></script>
+
+<!-- SCREEN LOCK TYPE SCRIPTS -->
+<script src="static/js/lock-pin.js"></script>
+
+<!-- SETTINGS COLUMN MANAGER SCRIPTS -->
+<script src="static/js/settings-columns.js"></script>
+
+<!-- LOGOUT CONFIRMATION MODAL -->
+<div class="modal-overlay" id="logoutConfirmModal" style="z-index:99999;">
+  <div class="modal-box" style="max-width:380px;text-align:center;padding:36px 32px 28px;">
+    <div class="modal-title" style="font-size:1.15rem;margin-bottom:6px;">Log Out?</div>
+    <div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:28px;line-height:1.5;">
+      You will be returned to the login screen.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="action-btn cancel" onclick="closeLogoutConfirm()" style="padding:9px 22px;font-size:0.82rem;">✕ Cancel</button>
+      <button class="action-btn" onclick="confirmLogout()" style="padding:9px 22px;font-size:0.82rem;background:var(--red);color:#fff;border:none;border-radius:7px;font-weight:600;cursor:pointer;">Yes, Log Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD OFFICE/SECTION MODAL -->
+<div class="modal-overlay" id="addOfficeModal">
+  <div class="modal-box" style="max-width:440px;text-align:left;">
+    <button class="modal-close" onclick="document.getElementById('addOfficeModal').classList.remove('open')">✕</button>
+    <div class="modal-title">➕ Add Section</div>
+    <div class="modal-sub">Add a new section to the current office</div>
+    <div class="modal-form-row"><label>Section Name</label><input id="addOfficeName" placeholder="e.g. Procurement Section"></div>
+    <div class="modal-form-row"><label>Description</label><input id="addOfficeDesc" placeholder="e.g. Supplies and contracts"></div>
+    <div class="modal-form-row"><label>Icon (emoji)</label><input id="addOfficeIcon" placeholder="🏢" maxlength="4"></div>
+    <input type="hidden" id="addOfficeId">
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:14px;">
+      <button class="action-btn cancel" onclick="document.getElementById('addOfficeModal').classList.remove('open')">✕ Cancel</button>
+      <button class="action-btn add" onclick="saveAddOffice()" style="padding:6px 16px">✅ Add Section</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT OFFICE/SECTION MODAL -->
+<div class="modal-overlay" id="editOfficeModal">
+  <div class="modal-box" style="max-width:440px;text-align:left;">
+    <button class="modal-close" onclick="document.getElementById('editOfficeModal').classList.remove('open')">✕</button>
+    <div class="modal-title">✏️ Edit Section</div>
+    <input type="hidden" id="editOfficeOfficeId">
+    <input type="hidden" id="editOfficeDeptId">
+    <div class="modal-form-row"><label>Section Name</label><input id="editOfficeName" placeholder="Section name"></div>
+    <div class="modal-form-row"><label>Description</label><input id="editOfficeDesc" placeholder="Description"></div>
+    <div class="modal-form-row"><label>Icon (emoji)</label><input id="editOfficeIcon" placeholder="🏢" maxlength="4"></div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:14px;">
+      <button class="action-btn cancel" onclick="document.getElementById('editOfficeModal').classList.remove('open')">✕ Cancel</button>
+      <button class="action-btn edit" onclick="saveEditOffice()" style="padding:6px 16px">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+

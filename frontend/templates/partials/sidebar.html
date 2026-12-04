@@ -1,0 +1,118 @@
+<!-- ── SIDEBAR ── -->
+<div id="sidebar">
+  <div class="sidebar-header">
+    <div class="seal">🏛️</div>
+    <h1>QR Code-Based<br>Asset Management System</h1>
+    <p>Procurement Forecasting · LGU Katipunan</p>
+  </div>
+  <div class="admin-badge">
+    <div class="admin-avatar" id="adminAvatarInitials">GSO</div>
+    <div class="admin-info">
+      <div class="name" id="adminNameDisplay">GSO - OIC</div>
+      <div class="role" id="adminDeptDisplay">General Services Office</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div id="sidebar-nav-groups">
+    <!-- Municipal Offices (collapsible) -->
+    <div class="nav-group">
+      <div class="nav-group-header" onclick="toggleNavGroup(this)">
+        <span class="ngh-icon">🏛️</span>
+        <span class="ngh-label">Municipal Department</span>
+        <span class="ngh-count">10</span>
+        <span class="ngh-arrow">›</span>
+      </div>
+      <div class="nav-children" id="navchildren-municipal">
+        <div class="nav-item" onclick="showOffices('municipal')"><span class="icon">🏢</span><span class="label">Admin Office</span><span class="count">5</span></div>
+        <div class="nav-item" onclick="showOfficeDept('mayors')"><span class="icon">👨‍💼</span><span class="label">Mayor's Office</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('budget')"><span class="icon">💰</span><span class="label">Budget Office</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('mpc')"><span class="icon">📊</span><span class="label">Municipal Planning & Dev. Office</span><span class="count">4</span></div>
+        <div class="nav-item" onclick="showOfficeDept('accounting')"><span class="icon">🧾</span><span class="label">Accounting Office</span><span class="count">4</span></div>
+        <div class="nav-item" onclick="showOfficeDept('treasury')"><span class="icon">🏦</span><span class="label">Treasurer's Office</span><span class="count">4</span></div>
+        <div class="nav-item" onclick="showOfficeDept('assessor')"><span class="icon">📋</span><span class="label">Assessor's Office</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('civilreg')"><span class="icon">📝</span><span class="label">Civil Registrar</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('rhu')"><span class="icon">🏥</span><span class="label">RHU</span><span class="count">4</span></div>
+      </div>
+    </div>
+
+    <!-- Operations (collapsible) -->
+    <div class="nav-group">
+      <div class="nav-group-header" onclick="toggleNavGroup(this)">
+        <span class="ngh-icon">🛠️</span>
+        <span class="ngh-label">Operational Department</span>
+        <span class="ngh-count">5</span>
+        <span class="ngh-arrow">›</span>
+      </div>
+      <div class="nav-children" id="navchildren-operations">
+        <div class="nav-item" onclick="showOfficeDept('engineering')"><span class="icon">🚧</span><span class="label">Engineering Office</span><span class="count">4</span></div>
+        <div class="nav-item" onclick="showOfficeDept('bfp')"><span class="icon">🚒</span><span class="label">BFP Office</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('pnp')"><span class="icon">👮</span><span class="label">PNP Office</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('motorpool')"><span class="icon">🚚</span><span class="label">Motorpool</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('ldrrmo')"><span class="icon">🌀</span><span class="label">LDRRMO</span><span class="count">3</span></div>
+      </div>
+    </div>
+
+    <!-- Social Services (collapsible) -->
+    <div class="nav-group">
+      <div class="nav-group-header" onclick="toggleNavGroup(this)">
+        <span class="ngh-icon">💼</span>
+        <span class="ngh-label">Social Services Department</span>
+        <span class="ngh-count">4</span>
+        <span class="ngh-arrow">›</span>
+      </div>
+      <div class="nav-children" id="navchildren-social">
+        <div class="nav-item" onclick="showOfficeDept('dswd')"><span class="icon">❤️</span><span class="label">DSWD</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('mswd')"><span class="icon">🤝</span><span class="label">MSWD</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('seniors')"><span class="icon">👴</span><span class="label">Senior Citizens</span><span class="count">2</span></div>
+        <div class="nav-item" onclick="showOfficeDept('owwa')"><span class="icon">🌍</span><span class="label">OWWA</span><span class="count">2</span></div>
+      </div>
+    </div>
+
+    <!-- Utilities (collapsible) -->
+    <div class="nav-group">
+      <div class="nav-group-header open" onclick="toggleNavGroup(this)">
+        <span class="ngh-icon">⚙️</span>
+        <span class="ngh-label">Utility Department</span>
+        <span class="ngh-count">3</span>
+        <span class="ngh-arrow">›</span>
+      </div>
+      <div class="nav-children open" id="navchildren-utilities">
+        <div class="nav-item" onclick="showOfficeDept('water')"><span class="icon">💧</span><span class="label">Water System</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('market')"><span class="icon">🏪</span><span class="label">Market Office</span><span class="count">3</span></div>
+        <div class="nav-item" onclick="showOfficeDept('gso')"><span class="icon">📦</span><span class="label">GSO</span><span class="count">3</span></div>
+      </div>
+    </div>
+    </div><!-- end #sidebar-nav-groups -->
+
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">System</div>
+    <div class="nav-item" onclick="showView('reports')"><span class="icon">📊</span><span class="label">Reports</span></div>
+    <div class="nav-item" onclick="showSettings()"><span class="icon">⚙️</span><span class="label">Settings</span></div>
+    <div class="nav-item" onclick="showActivityLog()"><span class="icon">📝</span><span class="label">Activity Log</span></div>
+    <div class="nav-item" onclick="showGSORecords()"><span class="icon">📋</span><span class="label">GSO Records</span><span class="count" id="gsoRecordsBadge" style="background:var(--red);color:#fff">0</span></div>
+    <div class="nav-item" onclick="showProcurementForecast()"><span class="icon">🛒</span><span class="label">Procurement Forecast</span><span class="count" id="pfBadge" style="background:var(--red);color:#fff;display:none">0</span></div>
+
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sf-row">
+      <button class="sf-icon-btn" id="darkToggleBtn" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+      <button class="sf-icon-btn" onclick="openLogoutConfirm()">🚪 Logout</button>
+    </div>
+    <button class="sidebar-toggle-btn" id="sidebarToggleBtn" onclick="toggleSidebar()">
+      <span class="sidebar-toggle-icon">
+        <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Standard sidebar-collapse icon (panel layout with arrow) -->
+          <rect x="2" y="3" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="7" y1="3" x2="7" y2="17" stroke="currentColor" stroke-width="1.5"/>
+          <polyline points="10,8 5,10 10,12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="stb-label">Collapse Sidebar</span>
+    </button>
+  </div>
+</div>
+
+<div id="mobileSidebarOverlay" onclick="closeMobileSidebar()"></div>
+

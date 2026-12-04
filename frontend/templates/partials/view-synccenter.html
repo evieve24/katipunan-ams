@@ -1,0 +1,24 @@
+    <!-- DATA SYNCHRONIZATION VIEW -->
+    <div class="view" id="view-synccenter">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <button class="back-btn" style="margin-bottom:0" onclick="goHome()">← Back to Dashboard</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="pf-btn primary" onclick="syncNow()">🔄 Sync now</button>
+        </div>
+      </div>
+      <h2 class="section-title">🔄 Data Synchronization</h2>
+      <p class="section-subtitle">Changes are stored on this device first, then synchronized with the central database when a connection is available</p>
+      <div id="syncSummary" class="pf-cards"></div>
+      <div class="pf-toolbar">
+        <div class="f" style="flex:1;min-width:260px"><label>Central database sync endpoint (optional)</label>
+          <input type="url" id="syncUrl" placeholder="https://your-server.example/api/sync" style="width:100%"></div>
+        <button class="pf-btn primary" onclick="syncSaveUrl()">Save</button>
+        <button class="pf-btn" onclick="syncResetCache()" title="Removes the locally saved asset records and restores the built-in sample data">Clear local asset cache</button>
+      </div>
+      <div class="pf-banner" id="syncModeNote"></div>
+      <div class="pf-two" style="grid-template-columns:1fr 1fr">
+        <div class="pf-panel"><h4>⏳ Pending changes</h4><div id="syncPending" style="max-height:340px;overflow:auto"></div></div>
+        <div class="pf-panel"><h4>🕘 Sync history</h4><div id="syncHistory" style="max-height:340px;overflow:auto"></div></div>
+      </div>
+    </div>
+

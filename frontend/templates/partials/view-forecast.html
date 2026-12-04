@@ -1,0 +1,29 @@
+    <!-- PROCUREMENT FORECASTING VIEW -->
+    <div class="view" id="view-forecast">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <button class="back-btn" style="margin-bottom:0" onclick="goHome()">← Back to Dashboard</button>
+      </div>
+      <h2 class="section-title">🛒 Procurement Forecasting Dashboard</h2>
+      <p class="section-subtitle">Identifies assets that may need replacement or procurement, based on condition, remaining useful life, repair history and maintenance cost</p>
+      <div class="pf-toolbar">
+        <div class="f"><label>Forecast window</label>
+          <select id="pfWin" onchange="pfSet('win',this.value)">
+            <option value="all">All assets</option><option value="now">Replace now</option><option value="1">Within 1 year</option><option value="2">Within 2 years</option><option value="3">Within 3 years</option>
+          </select></div>
+        <div class="f"><label>Priority</label>
+          <select id="pfPrio" onchange="pfSet('prio',this.value)">
+            <option value="all">All priorities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+          </select></div>
+        <div class="f"><label>Price increase / yr (%)</label>
+          <input type="number" id="pfInfl" min="0" max="50" step="0.5" value="0" onchange="pfSet('infl',this.value)"></div>
+        <div class="f"><label>Search</label>
+          <input type="search" id="pfQ" placeholder="Asset, owner, ID…" oninput="pfSet('q',this.value)"></div>
+      </div>
+      <div id="pfSummary" class="pf-cards"></div>
+      <div class="pf-two">
+        <div class="pf-panel"><h4>📅 Projected replacements by forecast window</h4><div class="pf-chartbox"><canvas id="pfChart"></canvas></div></div>
+        <div class="pf-panel" id="pfTopPanel"></div>
+      </div>
+      <div class="pf-table-wrap"><div id="pfTable"></div></div>
+    </div>
+

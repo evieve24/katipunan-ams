@@ -1,0 +1,491 @@
+<div class="view" id="view-mobilescanner">
+      <div id="ms-phone-area">
+
+
+<div class="phone-wrap"><div class="phone">
+
+
+  <div class="screen">
+
+    <!-- ════════════════════════════════
+         STEP 1 · SCANNER
+    ════════════════════════════════ -->
+    <div class="step active" id="step-scan">
+
+      <!-- ══════════════════════════════════════
+           SINGLE UNIFIED CARD — everything inside
+           ══════════════════════════════════════ -->
+      <div class="sc-page-wrap">
+      <div class="sc-card">
+
+        <!-- ① Topbar row inside card -->
+        <div class="sc-topbar">
+          <div id="qrCloudBtn" onclick="showCloudStatus()" title="Sync Status" class="sc-cloud-btn"
+               onmouseover="this.style.background='rgba(201,168,76,0.12)'"
+               onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+            <i class="ti ti-cloud" id="qrCloudIcon"></i>
+            <span id="qrCloudLabel">Waiting for Wi-Fi</span>
+          </div>
+          <span class="sc-topbar-title">Scan Asset QR Code</span>
+          <div onclick="openGDriveProfile()" title="Google Drive backup" class="sc-profile-btn"
+               onmouseover="this.style.transform='scale(1.1)'"
+               onmouseout="this.style.transform='scale(1)'">
+            <i class="ti ti-user" style="color:#fff;font-size:13px;"></i>
+          </div>
+          <button type="button" class="sc-close-btn" onclick="closeMobileScanner()" title="Close scanner" aria-label="Close scanner">✕</button>
+        </div>
+
+        <!-- ② Geo bar inside card -->
+        <div class="sc-geo-bar">
+          <span class="geo-dot" id="geoDot"></span>
+          <span class="geo-label" id="geoLabel">Locating…</span>
+          <span class="geo-coords" id="gpsCoords">—</span>
+        </div>
+
+        <!-- hint text only, no header block -->
+        <div class="sc-hint-only" id="scanHintText">Point camera at asset QR code tag</div>
+
+        <!-- ④ Scanner viewport -->
+        <div class="sc-viewport">
+          <div class="scanner-card-box" id="scannerAreaBox" onclick="startMobileQRScan()" title="Tap to scan QR with camera">
+            <div id="msInlineReader" class="ms-inline-reader"></div>
+            <div class="scanner-bg-lines"></div>
+            <div class="scanner-vignette"></div>
+            <div class="scan-frame" id="scanFrame">
+              <div class="sc tl"></div><div class="sc tr"></div>
+              <div class="sc bl"></div><div class="sc br"></div>
+              <div class="scan-line" id="scanLine"></div>
+              <div class="scan-qr">
+                <svg class="qr-img" id="scanQrImg" viewBox="0 0 100 100" fill="white" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="5" y="5" width="35" height="35" rx="2" fill="none" stroke="white" stroke-width="3.5"/>
+                  <rect x="13" y="13" width="19" height="19" rx="1"/>
+                  <rect x="60" y="5" width="35" height="35" rx="2" fill="none" stroke="white" stroke-width="3.5"/>
+                  <rect x="68" y="13" width="19" height="19" rx="1"/>
+                  <rect x="5" y="60" width="35" height="35" rx="2" fill="none" stroke="white" stroke-width="3.5"/>
+                  <rect x="13" y="68" width="19" height="19" rx="1"/>
+                  <rect x="60" y="60" width="8" height="8" rx="1"/><rect x="72" y="60" width="8" height="8" rx="1"/>
+                  <rect x="84" y="60" width="11" height="8" rx="1"/><rect x="60" y="72" width="11" height="8" rx="1"/>
+                  <rect x="76" y="72" width="8" height="8" rx="1"/><rect x="60" y="84" width="8" height="11" rx="1"/>
+                  <rect x="72" y="84" width="8" height="11" rx="1"/><rect x="84" y="76" width="11" height="8" rx="1"/>
+                  <rect x="46" y="5" width="8" height="8" rx="1"/><rect x="46" y="17" width="8" height="8" rx="1"/>
+                  <rect x="46" y="29" width="8" height="8" rx="1"/><rect x="46" y="46" width="8" height="8" rx="1"/>
+                  <rect x="5" y="46" width="8" height="8" rx="1"/><rect x="17" y="46" width="8" height="8" rx="1"/>
+                  <rect x="29" y="46" width="8" height="8" rx="1"/>
+                </svg>
+              </div>
+            </div>
+            <div class="scanner-live-badge" id="scannerLiveBadge"><span class="slb-dot"></span> SCANNING</div>
+            <div class="scanner-unavailable" id="scannerUnavailable">Scanner unavailable</div>
+            <div class="scanner-tap-hint" id="scannerTapHint"><i class="ti ti-camera" style="font-size:13px;"></i> Tap to scan with camera</div>
+          </div>
+        </div>
+
+        <!-- hidden office-dd kept for JS compatibility -->
+        <div style="display:none;">
+          <button id="officeSelectBtn"></button>
+          <span id="officeSelectText"></span>
+          <div id="officeDD">
+            <div class="office-opt" onclick="pickOffice(this,'Mayor\'s Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'Budget Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'Accounting Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'Engineering Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'Treasurer\'s Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'GSO')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'MPDC Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'MSWDO Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'HR Office')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'Civil Registrar')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'RHU')"></div>
+            <div class="office-opt" onclick="pickOffice(this,'LDRRMO')"></div>
+          </div>
+        </div>
+
+        <!-- ⑦ Detected banner -->
+        <div class="scan-detected" id="scanDetected" style="display:none;margin:0 14px 4px;">
+          <div class="sd-row"><i class="ti ti-circle-check"></i>
+            Asset detected: Municipal Hall — <span id="detectedOffice">GSO</span>
+          </div>
+          <div class="sd-sub" id="detectedGeo">8.5216°N, 123.3053°E · Accuracy ±4m</div>
+        </div>
+
+        <!-- ⑧ Footer button -->
+        <div class="sc-footer" style="display:flex;gap:8px;">
+          <button class="scan-btn" id="viewAssetBtn" onclick="viewAsset()" style="opacity:.4;pointer-events:none;margin:0;flex:1;">
+            <i class="ti ti-eye"></i> View Asset Details
+          </button>
+        </div>
+
+      </div><!-- /sc-card -->
+      </div><!-- /sc-page-wrap -->
+
+    </div><!-- /step-scan -->
+
+
+    <!-- ════════════════════════════════
+         STEP 2 · ASSET DETAILS
+         ⋮ 3-dot menu ALWAYS visible here
+         → gates to GSO login if not auth'd
+    ════════════════════════════════ -->
+    <div class="step" id="step-result">
+      <div class="sc-page-wrap">
+      <div class="sc-card">
+
+        <!-- Card topbar -->
+        <div class="sc-topbar" style="border-radius:18px 18px 0 0;">
+          <i class="ti ti-arrow-left" onclick="resetForNextScan()" style="color:var(--gold);font-size:18px;cursor:pointer;flex-shrink:0;"></i>
+          <span class="sc-topbar-title">Asset Details</span>
+          <!-- 3-DOT: always visible, GSO-gated -->
+          <div class="dots-wrap" id="dotsWrap">
+            <button class="dots-btn" onclick="toggleDotsDD(event)" aria-label="More options">
+              <i class="ti ti-dots-vertical"></i>
+            </button>
+            <div class="dots-dd" id="dotsDD">
+              <div class="dd-item" onclick="gsoAction('history')">
+                <i class="ti ti-list-check"></i> Scan History
+                <span class="dd-badge" id="pendingBadge">8</span>
+              </div>
+              <div class="dd-lock-note" id="ddLockNote">
+                <i class="ti ti-lock"></i> GSO login required
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scrollable body inside card -->
+        <div class="ad-body">
+
+          <!-- Asset hero -->
+          <div class="ad-hero">
+            <div class="asset-icon"><i class="ti ti-device-laptop" id="res-asset-icon"></i></div>
+            <div class="asset-meta">
+              <div class="aid" id="res-id">KAT-2024-0087</div>
+              <h3 id="res-name-brand">Laptop Computer — Dell Latitude 5540</h3>
+              <div class="sbadge s-svc" id="res-status-badge">
+                <i class="ti ti-check" style="font-size:9px"></i>
+                <span id="res-status-text">Serviceable</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="sc-divider"></div>
+
+          <!-- Info rows -->
+          <div class="ad-info-section">
+            <div class="ad-section-label"><i class="ti ti-info-circle"></i> Asset Information</div>
+            <div class="info-row"><span class="info-label">Asset ID</span><span class="info-val" style="color:var(--gold);font-weight:700" id="res-detail-id">KAT-2024-0087</span></div>
+            <div class="info-row"><span class="info-label">Serial No.</span><span class="info-val" id="res-serial">DLAT54-2024-00123</span></div>
+            <div class="info-row"><span class="info-label">Brand</span><span class="info-val" id="res-brand">Dell</span></div>
+            <div class="info-row"><span class="info-label">Model</span><span class="info-val" id="res-model">Latitude 5540</span></div>
+            <div class="info-row"><span class="info-label">Category</span><span class="info-val" id="res-category"><span style="background:rgba(13,27,62,.5);border:.5px solid rgba(201,168,76,.3);border-radius:6px;padding:1px 7px;font-size:10px;color:var(--gold)">PPE</span> ₱50,000 &amp; above</span></div>
+            <div class="info-row"><span class="info-label">Acquired</span><span class="info-val" id="res-acquired">Mar 15, 2024</span></div>
+            <div class="info-row"><span class="info-label">Purchase Price</span><span class="info-val" id="res-amount">₱68,500.00</span></div>
+            <div class="info-row"><span class="info-label">Assigned Location</span><span class="info-val" id="res-location">Accounting Office</span></div>
+            <div class="info-row"><span class="info-label">QR Generated At</span><span class="info-val" id="res-scanned-at">May 15, 2026 · 9:41 AM</span></div>
+            <div class="info-row"><span class="info-label">Accountable Officer</span><span class="info-val" id="res-owner">L. Lapinig</span></div>
+            <div class="info-row"><span class="info-label">Issuing LGU</span><span class="info-val" id="res-lgu">LGU Katipunan</span></div>
+          </div>
+
+          <!-- Scan location, map preview, and history -->
+          <div class="ad-info-section" id="resLocationSection">
+            <div class="ad-section-label"><i class="ti ti-map-pin"></i> Scan Location &amp; Monitoring</div>
+            <div class="info-row"><span class="info-label">Registered Location</span><span class="info-val" id="resRegLocation">—</span></div>
+            <div class="info-row"><span class="info-label">Registered Coordinates</span><span class="info-val" id="resRegCoords">Not available</span></div>
+            <div class="info-row"><span class="info-label">Scanned Location</span><span class="info-val" id="resScanCoords">—</span></div>
+            <div class="info-row"><span class="info-label">GPS Accuracy</span><span class="info-val" id="resScanAccuracy">—</span></div>
+            <div class="info-row"><span class="info-label">Scan Time</span><span class="info-val" id="resScanTime">—</span></div>
+            <div class="info-row"><span class="info-label">Location Check</span><span class="info-val" id="resLocCheck">—</span></div>
+            <div id="resScanMapWrap" class="scan-map-wrap" style="display:none">
+              <iframe id="resScanMap" class="scan-map" title="Scanned location map" loading="lazy"></iframe>
+            </div>
+            <div class="scan-map-actions">
+              <button class="settings-btn" onclick="openScanMap()">🗺️ View on Map</button>
+              <button class="settings-btn" onclick="openRegisteredMap()">🏢 Registered Location</button>
+              <button class="settings-btn" onclick="openCompareMap()">🔀 Compare Map</button>
+              <button class="settings-btn" onclick="retryMobileScanLocation()">📍 Retry Location</button>
+            </div>
+            <div id="resLocMsg" class="scan-location-msg"></div>
+            <div class="ad-section-label" style="margin-top:14px"><i class="ti ti-history"></i> Scan &amp; Location History</div>
+            <div id="resScanHistory" class="scan-history-list"></div>
+            <div class="scan-sync-row">
+              <span class="scan-sync-status" data-scan-status>Online · scan history synced</span>
+              <span class="scan-pending-badge" data-scan-pending style="display:none">0</span>
+            </div>
+          </div>
+
+        </div><!-- /ad-body -->
+
+        <!-- Footer button -->
+        <div class="sc-footer">
+          <button class="scan-btn" onclick="requireLogin('step-update')" style="margin:0;width:100%;">
+            <i class="ti ti-edit"></i> Update Status
+          </button>
+          <button class="cancel-btn" onclick="resetForNextScan()" style="margin-top:6px;width:100%;">
+            <i class="ti ti-refresh"></i> Scan Another
+          </button>
+        </div>
+
+      </div><!-- /sc-card -->
+      </div><!-- /sc-page-wrap -->
+    </div><!-- /step-result -->
+
+
+
+
+
+    <!-- ════════════════════════════════
+         STEP 4 · UPDATE STATUS
+         Only reachable after GSO login
+    ════════════════════════════════ -->
+    <div class="step" id="step-update">
+      <div class="sc-page-wrap" style="align-items:flex-start;padding-top:16px;">
+      <div class="sc-card" style="display:flex;flex-direction:column;">
+
+        <!-- Card topbar — matches scanner card style -->
+        <div class="sc-topbar" style="border-radius:18px 18px 0 0;">
+          <i class="ti ti-arrow-left" onclick="goTo('step-result')" style="color:var(--gold);font-size:18px;cursor:pointer;flex-shrink:0;"></i>
+          <span class="sc-topbar-title">Update Asset Status</span>
+          <i class="ti ti-shield-check" style="font-size:16px;color:rgba(168,184,212,0.4);flex-shrink:0;"></i>
+        </div>
+
+        <!-- Scrollable form body -->
+        <div class="update-scroll" style="border-radius:0 0 18px 18px;">
+          <div class="mini-asset">
+            <div class="mini-icon"><i class="ti ti-device-laptop"></i></div>
+            <div>
+              <div class="mini-name" id="update-asset-name">Dell Latitude 5540</div>
+              <div class="mini-id" id="update-asset-id">KAT-2024-0087 · Serial: DLAT54-2024-00123</div>
+            </div>
+          </div>
+
+          <div class="dual-loc">
+            <div class="loc-box">
+              <div class="ll"><i class="ti ti-building"></i> Assigned</div>
+              <div class="ln" id="assignedOfficeName">Accounting Office</div>
+              <div class="lc">Municipal Hall, Katipunan</div>
+            </div>
+            <div class="loc-box">
+              <div class="ll"><i class="ti ti-current-location"></i> Scanned Geo</div>
+              <div class="ln" id="scannedGpsName">Accounting Office</div>
+              <div class="lc" id="scannedGpsCoords">8.5216°N, 123.3053°E</div>
+            </div>
+          </div>
+          <div class="loc-match" id="locMatchBar" style="margin-bottom:0">
+            <i class="ti ti-circle-check"></i> Location verified — asset is in assigned office
+          </div>
+          <div class="loc-match loc-mismatch" id="locMismatchBar" style="display:none;margin-bottom:0">
+            <i class="ti ti-alert-triangle"></i>
+            <span id="locMismatchMsg">⚠ Location mismatch — possible unauthorized transfer</span>
+          </div>
+
+          <div class="fg">
+            <label class="fl">New Status</label>
+            <div class="sel-wrap">
+              <select class="fs" id="statusSelect">
+                <option value="Serviceable" selected>✓ Serviceable</option>
+                <option value="Damaged">⚠ Damaged</option>
+                <option value="Unserviceable">✗ Unserviceable</option>
+                <option value="Lost">⊘ Lost</option>
+                <option value="Missing">? Missing</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fg">
+            <label class="fl">Remarks (optional)</label>
+            <input class="fi" id="remarksInput" placeholder="e.g. Repaired screen, fully functional">
+          </div>
+
+          <div class="fg">
+            <label class="fl">📷 Attach Photo (optional)</label>
+            <div class="photo-area" id="photoArea">
+              <div class="photo-preview-wrap" id="photoPreviewWrap">
+                <img id="photoPreviewImg" src="" alt="Captured photo">
+                <div class="ppl">
+                  <span><i class="ti ti-check" style="font-size:10px;color:var(--green-text)"></i> Photo captured</span>
+                  <span class="retake" onclick="retakePhoto()">Retake</span>
+                </div>
+              </div>
+              <button class="photo-btn" id="photoCaptureBtn" onclick="takeUpdatePhoto()">
+                <i class="ti ti-camera"></i> Take Photo
+              </button>
+              <input type="file" id="updatePhotoInput" accept="image/*" capture="environment" style="display:none" onchange="handleUpdatePhoto(this)">
+              <div class="photo-hint" id="photoHint">Photo will be attached to this update log</div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-title"><i class="ti ti-clock-history"></i> Last Scan Entry</div>
+            <div class="info-row"><span class="info-label">Scanned by</span><span class="info-val" id="auditScannedBy">GSO-OIC</span></div>
+            <div class="info-row"><span class="info-label">Accountable Officer</span><span class="info-val" id="auditAccountable">—</span></div>
+            <div class="info-row"><span class="info-label">Date &amp; Time</span><span class="info-val" id="auditDateTime">—</span></div>
+            <div class="info-row"><span class="info-label">Geolocation</span><span class="info-val" id="auditGps">8.5216°N, 123.3053°E</span></div>
+            <div class="info-row"><span class="info-label">Status at scan</span><span class="info-val" id="auditStatusVal" style="color:var(--green-text)">Serviceable</span></div>
+          </div>
+
+          <div class="alp">
+            <div class="alpt"><i class="ti ti-cloud-check" style="margin-right:4px"></i>Saved directly to the LGU system</div>
+            <div class="alpr"><i class="ti ti-user-check"></i> Scanned by: <strong style="color:#fff;margin-left:3px" id="logScannedBy">GSO-OIC</strong></div>
+            <div class="alpr"><i class="ti ti-user"></i> Accountable Officer: <strong style="color:#fff;margin-left:3px" id="logAccountable">—</strong></div>
+            <div class="alpr"><i class="ti ti-map-pin"></i> Geolocation coordinates recorded at time of update</div>
+            <div class="alpr"><i class="ti ti-building"></i> Assigned vs. scanned location check</div>
+            <div class="alpr"><i class="ti ti-refresh"></i> Synced automatically to other signed-in devices</div>
+            <div class="alpr"><i class="ti ti-brand-google-drive"></i> Google Drive is used only for optional backup</div>
+          </div>
+
+          <!-- Footer action row — matches sc-footer style -->
+          <div style="display:flex;flex-direction:column;gap:8px;padding-top:2px;padding-bottom:6px;">
+            <button class="save-btn" onclick="saveUpdate()">
+              <i class="ti ti-device-floppy"></i> Save Update
+            </button>
+            <button class="cancel-btn" onclick="goTo('step-result')">Cancel</button>
+          </div>
+        </div><!-- /update-scroll -->
+
+      </div><!-- /sc-card -->
+      </div><!-- /sc-page-wrap -->
+    </div><!-- /step-update -->
+
+
+    <!-- ════════════════════════════════
+         STEP 5 · SUCCESS
+    ════════════════════════════════ -->
+    <div class="step" id="step-success">
+      <div class="sc-page-wrap">
+      <div class="sc-card" style="display:flex;flex-direction:column;">
+
+        <!-- Card topbar — matches scanner card style -->
+        <div class="sc-topbar" style="border-radius:18px 18px 0 0;">
+          <i class="ti ti-circle-check" style="font-size:16px;color:var(--gold);flex-shrink:0;"></i>
+          <span class="sc-topbar-title">Update Complete</span>
+          <i class="ti ti-brand-google-drive" style="font-size:16px;color:rgba(168,184,212,0.4);flex-shrink:0;"></i>
+        </div>
+
+        <!-- Success body -->
+        <div class="success-wrap" style="border-radius:0 0 18px 18px;">
+          <div class="succ-icon" id="successIcon"><i class="ti ti-circle-check"></i></div>
+          <div class="succ-title" id="successTitle">Asset Updated Successfully</div>
+          <div class="succ-sub">✅ Update saved to the system — synced to other devices and included in backup packages.</div>
+          <div class="succ-card">
+            <div class="sch">Update Summary</div>
+            <div class="succ-row"><span class="sk">Asset ID</span><span class="sv" id="succ-id">KAT-2024-0087</span></div>
+            <div class="succ-row"><span class="sk">New Status</span><span class="sv" id="succ-status" style="color:var(--green-text)">Serviceable</span></div>
+            <div class="succ-row"><span class="sk">Updated by</span><span class="sv" id="succ-by">GSO-OIC · GSO</span></div>
+            <div class="succ-row"><span class="sk">Timestamp</span><span class="sv" id="succ-time">—</span></div>
+            <div class="succ-row"><span class="sk">Assigned Office</span><span class="sv" id="successAssigned">Accounting Office</span></div>
+            <div class="succ-row"><span class="sk">Scanned Office</span><span class="sv" id="successScanned">Accounting Office</span></div>
+            <div class="succ-row"><span class="sk">Geolocation</span><span class="sv" id="successGps">8.5216°N, 123.3053°E</span></div>
+            <div class="succ-row"><span class="sk">Location check</span><span class="sv" id="successLocCheck" style="color:var(--green-text)"><i class="ti ti-check" style="font-size:11px"></i> Matched</span></div>
+          </div>
+          <button class="done-btn" onclick="resetForNextScan()">
+            <i class="ti ti-qrcode"></i> Scan Another Asset
+          </button>
+        </div><!-- /success-wrap -->
+
+      </div><!-- /sc-card -->
+      </div><!-- /sc-page-wrap -->
+    </div><!-- /step-success -->
+
+
+    <!-- ════════════════════════════════
+         LOGIN OVERLAY
+         Slides in over the current step
+         when GSO action is triggered
+    ════════════════════════════════ -->
+    <div class="login-overlay" id="loginOverlay">
+      <div class="topbar">
+        <i class="ti ti-arrow-left" onclick="closeLogin()"></i>
+        <span class="topbar-title">GSO Authentication</span>
+        <i class="ti ti-shield-lock" style="font-size:16px;opacity:.6"></i>
+      </div>
+      <div class="login-wrap">
+        <!-- Session chip - shown when already logged in -->
+        <div class="login-session" id="loginSession">
+          <i class="ti ti-circle-check"></i>
+          <span>Already logged in as <strong id="sessionUser">GSO-OIC</strong></span>
+        </div>
+
+        <div class="login-logo"><i class="ti ti-shield-lock"></i></div>
+        <div class="login-title">GSO Login Required</div>
+        <div class="login-sub">Login required to update asset status.<br>QR scan &amp; asset view is open to everyone.</div>
+        <div class="login-form">
+          <div id="loginError" class="login-error">Incorrect username or password. Please try again.</div>
+          <div class="login-field">
+            <label class="login-label">Username / Employee ID</label>
+            <input class="login-input" id="loginUsername" type="text" placeholder="Username" autocomplete="username">
+          </div>
+          <div class="login-field">
+            <label class="login-label">Password</label>
+            <input class="login-input" id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <button class="login-btn" onclick="doLogin()">
+            <i class="ti ti-login"></i> Login &amp; Continue
+          </button>
+          <button class="login-cancel" onclick="closeLogin()">Cancel</button>
+        </div>
+        <div class="login-note">
+          🔒 GSO-authorized personnel only.
+        </div>
+      </div>
+    </div><!-- /login-overlay -->
+
+
+    <!-- ════════════════════════════════
+         HISTORY PANEL OVERLAY
+         GSO-only · from 3-dot menu
+    ════════════════════════════════ -->
+    <div class="hist-overlay" id="histOverlay">
+      <div class="hist-card">
+        <div class="hist-topbar">
+          <i class="ti ti-arrow-left" onclick="closeHistory()" style="color:var(--gold);font-size:18px;cursor:pointer;flex-shrink:0;"></i>
+          <span class="hist-topbar-title" id="histTitle">Scan History</span>
+          <span class="badge">GSO</span>
+        </div>
+
+        <div class="hist-tabs">
+          <div class="htab"        id="htab-scanned" onclick="switchHTab('scanned')"><i class="ti ti-circle-check"></i> Scanned</div>
+          <div class="htab"        id="htab-pending" onclick="switchHTab('pending')"><i class="ti ti-clock"></i> Pending</div>
+          <div class="htab"        id="htab-audit"   onclick="switchHTab('audit')"><i class="ti ti-list-check"></i> Activity Log</div>
+        </div>
+
+        <!-- TAB: Scanned & Updated -->
+        <div class="hcontent" id="hcontent-scanned">
+          <div class="hstats">
+            <div class="hstat" onclick="openScannedAssetsModal()" style="cursor:pointer" title="View scanned assets and details"><div class="hval" id="hstat-done">7</div><div class="hlbl">Scanned</div></div>
+            <div class="hstat"><div class="hval" id="hstat-updated">4</div><div class="hlbl">Updated</div></div>
+            <div class="hstat"><div class="hval" id="hstat-pct">47%</div><div class="hlbl">Coverage</div></div>
+          </div>
+          <div class="hsec-title">Assets scanned &amp; updated this cycle</div>
+          <div id="scannedList"></div>
+        </div>
+
+        <!-- TAB: Not Yet Scanned -->
+        <div class="hcontent" id="hcontent-pending">
+          <div class="hwarning">
+            <i class="ti ti-alert-triangle"></i>
+            <p><strong>Attention GSO:</strong> The following assets have not been scanned yet this audit cycle. Please locate and verify.</p>
+          </div>
+          <div class="hsec-title">Not yet scanned this cycle</div>
+          <div id="pendingList"></div>
+        </div>
+
+        <!-- TAB: Activity Log -->
+        <div class="hcontent" id="hcontent-audit">
+          <div class="hstats">
+            <div class="hstat"><div class="hval" id="hstat-total">0</div><div class="hlbl">Total Events</div></div>
+            <div class="hstat"><div class="hval" id="hstat-updates">0</div><div class="hlbl">Updates</div></div>
+            <div class="hstat"><div class="hval" id="hstat-mismatches">0</div><div class="hlbl">Mismatches</div></div>
+          </div>
+          <div class="hsec-title">Scan &amp; update activity log</div>
+          <div id="fullAuditList"></div>
+        </div>
+      </div><!-- /hist-card -->
+    </div><!-- /hist-overlay -->
+
+  </div><!-- /screen -->
+</div></div><!-- /phone -->
+
+</div>
+
+</div>
+

@@ -1,0 +1,137 @@
+<!-- SETTINGS: ADD COLUMN MODAL -->
+<div class="modal-overlay" id="settingsAddColModal">
+  <div class="modal-box" style="max-width:430px;text-align:left;">
+    <button class="modal-close" onclick="closeSettingsAddColModal()">✕</button>
+    <div class="modal-title" id="settingsAddColTitle">➕ Add Column</div>
+    <div class="modal-sub" id="settingsAddColSub">Add a global custom column to all tables</div>
+    <input type="hidden" id="settingsAddColType">
+    <div class="modal-form-row">
+      <label>Column Name</label>
+      <input id="settingsAddColName" placeholder="e.g. Warranty, Supplier, Notes" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit">
+    </div>
+    <div style="font-size:0.75rem;color:var(--text-mid);background:var(--orange-light);border:1px solid var(--orange);border-radius:6px;padding:7px 10px;margin-top:4px;line-height:1.5;">
+      <strong>Global column:</strong> This column header will appear on every matching table. Rows start with an empty value — edit individual rows to fill them in.
+    </div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:16px;">
+      <button class="action-btn cancel" onclick="closeSettingsAddColModal()">✕ Cancel</button>
+      <button class="action-btn add" onclick="saveSettingsAddCol()" style="padding:6px 16px">✅ Add Column</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS: DELETE COLUMN MODAL -->
+<div class="modal-overlay" id="settingsDelColModal">
+  <div class="modal-box" style="max-width:430px;text-align:left;">
+    <button class="modal-close" onclick="closeSettingsDelColModal()">✕</button>
+    <div class="modal-title" id="settingsDelColTitle">🗑 Delete Column</div>
+    <div class="modal-sub" id="settingsDelColSub">Remove a global custom column</div>
+    <input type="hidden" id="settingsDelColType">
+    <div id="settingsDelColList" style="display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto;margin-top:4px;"></div>
+    <div id="settingsDelColEmpty" style="display:none;font-size:0.8rem;color:var(--text-light);padding:16px 0;text-align:center;">No custom columns found for this table.</div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:16px;">
+      <button class="action-btn cancel" onclick="closeSettingsDelColModal()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS: DELETE COLUMN CONFIRMATION MODAL -->
+<div class="modal-overlay" id="settingsDelColConfirmModal" style="z-index:99999;">
+  <div class="modal-box" style="max-width:390px;text-align:center;padding:32px 28px 26px;">
+    <div style="font-size:2rem;margin-bottom:10px;">🗑️</div>
+    <div class="modal-title" style="font-size:1.05rem;margin-bottom:8px;">Delete Column?</div>
+    <div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:8px;line-height:1.5;">This will permanently remove the column</div>
+    <div style="font-size:0.9rem;font-weight:700;color:var(--text-dark);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin-bottom:10px;">
+      "<span id="settingsDelColConfirmLabel"></span>"
+    </div>
+    <div style="font-size:0.72rem;color:var(--red);margin-bottom:22px;">⚠ All data in this column will be lost from every row. This cannot be undone.</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="action-btn cancel" onclick="closeSettingsDelColConfirm()" style="padding:9px 22px;font-size:0.82rem;">✕ Cancel</button>
+      <button onclick="confirmSettingsDeleteCol()" style="padding:9px 22px;font-size:0.82rem;background:var(--red);color:#fff;border:none;border-radius:7px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">🗑 Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE COLUMN CONFIRMATION MODAL -->
+<div class="modal-overlay" id="delColConfirmModal" style="z-index:99999;">
+  <div class="modal-box" style="max-width:390px;text-align:center;padding:32px 28px 26px;">
+    <div style="font-size:2rem;margin-bottom:10px;">🗑️</div>
+    <div class="modal-title" style="font-size:1.05rem;margin-bottom:8px;">Delete Column?</div>
+    <div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:8px;line-height:1.5;">
+      This will permanently remove the column
+    </div>
+    <div style="font-size:0.9rem;font-weight:700;color:var(--text-dark);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin-bottom:10px;">
+      "<span id="delColConfirmLabel"></span>"
+    </div>
+    <div style="font-size:0.72rem;color:var(--red);margin-bottom:22px;">
+      ⚠ All data in this column will be lost and cannot be undone.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="action-btn cancel" onclick="closeDelColConfirm()" style="padding:9px 22px;font-size:0.82rem;">✕ Cancel</button>
+      <button onclick="confirmDeleteCustomCol()" style="padding:9px 22px;font-size:0.82rem;background:var(--red);color:#fff;border:none;border-radius:7px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">🗑 Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE EQUIPMENT CONFIRMATION MODAL -->
+<div class="modal-overlay" id="delEqConfirmModal" style="z-index:99999;">
+  <div class="modal-box" style="max-width:400px;text-align:center;padding:32px 28px 26px;">
+    <div style="font-size:2.2rem;margin-bottom:10px;">🗑️</div>
+    <div class="modal-title" style="font-size:1.05rem;margin-bottom:6px;">Move to Recycle Bin?</div>
+    <div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:6px;line-height:1.5;">
+      Are you sure you want to move
+    </div>
+    <div style="font-size:0.92rem;font-weight:700;color:var(--text-dark);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin-bottom:6px;">
+      <span id="delEqConfirmName">this equipment</span>
+    </div>
+    <div style="font-size:0.72rem;color:var(--text-light);margin-bottom:22px;">
+      ID: <span id="delEqConfirmId" style="font-weight:600;color:var(--text-mid);">—</span> · You can restore it from the Recycle Bin.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="action-btn cancel" onclick="document.getElementById('delEqConfirmModal').classList.remove('open')" style="padding:9px 22px;font-size:0.82rem;">✕ Cancel</button>
+      <button onclick="confirmDeleteEquipment()" style="padding:9px 22px;font-size:0.82rem;background:var(--red);color:#fff;border:none;border-radius:7px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">🗑 Yes, Move to Bin</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE COLUMN MODAL -->
+<div class="modal-overlay" id="delColModal">
+  <div class="modal-box" style="max-width:440px;text-align:left;">
+    <button class="modal-close" onclick="closeDelColModal()">✕</button>
+    <div class="modal-title">🗑 Manage Columns</div>
+    <div class="modal-sub">Hide default columns or permanently delete custom ones. Hidden columns can be restored anytime.</div>
+    <input type="hidden" id="delColStaffId">
+    <div id="delColList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;margin-top:4px;"></div>
+    <div id="delColEmpty" style="display:none;text-align:center;padding:20px 0;font-size:0.8rem;color:var(--text-light);">
+      <div style="font-size:1.8rem;opacity:0.3;margin-bottom:6px;">📋</div>
+      No custom columns exist for this table yet.
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+      <button class="action-btn cancel" onclick="closeDelColModal()" style="padding:6px 18px;">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD COLUMN MODAL -->
+<div class="modal-overlay" id="addColModal">
+  <div class="modal-box" style="max-width:420px;text-align:left;">
+    <button class="modal-close" onclick="closeAddColModal()">✕</button>
+    <div class="modal-title">➕ Add Column</div>
+    <div class="modal-sub" id="addColModalSub">Add a custom column to this equipment row</div>
+    <input type="hidden" id="addColStaffId">
+    <input type="hidden" id="addColEqId">
+    <div class="modal-form-row"><label>Column Name</label><input id="addColName" placeholder="e.g. Warranty, Supplier, Condition Note" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit"></div>
+    <div class="modal-form-row" id="addColValueRow"><label>Value</label><input id="addColValue" placeholder="e.g. 2 years, ABC Corp" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit"></div>
+    <div id="addColAllNote" style="display:none;font-size:0.75rem;color:var(--text-mid);background:var(--orange-light);border:1px solid var(--orange);border-radius:6px;padding:7px 10px;margin-top:4px;line-height:1.5;">
+      <strong>All-rows mode:</strong> This column will be added to every equipment row. Each row will start with an empty value — use <strong>✏️ Edit</strong> on each row to fill it in, or use <strong>➕ Col</strong> on a specific row to set its value now.
+    </div>
+    <div id="addColExistingWrap" style="margin-top:10px;display:none;">
+      <div style="font-size:0.75rem;font-weight:700;color:var(--text-mid);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Existing Custom Columns</div>
+      <div id="addColExistingList" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;"></div>
+    </div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:16px;">
+      <button class="action-btn cancel" onclick="closeAddColModal()">✕ Cancel</button>
+      <button class="action-btn add" onclick="saveAddCol()" style="padding:6px 16px">✅ Add Column</button>
+    </div>
+  </div>
+</div>
+

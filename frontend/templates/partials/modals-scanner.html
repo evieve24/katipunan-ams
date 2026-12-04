@@ -1,0 +1,99 @@
+<!-- QR SCANNER MODAL -->
+<div class="modal-overlay" id="qrScannerModal">
+  <div class="modal-box" style="max-width:480px">
+    <button class="modal-close" onclick="closeQRScanner()">✕</button>
+    <div class="modal-title">📷 Scan Asset QR Code</div>
+    <div class="modal-sub">Point camera at a QR code to retrieve asset information</div>
+    <div class="camera-select-row">
+      <span class="camera-select-label">Camera</span>
+      <select id="qrCameraSel" class="camera-select" onchange="restartQRScannerCamera(this.value)">
+        <option value="">Auto (rear camera on mobile)</option>
+      </select>
+    </div>
+    <div id="qr-reader"></div>
+    <div class="scanner-controls" style="margin:8px 0">
+      <button type="button" class="scanner-ctrl-btn start" onclick="restartQRScannerCamera((document.getElementById('qrCameraSel')||{}).value||'')">▶ Start</button>
+      <button type="button" class="scanner-ctrl-btn stop" onclick="stopQRScannerCamera()">⏹ Stop</button>
+      <button type="button" class="scanner-ctrl-btn again" onclick="resumeQRScan()">🔄 Scan Again</button>
+    </div>
+    <div id="qrScanResult" style="display:none" class="scan-result-box">
+      <div style="font-size:0.78rem;font-weight:700;color:var(--green);margin-bottom:8px">✅ QR Code Detected — Asset Information</div>
+      <div class="sr-field"><span class="sr-key">Asset ID</span><span class="sr-val" id="scanResId">—</span></div>
+      <div class="sr-field"><span class="sr-key">Name</span><span class="sr-val" id="scanResName">—</span></div>
+      <div class="sr-field"><span class="sr-key">Brand</span><span class="sr-val" id="scanResBrand">—</span></div>
+      <div class="sr-field"><span class="sr-key">Model</span><span class="sr-val" id="scanResModel">—</span></div>
+      <div class="sr-field"><span class="sr-key">Serial</span><span class="sr-val" id="scanResSerial">—</span></div>
+      <div class="sr-field"><span class="sr-key">Owner</span><span class="sr-val" id="scanResOwner">—</span></div>
+      <div class="sr-field"><span class="sr-key">Assigned Location</span><span class="sr-val" id="scanResLocation">—</span></div>
+      <div class="sr-field"><span class="sr-key">Scanned Location</span><span class="sr-val" id="scanResScannedLoc">—</span></div>
+      <div class="sr-field"><span class="sr-key">Date Acquired</span><span class="sr-val" id="scanResAcquired">—</span></div>
+      <div class="sr-field"><span class="sr-key">Purchase Price</span><span class="sr-val" id="scanResAmount">—</span></div>
+      <div class="sr-field"><span class="sr-key">Status</span><span class="sr-val" id="scanResStatus">—</span></div>
+      <div class="sr-field"><span class="sr-key">LGU</span><span class="sr-val" id="scanResLGU">—</span></div>
+      <div class="sr-field"><span class="sr-key">Scanned At</span><span class="sr-val" id="scanResTime">—</span></div>
+      <div class="sr-field"><span class="sr-key">Registered Coordinates</span><span class="sr-val" id="scanResRegCoords">Not available</span></div>
+      <div class="sr-field"><span class="sr-key">GPS Accuracy</span><span class="sr-val" id="scanResAccuracy">—</span></div>
+      <div class="sr-field"><span class="sr-key">Location Check</span><span class="sr-val" id="scanResLocCheck">—</span></div>
+      <div id="scanResMapWrap" class="scan-map-wrap" style="display:none">
+        <iframe id="scanResMap" class="scan-map" title="Scanned location map" loading="lazy"></iframe>
+      </div>
+      <div class="scan-map-actions">
+        <button type="button" class="settings-btn" onclick="openScanMap()">🗺️ View on Map</button>
+        <button type="button" class="settings-btn" onclick="openRegisteredMap()">🏢 Registered Location</button>
+        <button type="button" class="settings-btn" onclick="openCompareMap()">🔀 Compare Map</button>
+        <button type="button" class="settings-btn" onclick="retryModalScanLocation()">📍 Retry Location</button>
+      </div>
+      <div id="scanResLocMsg" class="scan-location-msg"></div>
+      <div class="ad-section-label" style="margin-top:10px">Scan &amp; Location History</div>
+      <div id="scanResHistory" class="scan-history-list"></div>
+      <div class="scan-sync-row">
+        <span class="scan-sync-status" data-scan-status>Online · scan history synced</span>
+        <span class="scan-pending-badge" data-scan-pending style="display:none">0</span>
+      </div>
+    </div>
+    <div id="qrScanError" style="display:none;color:var(--red);font-size:0.75rem;text-align:center;padding:12px"></div>
+    <div style="text-align:center;margin-top:10px">
+      <button class="modal-btn modal-btn-secondary" onclick="document.getElementById('qrImageInput').click()" style="font-size:0.75rem;padding:6px 12px">🖼️ Scan QR from image</button>
+      <input type="file" id="qrImageInput" accept="image/*" style="display:none" onchange="scanQRImage(this.files && this.files[0]); this.value='';">
+    </div>
+    <div id="qrScanActions" style="display:none;text-align:center;margin-top:10px;">
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="action-btn edit" onclick="quickUpdateStatus()" id="quickUpdateBtn">⚙️ Update Status</button>
+        <button class="modal-btn modal-btn-secondary" onclick="resumeQRScan()" style="font-size:0.75rem;padding:5px 12px">🔄 Scan Another</button>
+      </div>
+      <div id="quickStatusRow" style="display:none;margin-top:8px;gap:6px;justify-content:center;flex-wrap:wrap;" class="flex">
+        <button class="action-btn add" onclick="applyQuickStatus('Serviceable')">✅ Serviceable</button>
+        <button class="action-btn cancel" style="background:var(--red-light);color:var(--red);border-color:var(--red)" onclick="applyQuickStatus('Unserviceable')">❌ Unserviceable</button>
+        <button class="action-btn edit" onclick="applyQuickStatus('Damaged')">🔧 Damaged</button>
+        <button class="action-btn cancel" onclick="applyQuickStatus('Lost')">🔴 Lost</button>
+        <button class="action-btn cancel" style="border-color:#7a5c00;color:#7a5c00" onclick="applyQuickStatus('Missing')">🟡 Missing</button>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:14px">
+      <button class="modal-btn modal-btn-secondary" onclick="closeQRScanner()">Close Scanner</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PROFILE EDIT MODAL -->
+<!-- PRINT AREA (hidden, used for print) -->
+<div id="print-area" style="display:none;"></div>
+
+<!-- REPORT BY OFFICE MODAL -->
+<div class="modal-overlay" id="reportByOfficeModal" style="z-index:2000;">
+  <div class="modal-box" style="max-width:540px;max-height:88vh;overflow-y:auto;text-align:left;">
+    <button class="modal-close" onclick="document.getElementById('reportByOfficeModal').classList.remove('open')">✕</button>
+    <div class="modal-title">🏢 Report by Office</div>
+    <div class="modal-sub">Select offices to include in the printed report</div>
+    <div style="display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap;">
+      <button class="action-btn add" style="font-size:0.7rem;padding:4px 10px" onclick="rboSelectAll(true)">☑ Select All</button>
+      <button class="action-btn cancel" style="font-size:0.7rem;padding:4px 10px" onclick="rboSelectAll(false)">☐ Deselect All</button>
+    </div>
+    <div id="rboOfficeList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px;max-height:340px;overflow-y:auto;padding-right:4px;"></div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:8px;">
+      <button class="action-btn cancel" onclick="document.getElementById('reportByOfficeModal').classList.remove('open')">✕ Cancel</button>
+      <button class="action-btn add" onclick="printSelectedOfficeReport()" style="padding:6px 16px">🖨️ Print Report</button>
+    </div>
+  </div>
+</div>
+

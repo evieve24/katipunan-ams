@@ -147,6 +147,29 @@ python backend\build_code_viewer.py
 The generated viewer is intentionally not committed; the public repository at
 https://github.com/evieve24/katipunan-ams already contains every source file.
 
+### Page partials
+
+The single-page UI is assembled from smaller HTML files:
+
+```text
+frontend/templates/index.layout.html   page order
+frontend/templates/partials/*.html     one file per screen, view, or modal
+frontend/templates/index.html          generated page served by the app
+```
+
+Edit the partials, not `index.html`. Rebuild the page with:
+
+```powershell
+python backend\build_templates.py
+```
+
+The server also rebuilds `index.html` at startup. To verify the generated page
+is current without writing it:
+
+```powershell
+python backend\build_templates.py --check
+```
+
 ### Stop the System
 
 Press **Ctrl + C** in the terminal running `python backend\server.py`. Then stop
@@ -202,7 +225,9 @@ Default Project/
 │       └── katipunan.db     # Legacy SQLite database (backup only)
 ├── frontend/
 │   ├── templates/
-│   │   ├── index.html       # Main application UI and logic
+│   │   ├── index.layout.html # Page assembly manifest
+│   │   ├── partials/         # One HTML source file per page section/modal
+│   │   ├── index.html        # Generated single-page UI (served by the app)
 │   │   ├── login.html       # Optional standalone sign-in page
 │   │   └── admin.html       # User administration / audit / backups
 │   └── static/
@@ -251,7 +276,8 @@ Default Project/
 
 | File | Purpose |
 | --- | --- |
-| `backend/server.py` | Entry point: initializes the database, binds the server, prints connection details. |
+| `backend/server.py` | Entry point: assembles the page partials, initializes the database, binds the server, prints connection details. |
+| `backend/build_templates.py` | Assembles `frontend/templates/index.html` from `index.layout.html` and the partials. |
 | `backend/config.py` | Environment variables, filesystem paths, roles, seed accounts. |
 | `backend/utils.py` | Time formatting, JSON encoding, and shared helpers. |
 | `backend/auth.py` | PBKDF2 passwords, login throttling, public user data, audit trail. |
@@ -262,7 +288,7 @@ Default Project/
 | `backend/migrate_sqlite_to_mysql.py` | Copies the old SQLite data into MariaDB (run once). |
 | `backend/run.bat` | Backend launcher. |
 | `backend/data/katipunan.db` | Legacy SQLite database, kept as a backup after the migration. |
-| `frontend/templates/index.html` | Application markup; loads CSS and JavaScript from `frontend/static`. |
+| `frontend/templates/index.html` | Generated application markup assembled from `index.layout.html` and `partials/`. |
 | `frontend/templates/login.html` | Optional standalone sign-in page; the main app signs in from its landing screen. |
 | `frontend/templates/admin.html` | User administration, audit log, backup/restore (GSO-OIC only). |
 | `frontend/static/css/app.css` | All application styles, themes, print styles, and responsive rules. |

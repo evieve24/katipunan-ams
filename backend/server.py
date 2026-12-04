@@ -36,6 +36,7 @@ from __future__ import annotations
 import sys
 
 from api import AMSServer, Handler
+from build_templates import build as build_templates
 from config import (
     DB_HOST,
     DB_NAME,
@@ -61,6 +62,9 @@ __all__ = [
 
 
 def main() -> None:
+    # Rebuild index.html from frontend/templates/partials so the served page
+    # always matches the separated source files.
+    build_templates()
     init_db()
     try:
         server = AMSServer((HOST, PORT), Handler)

@@ -1,0 +1,53 @@
+    <!-- REPORTS VIEW -->
+    <div class="view" id="view-reports">
+      <button class="back-btn" onclick="goHome()">← Back to Dashboard</button>
+      <h2 class="section-title">📊 Reports Center</h2>
+      <div class="reports-grid">
+        <div class="report-card" onclick="printReportServiceable()">
+          <div class="rc-icon">✅</div>
+          <div class="rc-title">Serviceable Assets Report</div>
+          <div class="rc-desc">All serviceable assets — PPE (₱50,000+) and Semi-Expendable (below ₱50,000)</div>
+          <button class="rc-btn green">Print Report</button>
+        </div>
+        <div class="report-card" onclick="printReportUnserviceable()">
+          <div class="rc-icon">❌</div>
+          <div class="rc-title">Unserviceable Assets Report</div>
+          <div class="rc-desc">Under maintenance, damaged, unserviceable, lost, and missing assets with acquisition date and amount</div>
+          <button class="rc-btn red">Print Report</button>
+        </div>
+        <div class="report-card" onclick="openReportByOfficeModal()">
+          <div class="rc-icon">🏢</div>
+          <div class="rc-title">Report by Office</div>
+          <div class="rc-desc">Serviceable and unserviceable assets grouped by office with amounts</div>
+          <button class="rc-btn blue">Print Report</button>
+        </div>
+        <div class="report-card" onclick="printPPEReport()">
+          <div class="rc-icon">🏷️</div>
+          <div class="rc-title">PPE Report (₱50,000 & Above)</div>
+          <div class="rc-desc">Property, Plant &amp; Equipment with acquisition date and purchase amount</div>
+          <button class="rc-btn gold">Print Report</button>
+        </div>
+        <div class="report-card" onclick="printSemiExpendableReport()">
+          <div class="rc-icon">📦</div>
+          <div class="rc-title">Semi-Expendable Report (Below ₱50,000)</div>
+          <div class="rc-desc">Semi-expendable items with acquisition date and purchase amount</div>
+          <button class="rc-btn orange">Print Report</button>
+        </div>
+        <div class="report-card" onclick="printOverallReport()">
+          <div class="rc-icon">🗂️</div>
+          <div class="rc-title">Equipment Master List</div>
+          <div class="rc-desc">Complete printed inventory of every asset across all offices</div>
+          <button class="rc-btn navy">Print Report</button>
+        </div>
+        <div class="report-card" onclick="showProcurementForecast()">
+          <div class="rc-icon">🛒</div>
+          <div class="rc-title">Procurement Forecast Report</div>
+          <div class="rc-desc">Assets that may need replacement, ranked by priority — based on condition, remaining useful life, repair history and maintenance cost</div>
+          <div class="rc-actions">
+            <button class="rc-btn navy" onclick="event.stopPropagation();showProcurementForecast()">Open Forecast</button>
+            <button class="rc-btn green" onclick="event.stopPropagation();pfPrintReport()">Print Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+

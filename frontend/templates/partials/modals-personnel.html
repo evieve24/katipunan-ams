@@ -1,0 +1,49 @@
+<!-- EDIT PERSONAL INFO MODAL -->
+<div class="modal-overlay" id="editPersonalModal">
+  <div class="modal-box" style="max-width:480px;max-height:90vh;overflow-y:auto;text-align:left;">
+    <button class="modal-close" onclick="document.getElementById('editPersonalModal').classList.remove('open')">✕</button>
+    <div class="modal-title">✏️ Edit Personal Information</div>
+    <div class="modal-sub" id="editPersonalStaffName">Update staff personal details</div>
+    <input type="hidden" id="editPersonalStaffId">
+    <div class="modal-form-grid">
+      <div class="modal-form-row"><label>Full Name</label><input id="editPersonalName" placeholder="Full name"></div>
+      <div class="modal-form-row"><label>Position / Title</label><input id="editPersonalPos" placeholder="e.g. Civil Engineer III"></div>
+      <div class="modal-form-row"><label>Age</label><input type="number" id="editPersonalAge" min="18" max="80" placeholder="Age"></div>
+      <div class="modal-form-row"><label>Address</label><input id="editPersonalAddress" placeholder="Barangay, City"></div>
+      <div class="modal-form-row"><label>Contact Number</label><input id="editPersonalContact" placeholder="09XXXXXXXXX"></div>
+      <div class="modal-form-row"><label>Years of Service</label><input type="number" id="editPersonalYos" min="0" placeholder="Years"></div>
+    </div>
+    <div class="modal-form-row"><label>Gender</label>
+      <select id="editPersonalGender">
+        <option value="F">Female</option>
+        <option value="M">Male</option>
+      </select>
+    </div>
+    <div class="modal-form-row"><label>Employment Status</label>
+      <select id="editPersonalStatus">
+        <option value="Active">Active</option>
+        <option value="On Leave">On Leave</option>
+        <option value="Inactive">Inactive</option>
+        <option value="Resigned">Resigned</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:14px;">
+      <button class="action-btn cancel" onclick="document.getElementById('editPersonalModal').classList.remove('open')">✕ Cancel</button>
+      <button class="action-btn edit" onclick="savePersonalInfo()" style="padding:6px 16px">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALERTS MODAL -->
+<div class="modal-overlay" id="alertsModal">
+  <div class="modal-box" style="text-align:left;max-width:520px;">
+    <button class="modal-close" onclick="document.getElementById('alertsModal').classList.remove('open')">✕</button>
+    <div class="modal-title">🔔 Equipment Alerts</div>
+    <div class="modal-sub">Items needing attention across all offices</div>
+    <div class="am-list" id="alertsModalContent"></div>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="modal-btn modal-btn-secondary" onclick="document.getElementById('alertsModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+

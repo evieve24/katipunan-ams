@@ -1,0 +1,24 @@
+    <!-- LIFE CYCLE MONITORING VIEW -->
+    <div class="view" id="view-lifecycle">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <button class="back-btn" style="margin-bottom:0" onclick="goHome()">← Back to Dashboard</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="pf-btn primary" onclick="showProcurementForecast()">🛒 Procurement Forecast →</button>
+        </div>
+      </div>
+      <h2 class="section-title">♻️ Asset Life Cycle Monitoring</h2>
+      <p class="section-subtitle">Follow each asset from acquisition and assignment through maintenance, repair and useful life to possible replacement</p>
+      <div id="lcTracked" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
+      <div id="lcDemoNote" style="display:none;font-size:0.72rem;margin:-4px 0 12px;color:var(--text-light)">ℹ️ Acquisition dates, useful life, amounts and repair records are <b>example data</b> for demonstration. <a href="#" onclick="lcClearDemo();return false" style="color:var(--gold)">Remove example data</a></div>
+      <div id="lcSummary" class="pf-cards"></div>
+      <div class="pf-toolbar">
+        <div class="f"><label>Life cycle stage</label>
+          <select id="lcStageSel" onchange="lcSet('stage',this.value)">
+            <option value="all">All stages</option><option value="inservice">In service</option><option value="near">Near end of life</option><option value="repair">Under maintenance / repair</option><option value="eol">End of life</option><option value="lost">Lost / missing</option><option value="nodata">No life cycle data</option>
+          </select></div>
+        <div class="f"><label>Search</label><input type="search" id="lcQ" placeholder="Asset, owner, ID…" oninput="lcSet('q',this.value)"></div>
+      </div>
+      <div class="pf-table-wrap"><div id="lcTable"></div></div>
+      <details class="pf-method" id="lcMethod"></details>
+    </div>
+

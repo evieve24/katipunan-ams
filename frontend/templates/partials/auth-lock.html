@@ -1,0 +1,92 @@
+<!-- ── SCREEN LOCK TYPE CHOOSER (first-run & on-demand) ── -->
+<div id="lockTypeChooser" style="display:none;position:fixed;inset:0;z-index:10500;background:rgba(5,10,25,0.92);backdrop-filter:blur(10px);align-items:center;justify-content:center;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:38px 32px 32px;max-width:400px;width:92%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.6);">
+    <div style="font-size:2rem;margin-bottom:8px;">🔐</div>
+    <div class="ltc-title" style="font-size:1.1rem;font-weight:800;color:var(--text-dark);margin-bottom:4px;">Screen Lock Type</div>
+    <div class="ltc-sub" style="font-size:0.78rem;color:var(--text-mid);margin-bottom:24px;line-height:1.5;">Choose your preferred screen lock method to secure your account.</div>
+
+    <!-- PIN option -->
+    <div id="lt-pin-card" onclick="selectLockTypeCard('pin')" style="background:rgba(201,168,76,0.12);border:2px solid var(--gold);border-radius:12px;padding:18px 20px;margin-bottom:12px;cursor:pointer;text-align:left;transition:all .2s;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:1.6rem;">🔢</div>
+        <div>
+          <div style="font-size:0.88rem;font-weight:700;color:var(--gold);">PIN</div>
+          <div style="font-size:0.72rem;color:var(--text-mid);margin-top:2px;">Secure your account with a 6–12 digit PIN.</div>
+        </div>
+        <div id="lt-pin-check" style="margin-left:auto;font-size:1.1rem;color:var(--gold);">✔</div>
+      </div>
+    </div>
+
+    <!-- Password option -->
+    <div id="lt-pw-card" onclick="selectLockTypeCard('password')" style="background:var(--bg);border:2px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:28px;cursor:pointer;text-align:left;transition:all .2s;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:1.6rem;">🔑</div>
+        <div>
+          <div style="font-size:0.88rem;font-weight:700;color:var(--text-dark);">Password</div>
+          <div style="font-size:0.72rem;color:var(--text-mid);margin-top:2px;">Secure your account with your username and password.</div>
+        </div>
+        <div id="lt-pw-check" style="margin-left:auto;font-size:1.1rem;color:var(--gold);display:none;">✔</div>
+      </div>
+    </div>
+
+    <!-- Continue button -->
+    <button onclick="ltContinue()" style="width:100%;padding:13px;border-radius:10px;background:var(--gold);color:#1a1200;font-weight:800;font-size:0.88rem;border:none;cursor:pointer;font-family:inherit;letter-spacing:.03em;">
+      Continue →
+    </button>
+  </div>
+</div>
+
+<!-- ── PASSWORD SETUP SCREEN (shown after choosing Password on first run) ── -->
+<div id="pwSetupScreen" style="display:none;position:fixed;inset:0;z-index:10400;background:rgba(5,10,25,0.92);backdrop-filter:blur(10px);align-items:center;justify-content:center;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:36px 30px 30px;max-width:400px;width:92%;box-shadow:0 30px 80px rgba(0,0,0,0.6);">
+    <div style="font-size:1.8rem;text-align:center;margin-bottom:8px;">🔑</div>
+    <div style="font-size:1rem;font-weight:800;color:var(--text-dark);text-align:center;margin-bottom:4px;">Set Up Password</div>
+    <div style="font-size:0.75rem;color:var(--text-mid);text-align:center;margin-bottom:20px;line-height:1.5;">Enter your username and password to set up the screen lock.</div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <label style="font-size:0.72rem;color:var(--text-mid);font-weight:600;display:block;margin-bottom:4px;">Username</label>
+        <input id="lt-username" type="text" placeholder="Enter your username" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit;box-sizing:border-box;">
+      </div>
+      <div>
+        <label style="font-size:0.72rem;color:var(--text-mid);font-weight:600;display:block;margin-bottom:4px;">Password</label>
+        <div style="position:relative;">
+          <input id="lt-pw1" type="password" placeholder="Enter your password" oninput="checkLtPwReqs()" style="width:100%;padding:10px 44px 10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit;box-sizing:border-box;">
+          <button onclick="toggleLtPw1Visibility()" id="ltPw1EyeBtn" title="Show/Hide Password"
+            style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.25);border-radius:6px;cursor:pointer;padding:4px 6px;color:var(--gold-dim,#a07c2a);display:flex;align-items:center;justify-content:center;transition:background .18s,border-color .18s,color .18s;"
+            onmouseover="this.style.background='rgba(201,168,76,0.2)';this.style.borderColor='var(--gold)';this.style.color='var(--gold)';"
+            onmouseout="this.style.background='rgba(201,168,76,0.08)';this.style.borderColor='rgba(201,168,76,0.25)';this.style.color='var(--gold-dim,#a07c2a)';">
+            <svg id="ltPw1EyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div>
+        <label style="font-size:0.72rem;color:var(--text-mid);font-weight:600;display:block;margin-bottom:4px;">Confirm Password</label>
+        <div style="position:relative;">
+          <input id="lt-pw2" type="password" placeholder="Re-enter your password" style="width:100%;padding:10px 44px 10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit;box-sizing:border-box;">
+          <button onclick="toggleLtPw2Visibility()" id="ltPw2EyeBtn" title="Show/Hide Password"
+            style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.25);border-radius:6px;cursor:pointer;padding:4px 6px;color:var(--gold-dim,#a07c2a);display:flex;align-items:center;justify-content:center;transition:background .18s,border-color .18s,color .18s;"
+            onmouseover="this.style.background='rgba(201,168,76,0.2)';this.style.borderColor='var(--gold)';this.style.color='var(--gold)';"
+            onmouseout="this.style.background='rgba(201,168,76,0.08)';this.style.borderColor='rgba(201,168,76,0.25)';this.style.color='var(--gold-dim,#a07c2a)';">
+            <svg id="ltPw2EyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <div style="font-size:0.7rem;color:var(--text-mid);font-weight:700;margin-bottom:6px;">Password Requirements:</div>
+        <div id="lt-req-len"  style="font-size:0.68rem;color:var(--text-light);margin-bottom:2px;">○ At least 8 characters long</div>
+        <div id="lt-req-case" style="font-size:0.68rem;color:var(--text-light);margin-bottom:2px;">○ Include uppercase and lowercase letters</div>
+        <div id="lt-req-num"  style="font-size:0.68rem;color:var(--text-light);margin-bottom:2px;">○ Include a number</div>
+        <div id="lt-req-spec" style="font-size:0.68rem;color:var(--text-light);">○ Include a special character</div>
+      </div>
+      <div id="lt-pw-err" style="font-size:0.72rem;color:var(--red);min-height:16px;"></div>
+      <button onclick="ltPwDone()" style="padding:12px;border-radius:10px;background:var(--gold);color:#1a1200;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;font-family:inherit;">✅ Set Password</button>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,129 @@
+<!-- ADD EQUIPMENT MODAL -->
+<div class="modal-overlay" id="addEquipmentModal">
+  <div class="modal-box" style="max-width:520px;max-height:90vh;overflow-y:auto;text-align:left;">
+    <button class="modal-close" onclick="document.getElementById('addEquipmentModal').classList.remove('open')">✕</button>
+    <div class="modal-title">➕ Add Equipment</div>
+    <div class="modal-sub" id="addEqStaffName">Adding equipment for staff</div>
+    <div class="modal-form-grid">
+      <div class="modal-form-row"><label>Item ID</label><input id="addEqId" placeholder="Auto (e.g. LAP-0001)" readonly aria-readonly="true" style="cursor:default"><div style="font-size:0.63rem;color:var(--text-light);margin-top:3px">Automatically generated from the equipment type.</div></div>
+      <div class="modal-form-row"><label>Equipment</label><input id="addEqName" placeholder="e.g. Desktop Computer" oninput="autoFillAddEqId()"></div>
+      <div class="modal-form-row"><label>Description</label><input id="addEqDesc" placeholder="Short description of the asset"></div>
+      <div class="modal-form-row"><label>Brand</label><input id="addEqBrand" placeholder="e.g. Dell"></div>
+      <div class="modal-form-row"><label>Model</label><input id="addEqModel" placeholder="e.g. OptiPlex 7010"></div>
+      <div class="modal-form-row"><label>Serial No.</label><input id="addEqSerial" placeholder="Serial No."></div>
+      <div class="modal-form-row"><label>Expected Useful Life (yrs)</label><input type="number" min="1" max="60" step="1" id="addEqLife" placeholder="Default by type"></div>
+      <div class="modal-form-row"><label>Acquired</label><input type="date" id="addEqAcquired"></div>
+      <div class="modal-form-row"><label>Amount (₱)</label><input type="number" min="0" step="0.01" id="addEqAmount" placeholder="0.00" oninput="autoSetCategory('addEqAmount','addEqCategory','addEqCategoryDisplay')"></div>
+      <div class="modal-form-row"><label>Category</label>
+        <input type="hidden" id="addEqCategory" value="">
+        <div id="addEqCategoryDisplay" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-light);font-size:0.82rem;min-height:34px;display:flex;align-items:center;font-style:italic">— Enter amount to auto-set —</div>
+      </div>
+      <div class="modal-form-row"><label>📍 Location</label>
+        <input id="addEqLocation" readonly placeholder="Auto-set from personnel's office" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;cursor:default">
+        <div style="font-size:0.63rem;color:var(--text-light);margin-top:3px">Automatically set from the personnel's office.</div>
+      </div>
+      <div class="modal-form-row" style="grid-column:1/-1"><label>⚙️ Status</label>
+        <select id="addEqStatus" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
+          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
+        </select>
+      </div>
+    </div>
+    <input type="hidden" id="addEqCalibration"><input type="hidden" id="addEqExpiration"><input type="hidden" id="addEqRemarks">
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:14px;">
+      <button class="action-btn cancel" onclick="document.getElementById('addEquipmentModal').classList.remove('open')">✕ Cancel</button>
+      <button class="action-btn add" onclick="saveAddEquipment()" style="padding:6px 16px">✅ Save Equipment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ASSET FROM SCANNED QR (offline-first) -->
+<div class="modal-overlay" id="scannerAddAssetModal">
+  <div class="modal-box" style="max-width:480px;text-align:left;max-height:90vh;overflow-y:auto;">
+    <button class="modal-close" onclick="closeScannerAddAssetModal()">✕</button>
+    <div class="modal-title">➕ Add Asset from Scan</div>
+    <div class="modal-sub">Saved on this phone first. It syncs automatically when internet returns.</div>
+    <div class="modal-form-grid">
+      <div class="modal-form-row"><label>Item ID</label><input id="scanAddAssetId" readonly></div>
+      <div class="modal-form-row"><label>Equipment</label><input id="scanAddAssetName" placeholder="e.g. Laptop"></div>
+      <div class="modal-form-row"><label>Brand</label><input id="scanAddAssetBrand" placeholder="e.g. Dell"></div>
+      <div class="modal-form-row"><label>Model</label><input id="scanAddAssetModel" placeholder="e.g. Latitude 5540"></div>
+      <div class="modal-form-row"><label>Serial No.</label><input id="scanAddAssetSerial" placeholder="Serial number"></div>
+      <div class="modal-form-row"><label>Status</label>
+        <select id="scanAddAssetStatus">
+          <option>Serviceable</option><option>Damaged</option><option>Unserviceable</option><option>Lost</option><option>Missing</option>
+        </select>
+      </div>
+      <div class="modal-form-row"><label>Location</label><input id="scanAddAssetLocation" placeholder="Office / room"></div>
+      <div class="modal-form-row"><label>Accountable Person</label>
+        <select id="scanAddAssetOwner"><option value="__unassigned__">Unassigned (Scanner Intake)</option></select>
+      </div>
+      <div class="modal-form-row"><label>Amount (₱)</label><input id="scanAddAssetAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" oninput="autoSetCategory('scanAddAssetAmount','scanAddAssetCategory','scanAddAssetCategoryDisplay')"></div>
+      <div class="modal-form-row"><label>Acquired Date</label><input id="scanAddAssetAcquired" type="date"></div>
+      <div class="modal-form-row"><label>Remarks</label><input id="scanAddAssetRemarks" placeholder="Optional"></div>
+    </div>
+    <input type="hidden" id="scanAddAssetCategory">
+    <div id="scanAddAssetCategoryDisplay" class="pf-sub" style="margin:2px 0 12px;">— Enter amount to auto-set —</div>
+    <div style="font-size:0.7rem;color:var(--text-light);line-height:1.45;margin-bottom:14px;">Only use this for an asset that is not yet in the system. The scanned QR details are prefilled.</div>
+    <div style="display:flex;gap:7px;justify-content:flex-end;">
+      <button class="action-btn cancel" onclick="closeScannerAddAssetModal()">✕ Cancel</button>
+      <button class="action-btn add" onclick="saveScannedAsset()" style="padding:6px 16px">✅ Save Asset</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT EQUIPMENT MODAL -->
+<div class="modal-overlay" id="editEquipmentModal">
+  <div class="modal-box" style="max-width:520px;max-height:90vh;overflow-y:auto;text-align:left;">
+    <button class="modal-close" onclick="document.getElementById('editEquipmentModal').classList.remove('open')">✕</button>
+    <div class="modal-title">✏️ Edit Equipment</div>
+    <input type="hidden" id="editEqStaffId"><input type="hidden" id="editEqOrigId">
+    <div class="modal-form-grid">
+      <div class="modal-form-row"><label>Item ID</label><input id="editEqId"></div>
+      <div class="modal-form-row"><label>Equipment</label><input id="editEqName"></div>
+      <div class="modal-form-row"><label>Brand</label><input id="editEqBrand"></div>
+      <div class="modal-form-row"><label>Model</label><input id="editEqModel"></div>
+      <div class="modal-form-row"><label>Serial No.</label><input id="editEqSerial"></div>
+      <div class="modal-form-row"><label>Expected Useful Life (yrs)</label><input type="number" min="1" max="60" step="1" id="editEqLife" placeholder="Default by type"></div>
+      <div class="modal-form-row"><label>Acquired</label><input type="date" id="editEqAcquired"></div>
+      <div class="modal-form-row"><label>Amount (₱)</label><input type="number" min="0" step="0.01" id="editEqAmount" placeholder="0.00" oninput="autoSetCategory('editEqAmount','editEqCategory','editEqCategoryDisplay')"></div>
+      <div class="modal-form-row"><label>Category</label>
+        <input type="hidden" id="editEqCategory" value="">
+        <div id="editEqCategoryDisplay" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-light);font-size:0.82rem;min-height:34px;display:flex;align-items:center;font-style:italic">— Enter amount to auto-set —</div>
+      </div>
+      <div class="modal-form-row"><label>📍 Location</label>
+        <select id="editEqLocation" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
+          <option>Not Set</option><option>Admin Office</option><option>Mayor's Office</option><option>Budget Office</option>
+          <option>Accounting Office</option><option>Engineering Office</option><option>Treasurer's Office</option>
+          <option>GSO</option><option>RHU</option><option>Civil Registrar</option><option>HR</option>
+          <option>Municipal Planning & Dev. Office</option><option>LDRRMO</option><option>PNP Office</option>
+          <option>BFP Office</option><option>Motorpool</option><option>DSWD</option><option>MSWD</option>
+          <option>Water System</option><option>Market Office</option>
+        </select>
+      </div>
+      <div class="modal-form-row" style="grid-column:1/-1">
+        <label>📍 Registered Coordinates</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="editEqRegDisplay" readonly placeholder="Not available" style="flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.78rem">
+          <button type="button" class="settings-btn" onclick="captureRegisteredLocation()" style="white-space:nowrap">Use current location</button>
+        </div>
+        <div id="editEqRegMsg" style="font-size:0.7rem;color:var(--text-light);margin-top:4px"></div>
+        <input type="hidden" id="editEqRegLat"><input type="hidden" id="editEqRegLng">
+        <input type="hidden" id="editEqRegAcc"><input type="hidden" id="editEqRegAt">
+      </div>
+      <div class="modal-form-row" style="grid-column:1/-1"><label>⚙️ Status</label>
+        <select id="editEqStatus" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
+          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
+        </select>
+      </div>
+      <div class="modal-form-row" style="grid-column:1/-1"><label>📝 Remarks</label>
+        <input id="editEqRemarks" placeholder="Optional notes or remarks" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem;font-family:inherit">
+      </div>
+    </div>
+    <input type="hidden" id="editEqCalibration"><input type="hidden" id="editEqExpiration">
+    <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:14px;">
+      <button class="action-btn cancel" onclick="document.getElementById('editEquipmentModal').classList.remove('open')">✕ Cancel</button>
+      <button class="action-btn edit" onclick="saveEditEquipment()" style="padding:6px 16px">✏️ Save Changes</button>
+    </div>
+  </div>
+</div>
+
