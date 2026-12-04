@@ -3477,7 +3477,7 @@ function openAddEquipmentModal(staffId){
   document.getElementById('addEquipmentModal').classList.add('open');
 }
 
-function saveAddEquipment(){
+async function saveAddEquipment(){
   const idEl=document.getElementById('addEqId');
   const name=document.getElementById('addEqName').value.trim();
   if(!name){alert('Equipment Name is required.');return;}
@@ -3512,11 +3512,32 @@ function saveAddEquipment(){
     expirationDate:document.getElementById('addEqExpiration').value||'',
     remarks:document.getElementById('addEqRemarks').value.trim()||''
   };
-  for(const list of Object.values(staffData)){
+  let targetDept=null,targetStaff=null;
+  for(const[dept,list]of Object.entries(staffData)){
     if(!Array.isArray(list))continue;
-    const s=list.find(x=>x.id===addEqTargetStaffId);
-    if(s){s.equipment=s.equipment||[];s.equipment.push(newEq);break;}
+    const found=list.find(x=>x.id===addEqTargetStaffId);
+    if(found){targetDept=dept;targetStaff=found;break;}
   }
+  if(!targetStaff){alert('Select a staff member in an office first.');return;}
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/assets',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({dept:targetDept,staffId:targetStaff.id,asset:newEq})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not add this asset.');return;}
+    }catch(e){
+      alert('Could not add this asset. Check the server connection and try again.');
+      return;
+    }
+  }
+  targetStaff.equipment=targetStaff.equipment||[];
+  targetStaff.equipment.push(newEq);
   if(typeof persistAssets==='function')persistAssets();
   document.getElementById('addEquipmentModal').classList.remove('open');
   logAction(`Added equipment ${id} (${name})`);

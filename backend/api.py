@@ -422,24 +422,16 @@ class Handler(BaseHTTPRequestHandler):
                 path == "/api/auth/logout"
                 or path == "/api/auth/password"
                 or path == "/api/reports"
+                or path == "/api/officehead/assets"
                 or path == "/api/notifications/read-all"
                 or (
                     path.startswith("/api/notifications/")
                     and path.endswith("/read")
                 )
             )
-            # The Office Head may append to the shared activity log, but may
-            # not change assets, staff, scans, users, or backups.
-            if (not allowed and path == "/api/state"
-                    and method in ("PUT", "POST")):
-                body = self._read_json()
-                if body is None:
-                    return
-                if isinstance(body, dict):
-                    updates = body.get("updates")
-                    if (isinstance(updates, dict) and updates
-                            and set(updates).issubset({"mets_log"})):
-                        allowed = True
+            # The Office Head may add an asset inside their own office through
+            # the dedicated route, but may not upload shared state or edit/
+            # delete assets, staff, scans, users, or backups.
             if not allowed:
                 self._error(
                     403,
@@ -478,6 +470,8 @@ class Handler(BaseHTTPRequestHandler):
             self._api_state_reset(user)
         elif path == "/api/assets" and method == "GET":
             self._api_assets(user, query)
+        elif path == "/api/officehead/assets" and method == "POST":
+            self._api_officehead_asset_create(user)
         elif path == "/api/scans" and method == "POST":
             self._api_scan_create(user)
         elif path == "/api/scans" and method == "GET":
@@ -1335,6 +1329,130 @@ class Handler(BaseHTTPRequestHandler):
             )
             item = find_asset(current_state, asset_id)
             self._json(200, {"ok": True, "asset": item, "updated_at": now})
+        finally:
+            con.close()
+
+    def _api_officehead_asset_create(self, user) -> None:
+        office = _office_scope(user)
+        if not office:
+            self._error(403, "Only Municipal Office Head accounts can use this route")
+            return
+        body = self._read_json()
+        if body is None:
+            return
+        raw_asset = body.get("asset") if isinstance(body, dict) else None
+        if not isinstance(raw_asset, dict):
+            self._error(400, "Asset details are required")
+            return
+        dept = str(body.get("dept") or "").strip()
+        staff_id = str(body.get("staffId") or "").strip()
+        if dept_office_key(dept) != office:
+            self._error(403, "You can only add assets inside your own office")
+            return
+        asset_id = str(raw_asset.get("id") or "").strip()
+        name = str(raw_asset.get("name") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{2,60}", asset_id):
+            self._error(400, "Asset ID is invalid")
+            return
+        if not name:
+            self._error(400, "Equipment name is required")
+            return
+        status = str(raw_asset.get("status") or "Serviceable").strip()
+        if status not in (
+            "Serviceable",
+            "Under Maintenance",
+            "Damaged",
+            "Unserviceable",
+            "Lost",
+            "Missing",
+        ):
+            self._error(400, "Invalid asset status")
+            return
+
+        def bounded(key: str, limit: int, default: str = "") -> str:
+            value = raw_asset.get(key)
+            if value is None:
+                value = default
+            return str(value).strip()[:limit]
+
+        asset = {
+            "id": asset_id,
+            "name": name[:200],
+            "description": bounded("description", 500),
+            "brand": bounded("brand", 120, "—"),
+            "model": bounded("model", 120),
+            "serial": bounded("serial", 120, "N/A"),
+            "status": status,
+            "location": bounded("location", 250),
+            "category": bounded("category", 40),
+            "acquiredDate": bounded("acquiredDate", 40),
+            "usefulLife": bounded("usefulLife", 20),
+            "amount": bounded("amount", 40),
+            "calibrationDate": bounded("calibrationDate", 40),
+            "expirationDate": bounded("expirationDate", 40),
+            "remarks": bounded("remarks", 500),
+        }
+        for key in ("regLat", "regLng"):
+            value = raw_asset.get(key)
+            if isinstance(value, (int, float)):
+                asset[key] = float(value)
+
+        con = connect()
+        try:
+            before_state = get_state(con)
+            staff = state_json(before_state, "mets_staffdata", {})
+            people = staff.get(dept) if isinstance(staff, dict) else None
+            person = next(
+                (
+                    item
+                    for item in (people if isinstance(people, list) else [])
+                    if isinstance(item, dict) and item.get("id") == staff_id
+                ),
+                None,
+            )
+            if person is None:
+                self._error(400, "Select a custodian from your office")
+                return
+            duplicate = con.execute(
+                "SELECT 1 FROM assets WHERE asset_id = %s", (asset_id,)
+            ).fetchone()
+            if duplicate:
+                self._error(409, f"Asset ID already exists: {asset_id}")
+                return
+            person.setdefault("equipment", []).append(asset)
+            now = iso_now()
+            con.execute(
+                "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
+                " VALUES ('mets_staffdata',%s,%s,%s)"
+                " ON DUPLICATE KEY UPDATE `value`=VALUES(`value`),"
+                " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
+                (
+                    json.dumps(staff, ensure_ascii=False),
+                    now,
+                    user["id"],
+                ),
+            )
+            after_state = get_state(con)
+            sync_erd(con, after_state, user["id"])
+            events = diff_state(before_state, after_state)
+            notify_entries = insert_notifications(con, events, user)
+            audit(
+                con,
+                user,
+                "officehead_asset_added",
+                f"{asset_id} ({name}) for {dept}/{staff_id}",
+                self._client_ip(),
+            )
+            con.commit()
+            publish_notifications(notify_entries)
+            hub.broadcast(
+                {
+                    "type": "state",
+                    "version": self._version_from_state(after_state),
+                    "updated_at": now,
+                }
+            )
+            self._json(200, {"ok": True, "asset": asset, "updated_at": now})
         finally:
             con.close()
 
