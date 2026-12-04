@@ -741,6 +741,37 @@ window.resetPasswordCredentials=function(){
       else if(o&&c.indexOf("showOffices('municipal')")>-1)hide=o!=='municipal';
       if(hide!==null)n.style.display=hide?'none':'';
     });
+    // Office Head sidebar: hide the department groups and show one direct
+    // link to the assigned office instead of the full office directory.
+    const groupsWrap=document.getElementById('sidebar-nav-groups');
+    if(groupsWrap){
+      const groups=Array.from(groupsWrap.children).filter(el=>el.classList&&el.classList.contains('nav-group'));
+      let direct=document.getElementById('officeheadDirectOffice');
+      if(u.perm==='officehead'){
+        groups.forEach(g=>{g.style.display='none';});
+        const oid=u.office||myOffice();
+        const source=Array.from(groupsWrap.querySelectorAll('.nav-item[onclick]')).find(n=>{
+          const c=n.getAttribute('onclick')||'';
+          return oid==='municipal'?c.indexOf("showOffices('municipal')")>-1:c.indexOf("showOfficeDept('"+oid+"')")>-1;
+        });
+        if(source){
+          if(!direct){
+            direct=document.createElement('div');
+            direct.id='officeheadDirectOffice';
+            direct.className='nav-item officehead-direct-office';
+            groupsWrap.insertBefore(direct,groupsWrap.firstChild);
+          }
+          const html=source.innerHTML;
+          if(direct.innerHTML!==html)direct.innerHTML=html;
+          const oc=source.getAttribute('onclick')||'';
+          if(direct.getAttribute('onclick')!==oc)direct.setAttribute('onclick',oc);
+          direct.style.display='';
+        }
+      }else{
+        groups.forEach(g=>{g.style.display='';});
+        if(direct)direct.remove();
+      }
+    }
     document.querySelectorAll('#view-reports .report-card').forEach(c=>{const k=c.getAttribute('onclick')||'';
       if(k.indexOf('showProcurementForecast')>-1)c.style.display=can('view:forecast')?'':'none';});
     const pf=$('pfDashCard');if(pf)pf.style.display=can('view:forecast')?'':'none';
@@ -755,6 +786,8 @@ window.resetPasswordCredentials=function(){
     const maintenanceOnly=inspector||officeHead;
     const recordsPanel=document.getElementById('dashRecordsPanel');
     if(recordsPanel)recordsPanel.style.display=(inspector||gsoStaff||officeHead)?'none':'';
+    const dashOffices=document.getElementById('dashOfficesSection');
+    if(dashOffices)dashOffices.style.display=officeHead?'none':'';
     const settingsNav=Array.from(document.querySelectorAll('.nav-item[onclick]')).find(n=>(n.getAttribute('onclick')||'').indexOf('showSettings()')>-1);
     const settingsLabel=settingsNav?settingsNav.querySelector('.label'):null;
     if(settingsLabel)settingsLabel.textContent=gsoStaff?'Backup':'Settings';
