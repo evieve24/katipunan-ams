@@ -3675,50 +3675,68 @@ async function captureRegisteredLocation(){
   if(msg)msg.textContent='Captured: '+lat.toFixed(5)+', '+lng.toFixed(5)+' (±'+loc.acc+'m). Click Save Changes to store.';
 }
 
-function saveEditEquipment(){
+async function saveEditEquipment(){
   const staffId=document.getElementById('editEqStaffId').value;
   const origId=document.getElementById('editEqOrigId').value;
-  for(const list of Object.values(staffData)){
+  let targetDept=null,targetStaff=null,eq=null;
+  for(const[dept,list]of Object.entries(staffData)){
     if(!Array.isArray(list))continue;
-    for(const s of list){
-      if(s.id===staffId&&s.equipment){
-        const eq=s.equipment.find(e=>e.id===origId);
-        if(eq){
-          eq.id=document.getElementById('editEqId').value.trim()||origId;
-          eq.name=document.getElementById('editEqName').value.trim()||eq.name;
-          eq.brand=document.getElementById('editEqBrand').value.trim()||eq.brand;
-          eq.model=(document.getElementById('editEqModel')||{}).value?.trim()||'';
-          eq.serial=document.getElementById('editEqSerial').value.trim()||eq.serial;
-          eq.status=document.getElementById('editEqStatus').value;
-          eq.amount=document.getElementById('editEqAmount').value.trim();
-          eq.category=(()=>{const amt=parseFloat(eq.amount)||0;return amt>=50000?'PPE':'Semi-Expendable';})();
-          eq.location=document.getElementById('editEqLocation').value;
-          eq.acquiredDate=document.getElementById('editEqAcquired').value||eq.acquiredDate||'';
-          eq.usefulLife=parseFloat(document.getElementById('editEqLife').value)||'';
-          eq.calibrationDate=document.getElementById('editEqCalibration').value||eq.calibrationDate||'';
-          eq.expirationDate=document.getElementById('editEqExpiration').value||eq.expirationDate||'';
-          eq.remarks=document.getElementById('editEqRemarks').value.trim();
-          const regLatRaw=document.getElementById('editEqRegLat').value;
-          const regLngRaw=document.getElementById('editEqRegLng').value;
-          if(coordOk(regLatRaw)&&coordOk(regLngRaw)){
-            eq.regLat=Number(regLatRaw);
-            eq.regLng=Number(regLngRaw);
-            const regAcc=document.getElementById('editEqRegAcc').value;
-            if(regAcc!==''&&isFinite(Number(regAcc)))eq.regAcc=Number(regAcc);
-            const regAt=document.getElementById('editEqRegAt').value;
-            if(regAt)eq.regAt=regAt;
-          }
-          if(typeof persistAssets==='function')persistAssets();
-          document.getElementById('editEquipmentModal').classList.remove('open');
-          logAction(`Edited equipment ${origId} (${eq.name})`);
-          showSyncToast(`✏️ ${eq.name} updated`);
-          buildAlertsPanel();buildStatusChart();updateDashStats();
-          if(currentStaff)showProfile(currentStaff);
-          return;
-        }
-      }
+    const s=list.find(x=>x.id===staffId);
+    if(s&&s.equipment){
+      const found=s.equipment.find(e=>e.id===origId);
+      if(found){targetDept=dept;targetStaff=s;eq=found;break;}
     }
   }
+  if(!eq)return;
+  const amtText=document.getElementById('editEqAmount').value.trim();
+  const updates={
+    id:document.getElementById('editEqId').value.trim()||origId,
+    name:document.getElementById('editEqName').value.trim()||eq.name,
+    brand:document.getElementById('editEqBrand').value.trim()||eq.brand,
+    model:(document.getElementById('editEqModel')||{}).value?.trim()||'',
+    serial:document.getElementById('editEqSerial').value.trim()||eq.serial,
+    status:document.getElementById('editEqStatus').value,
+    amount:amtText,
+    category:(()=>{const amt=parseFloat(amtText)||0;return amt>=50000?'PPE':'Semi-Expendable';})(),
+    location:document.getElementById('editEqLocation').value,
+    acquiredDate:document.getElementById('editEqAcquired').value||eq.acquiredDate||'',
+    usefulLife:parseFloat(document.getElementById('editEqLife').value)||'',
+    calibrationDate:document.getElementById('editEqCalibration').value||eq.calibrationDate||'',
+    expirationDate:document.getElementById('editEqExpiration').value||eq.expirationDate||'',
+    remarks:document.getElementById('editEqRemarks').value.trim()
+  };
+  const regLatRaw=document.getElementById('editEqRegLat').value;
+  const regLngRaw=document.getElementById('editEqRegLng').value;
+  let regAcc=null,regAt='';
+  if(coordOk(regLatRaw)&&coordOk(regLngRaw)){
+    updates.regLat=Number(regLatRaw);
+    updates.regLng=Number(regLngRaw);
+    regAcc=document.getElementById('editEqRegAcc').value;
+    regAt=document.getElementById('editEqRegAt').value;
+  }
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/assets',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'edit',dept:targetDept,staffId:targetStaff.id,assetId:origId,asset:updates})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not update this asset.');return;}
+    }catch(e){alert('Could not update this asset. Check the server connection.');return;}
+  }
+  Object.assign(eq,updates);
+  if(regAcc!==null&&regAcc!==''&&isFinite(Number(regAcc)))eq.regAcc=Number(regAcc);
+  if(regAt)eq.regAt=regAt;
+  if(typeof persistAssets==='function')persistAssets();
+  document.getElementById('editEquipmentModal').classList.remove('open');
+  logAction(`Edited equipment ${origId} (${eq.name})`);
+  showSyncToast(`✏️ ${eq.name} updated`);
+  buildAlertsPanel();buildStatusChart();updateDashStats();
+  if(currentStaff)showProfile(currentStaff);
 }
 
 // ══════════════════════════════════════════════════════════

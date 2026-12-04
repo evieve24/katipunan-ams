@@ -170,7 +170,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | Inspection / verification views |
 | `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Asset operations, inventory, forecasting, backups, sync, add/edit personnel |
-| `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped views, add/edit personnel and sections, add assets |
+| `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped views, add/edit personnel, sections, and assets |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
 > disable, delete, and reset accounts from **User administration**, or allow a
@@ -543,9 +543,9 @@ under **User Administration**. When the Office Head signs in:
   only. If an office has no Office Head account yet, the GSO-OIC, Inspectorate,
   and GSO Staff representatives still receive the transaction.
 - Inside their own office, an Office Head can add and edit personnel, add and
-  edit office sections, and add assets to a custodian. These operations use
-  dedicated server routes. Editing or deleting assets, deleting personnel or
-  sections, and managing scans, users, or backups remains blocked. Their scoped
+  edit office sections, and add or edit assets for a custodian. These
+  operations use dedicated server routes. Deleting personnel, sections, or
+  assets, and managing scans, users, or backups remains blocked. Their scoped
   local copy is never uploaded over the full shared state.
 
 The seeded `officehead` account is a Mayor's Office demo account and follows
@@ -738,9 +738,8 @@ require `Authorization: Bearer <token>`.
 - All report generation is centralized in the Reports Center: serviceable, unserviceable, by office, overall master list, PPE, semi-expendable, and procurement forecast reports. Each report opens in a preview window and automatically opens the browser print dialog; click **Print Report** in the preview to print again or **Close** to cancel. In the print dialog, select a physical printer under **Destination** — choosing **Microsoft Print to PDF** saves a PDF file instead of printing. Only printers currently connected to the computer appear in that list.
 - Role-based permissions (GSO-OIC, Inspectorate, GSO Staff, Office Head).
   GSO Office Personnel can add and edit personnel records. Municipal Office
-  Heads can add/edit personnel and sections, and add assets, inside their own
-  office. Deleting personnel, sections, or assets remains restricted to the
-  GSO-OIC.
+  Heads can add/edit personnel, sections, and assets inside their own office.
+  Deleting personnel, sections, or assets remains restricted to the GSO-OIC.
 - Dark mode, search, backup/restore, sync center.
 - Search totals and a matching-assets summary by type for each search.
 - Server-side authentication, audit trail, and account administration.

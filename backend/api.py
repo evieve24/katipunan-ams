@@ -1391,9 +1391,14 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(raw_asset, dict):
             self._error(400, "Asset details are required")
             return
+        action = str(body.get("action") or "add").strip()
+        if action not in ("add", "edit"):
+            self._error(400, "Action must be add or edit")
+            return
         dept = str(body.get("dept") or "").strip()
         staff_id = str(body.get("staffId") or "").strip()
         asset_id = str(raw_asset.get("id") or "").strip()
+        original_id = str(body.get("assetId") or asset_id).strip()
         name = str(raw_asset.get("name") or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9._-]{2,60}", asset_id):
             self._error(400, "Asset ID is invalid")
@@ -1460,13 +1465,37 @@ class Handler(BaseHTTPRequestHandler):
             if person is None:
                 self._error(400, "Select a custodian from your office")
                 return
-            duplicate = con.execute(
-                "SELECT 1 FROM assets WHERE asset_id = %s", (asset_id,)
-            ).fetchone()
-            if duplicate:
-                self._error(409, f"Asset ID already exists: {asset_id}")
-                return
-            person.setdefault("equipment", []).append(asset)
+            if action == "add":
+                duplicate = con.execute(
+                    "SELECT 1 FROM assets WHERE asset_id = %s", (asset_id,)
+                ).fetchone()
+                if duplicate:
+                    self._error(409, f"Asset ID already exists: {asset_id}")
+                    return
+                person.setdefault("equipment", []).append(asset)
+                result = asset
+            else:
+                existing = next(
+                    (
+                        eq
+                        for eq in (person.get("equipment") or [])
+                        if isinstance(eq, dict)
+                        and eq.get("id") == original_id
+                    ),
+                    None,
+                )
+                if existing is None:
+                    self._error(404, f"Asset not found: {original_id}")
+                    return
+                if asset_id != original_id:
+                    duplicate = con.execute(
+                        "SELECT 1 FROM assets WHERE asset_id = %s", (asset_id,)
+                    ).fetchone()
+                    if duplicate:
+                        self._error(409, f"Asset ID already exists: {asset_id}")
+                        return
+                existing.update(asset)
+                result = existing
             now = iso_now()
             con.execute(
                 "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
@@ -1486,7 +1515,7 @@ class Handler(BaseHTTPRequestHandler):
             audit(
                 con,
                 user,
-                "officehead_asset_added",
+                f"officehead_asset_{action}ed",
                 f"{asset_id} ({name}) for {dept}/{staff_id}",
                 self._client_ip(),
             )
@@ -1499,7 +1528,7 @@ class Handler(BaseHTTPRequestHandler):
                     "updated_at": now,
                 }
             )
-            self._json(200, {"ok": True, "asset": asset, "updated_at": now})
+            self._json(200, {"ok": True, "asset": result, "updated_at": now})
         finally:
             con.close()
 
