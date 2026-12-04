@@ -63,6 +63,7 @@ INSPECTOR_EVENT_TYPES = {
 }
 OFFICE_HEAD_EVENT_TYPES = ASSET_EVENT_TYPES
 TRANSFER_EVENT_TYPES = {"asset_transferred", "transfer_updated"}
+FOUR_ROLE_EVENT_TYPES = TRANSFER_EVENT_TYPES | {"borrow_issued"}
 
 DEPT_OFFICE_EXACT = {
     "exec_asst": "mayors",
@@ -588,15 +589,16 @@ def _borrow_events(
         asset = assets.get(asset_id, {})
         changes = _new_record_changes(record, BORROW_FIELD_LABELS, fields)
         details = (
-            f"Borrower: {record.get('borrower', '—')}"
-            f" · Slip: {record.get('slip', '—')}"
-            f" · Date out: {record.get('dateOut', '—')}"
-            f" · Expected return: {record.get('expectedReturn', '—')}"
+            f"Borrower: {record.get('borrower', '-')}"
+            f" · Slip: {record.get('slip', '-')}"
+            f" · Office: {record.get('office', '-')}"
+            f" · Date out: {record.get('dateOut', '-')}"
+            f" · Expected return: {record.get('expectedReturn', '-')}"
         )
         events.append(
             _event(
                 "borrow_issued",
-                "Equipment borrowed / slip issued",
+                "Issuance slip issued",
                 asset_id,
                 asset.get("name") or _text(record.get("eqName")) or asset_id,
                 details,
@@ -794,8 +796,8 @@ def _user_receives_event(user: dict, event_type: str, offices: set[str]) -> bool
     return False
 
 
-def _transfer_recipients(users: list[dict], actor_id) -> list[int]:
-    """One account for each of the four roles, including the OIC actor."""
+def _four_role_recipients(users: list[dict], actor_id) -> list[int]:
+    """One account for each of the four roles, including the actor."""
     roles = ("oic", "inspector", "gsostaff", "officehead")
     preferred = {
         "oic": "admin",
@@ -831,8 +833,8 @@ def _transfer_recipients(users: list[dict], actor_id) -> list[int]:
 
 def _recipients_for_event(event: dict, users: list[dict], actor_id) -> list[int]:
     event_type = _text(event.get("action_type")) or "activity"
-    if event_type in TRANSFER_EVENT_TYPES:
-        return _transfer_recipients(users, actor_id)
+    if event_type in FOUR_ROLE_EVENT_TYPES:
+        return _four_role_recipients(users, actor_id)
     offices = {str(item) for item in (event.get("offices") or []) if item}
     return [
         row["id"]
@@ -912,8 +914,9 @@ def _existing_asset_ids(con: Database, events: list[dict]) -> set[str]:
 def insert_notifications(con: Database, events: list[dict], actor) -> list[dict]:
     """Insert one row per recipient.
 
-    Transfer events notify one account for each of the four roles, including
-    the OIC who performed the transfer. Other events exclude the actor.
+    Transfer and issuance-slip events notify one account for each of the four
+    roles, including the OIC who performed the action. Other events exclude
+    the actor.
     """
     if not events:
         return []
