@@ -1764,6 +1764,7 @@ function showProfile(staff){
     navStack.push({label:staff.name,fn:()=>showProfile(staff),kind:'profile',staffId:staff.id});
   }
   const photo=getStoredPhoto(`avatar_${staff.id}`);
+  const isInspector=document.body.classList.contains('role-inspector');
   const eqRows=staff.equipment.map(eq=>{
     const eqPhoto=getAssetPhoto(eq);
     const loc=eq.location||'Not Set';
@@ -1785,16 +1786,16 @@ function showProfile(staff){
       <td class="eq-meta-cell">${loc}</td>
       <td><span class="eq-status ${sClass}">${sIcon} ${eq.status}</span></td>
       <td><div class="eq-photo-cell">
-        ${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" ondblclick="openPhotoLightbox('${eq.id}')" title="Double-click to expand photo" style="cursor:zoom-in;">`:''}
+        ${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" ondblclick="openPhotoLightbox('${eq.id}')" title="Double-click to expand photo" style="cursor:zoom-in;">`:(isInspector?'<span style="color:var(--text-light);font-size:0.8rem">—</span>':'')}
         <label class="photo-upload-label" title="Attach photo">📷<input class="photo-upload-input" type="file" accept="image/*" onchange="uploadEqPhoto('${eq.id}',this)"></label>
       </div></td>
       <td><button class="eq-col-btn qr" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}','${eq.serial}','${staff.id}')">📱 QR</button></td>
-      <td><button class="eq-col-btn chain" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">🔗 Transfer</button></td>
-      <td><button class="eq-col-btn repair" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}')">🔧 Repairs</button></td>
-      <td><button class="eq-col-btn borrow" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">📤 Borrow</button></td>
+      <td class="col-transfer"><button class="eq-col-btn chain" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">🔗 Transfer</button></td>
+      <td class="col-repairs"><button class="eq-col-btn repair" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}')">🔧 Repairs</button></td>
+      <td class="col-borrow"><button class="eq-col-btn borrow" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">📤 Borrow</button></td>
       ${getCustomColCells(staff.id, eq)}
       ${(function(){const gc=window.getGlobalColStore?window.getGlobalColStore('equipment'):[];return gc.map(c=>`<td style="font-size:0.75rem;color:var(--text-dark);background:rgba(201,168,76,0.04)">—</td>`).join('');})()}
-      <td><div class="eq-actions-row">
+      <td class="col-actions"><div class="eq-actions-row">
         <button class="eq-icon-btn edit" title="Edit"   onclick="openEditEquipmentModal('${staff.id}','${eq.id}')">✏️</button>
         <button class="eq-icon-btn del"  title="Delete" onclick="deleteEquipment('${staff.id}','${eq.id}')">🗑</button>
       </div></td>
@@ -1843,12 +1844,12 @@ function showProfile(staff){
             <th>Status</th>
             <th>Photo</th>
             <th>QR</th>
-            <th>Transfer</th>
-            <th>Repairs</th>
-            <th>Borrow</th>
+            <th class="col-transfer">Transfer</th>
+            <th class="col-repairs">Repairs</th>
+            <th class="col-borrow">Borrow</th>
             ${getCustomColHeaders(staff.id)}
             ${(function(){const gc=window.getGlobalColStore?window.getGlobalColStore('equipment'):[];return gc.map(c=>`<th style="white-space:nowrap;background:rgba(201,168,76,0.07)">${c.label}</th>`).join('');})()}
-            <th>Actions</th>
+            <th class="col-actions">Actions</th>
           </tr></thead>
           <tbody>${eqRows||`<tr><td colspan="${16+getCustomColCount(staff.id)+(window.getGlobalColStore?window.getGlobalColStore('equipment').length:0)}" style="text-align:center;color:rgba(168,184,212,0.4);padding:32px;font-size:0.8rem">No equipment assigned</td></tr>`}</tbody>
         </table>
@@ -2332,7 +2333,7 @@ function renderEquipmentMaster(){
     </div>
     <div class="equip-table-wrap">
       <table class="equip-table">
-        <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th>Transfer</th><th>Repairs</th><th>Borrow</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th class="col-transfer">Transfer</th><th class="col-repairs">Repairs</th><th class="col-borrow">Borrow</th><th class="col-actions">Actions</th></tr></thead>
         <tbody>${filtered.map(eq=>{
           const eqPhoto=getAssetPhoto(eq);
           const cat=getCategory(eq);
@@ -2348,10 +2349,10 @@ function renderEquipmentMaster(){
             <td><span style="font-size:0.9rem;color:var(--text-mid)">${eq.remarks||'—'}</span></td>
             <td>${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" onclick="viewPhoto('${eq.id}')" title="View photo">`:'<span style="color:var(--text-light);font-size:0.8rem">—</span>'}</td>
             <td><button class="qr-btn" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}','${eq.serial}')">📱 QR</button></td>
-            <td><button class="chain-btn" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">🔄 Transfer</button></td>
-            <td><button class="repair-btn" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}')">🔧 Repairs</button></td>
-            <td><button class="borrow-btn" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">📤 Borrow</button></td>
-            <td><div class="eq-actions">
+            <td class="col-transfer"><button class="chain-btn" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">🔄 Transfer</button></td>
+            <td class="col-repairs"><button class="repair-btn" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}')">🔧 Repairs</button></td>
+            <td class="col-borrow"><button class="borrow-btn" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">📤 Borrow</button></td>
+            <td class="col-actions"><div class="eq-actions">
               <button class="action-btn delete" onclick="deleteEquipmentByEqId('${eq.id}','${eq.dept}')">🗑</button>
             </div></td>
           </tr>`;

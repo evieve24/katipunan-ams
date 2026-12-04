@@ -1740,6 +1740,11 @@ body.role-inspector #gsoRecordsBadge,
 body.role-inspector #addScannedAssetBtn,
 body.role-inspector #quickStatusRow,
 body.role-inspector .photo-upload-label{display:none!important}
+body.role-inspector .equip-table .col-transfer,
+body.role-inspector .equip-table .col-repairs,
+body.role-inspector .equip-table .col-borrow,
+body.role-inspector .equip-table .col-actions,
+body.role-inspector .profile-actions{display:none!important}
 body.role-inspector button[onclick*="openEditOfficeModal"],
 body.role-gsostaff button[onclick*="openEditOfficeModal"],
 body.role-inspector button[onclick*="openEditAdminDeptModal"],
