@@ -562,6 +562,8 @@ class Handler(BaseHTTPRequestHandler):
             self._api_scan_create(user)
         elif path == "/api/scans" and method == "GET":
             self._api_scan_list(user, query)
+        elif path == "/api/assets/next-id" and method == "GET":
+            self._api_asset_next_id(user, query)
         elif path.startswith("/api/assets/") and method == "GET":
             self._api_asset_detail(user, unquote(path[len("/api/assets/") :]))
         elif path.startswith("/api/assets/") and method == "PATCH":
@@ -1227,6 +1229,55 @@ class Handler(BaseHTTPRequestHandler):
             "owner": row["owner_name"] or "",
             "position": row["owner_position"] or "",
         }
+
+    def _api_asset_next_id(self, user, query) -> None:
+        prefix = str((query.get("prefix") or [""])[0] or "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{2,8}", prefix):
+            self._error(400, "prefix must be 2-8 letters")
+            return
+        con = connect()
+        try:
+            rows = con.execute("SELECT asset_id FROM assets").fetchall()
+            used = {
+                str(row["asset_id"] or "").strip().upper()
+                for row in rows
+                if row.get("asset_id")
+            }
+            state = get_state(con)
+            staff = state_json(state, "mets_staffdata", {})
+            if isinstance(staff, dict):
+                for people in staff.values():
+                    if not isinstance(people, list):
+                        continue
+                    for person in people:
+                        if not isinstance(person, dict):
+                            continue
+                        for item in person.get("equipment") or []:
+                            if isinstance(item, dict):
+                                value = str(item.get("id") or "").strip().upper()
+                                if value:
+                                    used.add(value)
+            recycle = state_json(state, "mets_recycle", [])
+            if isinstance(recycle, list):
+                for item in recycle:
+                    if isinstance(item, dict):
+                        value = str(item.get("id") or "").strip().upper()
+                        if value:
+                            used.add(value)
+            pattern = re.compile(rf"^{prefix}-(?:\d{{2}}-)?(\d+)$")
+            highest = 0
+            for asset_id in used:
+                match = pattern.match(asset_id)
+                if match:
+                    highest = max(highest, int(match.group(1)))
+            n = highest + 1
+            candidate = f"{prefix}-{n:04d}"
+            while candidate in used:
+                n += 1
+                candidate = f"{prefix}-{n:04d}"
+            self._json(200, {"ok": True, "id": candidate})
+        finally:
+            con.close()
 
     def _api_assets(self, user, query) -> None:
         con = connect()

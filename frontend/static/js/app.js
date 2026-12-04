@@ -3527,15 +3527,36 @@ function nextAssetIdForType(name){
   do{candidate=prefix+'-'+String(n).padStart(4,'0');n++;}while(used.has(candidate));
   return candidate;
 }
+async function fetchNextAssetIdForType(name){
+  const prefix=assetIdPrefixForName(name);
+  let token='';
+  try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+  try{
+    const res=await fetch('/api/assets/next-id?prefix='+encodeURIComponent(prefix),{
+      headers:token?{Authorization:'Bearer '+token}:{}
+    });
+    if(!res.ok)return null;
+    const data=await res.json().catch(()=>({}));
+    return data&&data.id?String(data.id):null;
+  }catch(e){return null;}
+}
+let _eqIdLookupTimer=null,_eqIdLookupSeq=0;
 function autoFillAddEqId(){
   const idEl=document.getElementById('addEqId');
   const nameEl=document.getElementById('addEqName');
   if(!idEl||!nameEl)return;
   if(idEl.dataset.auto==='0')return;
   const name=nameEl.value.trim();
-  if(!name){idEl.value='';idEl.dataset.auto='1';return;}
+  if(!name){clearTimeout(_eqIdLookupTimer);idEl.value='';idEl.dataset.auto='1';return;}
   idEl.value=nextAssetIdForType(name);
   idEl.dataset.auto='1';
+  const seq=++_eqIdLookupSeq;
+  clearTimeout(_eqIdLookupTimer);
+  _eqIdLookupTimer=setTimeout(async()=>{
+    const id=await fetchNextAssetIdForType(name);
+    if(seq!==_eqIdLookupSeq)return;
+    if(id&&idEl.dataset.auto==='1'&&nameEl.value.trim()===name)idEl.value=id;
+  },250);
 }
 
 function openAddEquipmentModal(staffId){
@@ -3568,7 +3589,8 @@ async function saveAddEquipment(){
   if(!name){alert('Equipment Name is required.');return;}
   let id=idEl.value.trim();
   if(!id||idEl.dataset.auto==='1'){
-    id=nextAssetIdForType(name);
+    const serverId=await fetchNextAssetIdForType(name);
+    id=serverId||nextAssetIdForType(name);
     idEl.value=id;
   }
   if(!id){alert('Item ID is required.');return;}
