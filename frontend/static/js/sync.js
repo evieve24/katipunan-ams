@@ -344,7 +344,7 @@ const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:mobilescanner','view:synccenter'],
   gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:settings','view:forecast','addasset','editasset','updatestatus','qr','borrow','backup'],
-  officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset','editpersonnel']
+  officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset','addpersonnel','editpersonnel','addoffice','repair']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}
 function can(a){const r=curRole(),p=ROLE_PERMS[(r&&r.perm)||'oic']||[];return p.includes('*')||p.includes(a);}

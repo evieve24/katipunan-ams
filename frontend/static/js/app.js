@@ -4756,7 +4756,7 @@ function renderRepairTimeline(records){
     </div>
   </div>`).join('');
 }
-function saveRepairRecord(eqId,eqName){
+async function saveRepairRecord(eqId,eqName){
   const type=document.getElementById('repType').value;
   const date=document.getElementById('repDate').value;
   const cost=document.getElementById('repCost').value;
@@ -4766,8 +4766,24 @@ function saveRepairRecord(eqId,eqName){
   if(!date){alert('Repair Date is required.');return;}
   const newStatus=status==='For Further Repair'?'Under Maintenance':status;
   const found=katFindAsset(eqId);
+  const record={type,date,cost,status:newStatus,tech,coord,recordedAt:new Date().toISOString()};
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    const deptId=found.staff?staffDeptId(found.staff):currentDeptId;
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/repairs',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({assetId:eqId,dept:deptId,repair:record})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not save this repair record.');return;}
+    }catch(e){alert('Could not save this repair record. Check the server connection.');return;}
+  }
   const records=getRepairs(eqId);
-  records.push({type,date,cost,status:newStatus,tech,coord,recordedAt:new Date().toISOString()});
+  records.push(record);
   saveRepairs(eqId,records);
   if(found.eq){found.eq.status=newStatus;}
   if(typeof persistAssets==='function')persistAssets();

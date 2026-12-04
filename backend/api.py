@@ -458,6 +458,8 @@ class Handler(BaseHTTPRequestHandler):
                 or path == "/api/auth/password"
                 or path == "/api/officehead/assets"
                 or path == "/api/officehead/personnel"
+                or path == "/api/officehead/sections"
+                or path == "/api/officehead/repairs"
                 or path == "/api/scans"
                 or path == "/api/sync"
                 or path == "/api/notifications/read-all"
@@ -466,10 +468,10 @@ class Handler(BaseHTTPRequestHandler):
                     and path.endswith("/read")
                 )
             )
-            # The Office Head may add/edit an asset inside their own office,
-            # edit personnel info/photos, and scan QR codes, but may not manage
-            # sections, generate reports, upload shared state, or manage users
-            # and backups.
+            # The Office Head may add/edit assets, add/edit personnel, add
+            # sections, record repairs, and scan QR codes inside their own
+            # office, but may not generate reports, upload shared state, or
+            # manage users and backups.
             if not allowed:
                 self._error(
                     403,
@@ -554,6 +556,8 @@ class Handler(BaseHTTPRequestHandler):
             self._api_officehead_personnel(user)
         elif path == "/api/officehead/sections" and method == "POST":
             self._api_officehead_section(user)
+        elif path == "/api/officehead/repairs" and method == "POST":
+            self._api_officehead_repair(user)
         elif path == "/api/scans" and method == "POST":
             self._api_scan_create(user)
         elif path == "/api/scans" and method == "GET":
@@ -1743,6 +1747,137 @@ class Handler(BaseHTTPRequestHandler):
                 }
             )
             self._json(200, {"ok": True, "staff": result, "updated_at": now})
+        finally:
+            con.close()
+
+    def _api_officehead_repair(self, user) -> None:
+        office = _office_scope(user)
+        if not office:
+            self._error(403, "Only Municipal Office Head accounts can use this route")
+            return
+        body = self._read_json()
+        if body is None:
+            return
+        asset_id = str(body.get("assetId") or body.get("eqId") or "").strip()
+        dept = str(body.get("dept") or "").strip()
+        raw = body.get("repair") if isinstance(body.get("repair"), dict) else {}
+        if not asset_id or not dept:
+            self._error(400, "Asset and section are required")
+            return
+
+        def clipped(value, limit: int, default: str = "") -> str:
+            if value is None:
+                value = default
+            return str(value).strip()[:limit]
+
+        repair_type = clipped(raw.get("type"), 120) or "Repair"
+        repair_date = clipped(raw.get("date"), 40)
+        if not repair_date:
+            self._error(400, "Repair date is required")
+            return
+        try:
+            cost = round(float(raw.get("cost") or 0), 2)
+        except (TypeError, ValueError):
+            cost = 0
+        if cost < 0:
+            cost = 0
+        status = clipped(raw.get("status"), 40) or "Under Maintenance"
+        if status == "For Further Repair" or status not in (
+            "Serviceable",
+            "Under Maintenance",
+            "Damaged",
+            "Unserviceable",
+        ):
+            status = "Under Maintenance"
+        tech = clipped(raw.get("tech"), 160)
+        coord = clipped(raw.get("coord"), 160)
+        recorded_at = clipped(raw.get("recordedAt"), 60) or iso_now()
+        now = iso_now()
+
+        con = connect()
+        try:
+            before_state = get_state(con)
+            if dept not in _office_dept_ids(before_state, office):
+                self._error(403, "You can only record repairs inside your own office")
+                return
+            staff = state_json(before_state, "mets_staffdata", {})
+            if not isinstance(staff, dict):
+                staff = {}
+            people = staff.get(dept)
+            if not isinstance(people, list):
+                people = []
+                staff[dept] = people
+            asset = None
+            for person in people:
+                if not isinstance(person, dict):
+                    continue
+                for item in person.get("equipment") or []:
+                    if isinstance(item, dict) and str(item.get("id") or "") == asset_id:
+                        asset = item
+                        break
+                if asset is not None:
+                    break
+            if asset is None:
+                self._error(404, "Asset not found in this office")
+                return
+            repairs = state_json(before_state, "mets_repairs", {})
+            if not isinstance(repairs, dict):
+                repairs = {}
+            records = repairs.get(asset_id)
+            if not isinstance(records, list):
+                records = []
+            record = {
+                "type": repair_type,
+                "date": repair_date,
+                "cost": cost,
+                "status": status,
+                "tech": tech,
+                "coord": coord,
+                "recordedAt": recorded_at,
+            }
+            records.append(record)
+            repairs[asset_id] = records
+            asset["status"] = status
+
+            after_state = dict(before_state)
+            after_state["mets_repairs"] = json.dumps(repairs, ensure_ascii=False)
+            after_state["mets_staffdata"] = json.dumps(staff, ensure_ascii=False)
+            for key in ("mets_repairs", "mets_staffdata"):
+                con.execute(
+                    "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
+                    " VALUES (%s,%s,%s,%s)"
+                    " ON DUPLICATE KEY UPDATE `value`=VALUES(`value`),"
+                    " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
+                    (key, after_state[key], now, user["id"]),
+                )
+            sync_erd(con, after_state, user["id"])
+            events = diff_state(before_state, after_state)
+            notify_entries = insert_notifications(con, events, user)
+            audit(
+                con,
+                user,
+                "officehead_repair",
+                f"{asset_id} ({repair_type}) in {dept}",
+                self._client_ip(),
+            )
+            con.commit()
+            publish_notifications(notify_entries)
+            hub.broadcast(
+                {
+                    "type": "state",
+                    "version": self._version_from_state(after_state),
+                    "updated_at": now,
+                }
+            )
+            self._json(
+                200,
+                {
+                    "ok": True,
+                    "repair": record,
+                    "assetStatus": status,
+                    "updated_at": now,
+                },
+            )
         finally:
             con.close()
 
