@@ -234,6 +234,15 @@ function renderOGList(){
 }
 
 function openAddNavOfficeModal(){
+  const groups=Object.entries(navGroupMap);
+  if(!groups.length){alert('No departments are available. Add a department first.');return;}
+  const defaultIndex=Math.max(0,groups.findIndex(([key])=>key===currentOGTab));
+  const menu=groups.map(([key,g],i)=>`${i+1}. ${g.label}`).join('\n');
+  const choice=prompt('Which department should the new office be added to?\n\n'+menu+'\n\nEnter the department number:',String(defaultIndex+1));
+  if(choice===null)return;
+  const index=parseInt(choice,10)-1;
+  if(!Number.isInteger(index)||index<0||index>=groups.length){alert('Please choose a valid department number.');return;}
+  const targetTab=groups[index][0],targetGroup=groups[index][1];
   const id=prompt('Enter a unique office ID (e.g. "newoffice"):');
   if(!id||!id.trim())return;
   const cleanId=id.trim().toLowerCase().replace(/\s+/g,'_');
@@ -241,11 +250,12 @@ function openAddNavOfficeModal(){
   const name=prompt('Office name:');if(!name)return;
   const icon=prompt('Icon (emoji):','🏢')||'🏢';
   officeData[cleanId]={name,icon,depts:[]};
-  navGroupMap[currentOGTab].officeIds.push(cleanId);
-  renderOGList();
+  navGroupMap[targetTab].officeIds.push(cleanId);
+  currentOGTab=targetTab;
+  switchOGTab(targetTab,document.getElementById('og-tab-'+targetTab));
   rebuildNavSidebar();
-  logAction(`Added office: ${name} to ${navGroupMap[currentOGTab].label}`);
-  showSyncToast(`✅ ${name} added to sidebar`);
+  logAction(`Added office: ${name} to ${targetGroup.label}`);
+  showSyncToast(`✅ ${name} added to ${targetGroup.label}`);
 }
 function openEditNavOfficeModal(oid){
   const o=officeData[oid];if(!o)return;
