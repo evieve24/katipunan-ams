@@ -4075,6 +4075,10 @@ function transferDeptForOffice(officeName,fallbackDept){
   const name=String(officeName||'').trim();
   if(!name)return fallbackDept||'';
   const target=name.toLowerCase();
+  if(target==='admin office'||target==='admin'){
+    const admin=window.adminOfficeDepts||[];
+    if(admin.length)return admin[0].id;
+  }
   for(const office of Object.values(officeData)){
     if(!office)continue;
     const on=String(office.name||'').trim().toLowerCase();
@@ -4125,6 +4129,55 @@ function transferRemoveAssetCopies(eqId){
     }
   }
 }
+function transferOfficeForCode(code){
+  const value=String(code||'').trim();
+  if(!value)return '';
+  if(value==='municipal'||value==='admin')return 'Admin Office';
+  if(officeData[value] && officeData[value].name)return officeData[value].name;
+  const byDept=officeNameForDept(value);
+  if(byDept)return byDept;
+  if(value==='gso')return 'GSO';
+  return '';
+}
+function transferCustodianOfficeMap(){
+  const map={};
+  const add=(name,office)=>{
+    name=String(name||'').trim();
+    office=String(office||'').trim();
+    if(!name||!office)return;
+    const key=name.toLowerCase();
+    (map[key]=map[key]||new Set()).add(office);
+  };
+  for(const [dept,list] of Object.entries(staffData)){
+    if(!Array.isArray(list))continue;
+    const office=officeNameForDept(dept)||'';
+    if(!office)continue;
+    list.forEach(s=>add(s.name,office));
+  }
+  const addAccount=(u)=>{
+    if(!u)return;
+    const office=transferOfficeForCode(u.office);
+    if(!office)return;
+    add(u.name,office);
+    add(u.un||u.username,office);
+  };
+  try{(typeof GSO_CREDS!=='undefined'?GSO_CREDS:[]).forEach(addAccount);}catch(e){}
+  try{if(typeof currentGSOUser!=='undefined'&&currentGSOUser)addAccount(currentGSOUser);}catch(e){}
+  return map;
+}
+function transferOfficeOptionsFor(name,map,all){
+  const q=String(name||'').trim().toLowerCase();
+  if(!q)return all.slice();
+  const exact=new Set(),partial=new Set();
+  for(const [person,offices] of Object.entries(map||{})){
+    const set=offices instanceof Set?offices:new Set(offices||[]);
+    if(person===q){set.forEach(o=>exact.add(o));}
+    else if(person.includes(q)||q.includes(person)){set.forEach(o=>partial.add(o));}
+  }
+  if(exact.size)return [...exact].sort();
+  if(partial.size)return [...partial].sort();
+  return all.slice();
+}
 function openChainModal(eqId,eqName,ownerName){
   const records=getTransfers(eqId);
   let currentDept='';
@@ -4134,8 +4187,9 @@ function openChainModal(eqId,eqName,ownerName){
   }
   const currentOffice=officeNameForDept(currentDept)||'';
   const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+  const officeMap=transferCustodianOfficeMap();
   const staffNames=[...new Set(Object.values(staffData).flatMap(list=>Array.isArray(list)?list.map(s=>String(s.name||'').trim()).filter(Boolean):[]))].sort();
-  const officeNames=[...new Set(['Admin Office'].concat(Object.values(officeData).map(o=>String(o&&o.name||'').trim()).filter(Boolean)))].sort();
+  const officeNames=[...new Set(['Admin Office','GSO'].concat(Object.values(officeData).map(o=>String(o&&o.name||'').trim()).filter(Boolean)))].sort();
   const html=`
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
     <div><div class="modal-title" style="margin-bottom:2px">🔄 Asset Transfer</div>
@@ -4147,10 +4201,9 @@ function openChainModal(eqId,eqName,ownerName){
       <div class="modal-form-row"><label>From Custodian</label><input id="trFrom" value="${transferEscape(ownerName)}" placeholder="Previous custodian"></div>
       <div class="modal-form-row"><label>To Custodian</label><input id="trTo" list="trStaffOptions" placeholder="New custodian"></div>
       <div class="modal-form-row"><label>From Office</label><input id="trFromOffice" value="${transferEscape(currentOffice)}" placeholder="Previous office"></div>
-      <div class="modal-form-row"><label>To Office</label><input id="trToOffice" list="trOfficeOptions" placeholder="New office"></div>
+      <div class="modal-form-row"><label>To Office</label><select id="trToOffice"></select></div>
       <div class="modal-form-row"><label>Transfer Date</label><input type="date" id="trDate" value="${today}"></div>
       <datalist id="trStaffOptions">${staffNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
-      <datalist id="trOfficeOptions">${officeNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Reason</label><input id="trReason" placeholder="Reason for transfer"></div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Remarks</label><input id="trRemarks" placeholder="Optional remarks"></div>
     </div>
@@ -4161,6 +4214,22 @@ function openChainModal(eqId,eqName,ownerName){
   <div style="font-size:0.78rem;font-weight:700;color:var(--text-dark);margin-bottom:10px">📋 Transfer History (${records.length} records)</div>
   <div id="chainTimeline">${renderChainTimeline(records)}</div>`;
   showBigModal('chainModal',html);
+  const toInput=document.getElementById('trTo');
+  const officeSelect=document.getElementById('trToOffice');
+  if(toInput && officeSelect){
+    const refresh=function(){
+      const opts=transferOfficeOptionsFor(toInput.value,officeMap,officeNames);
+      const current=officeSelect.value;
+      officeSelect.innerHTML='<option value="">Select office</option>'+
+        opts.map(o=>`<option value="${transferEscape(o)}">${transferEscape(o)}</option>`).join('');
+      if(opts.length===1)officeSelect.value=opts[0];
+      else if(current && opts.includes(current))officeSelect.value=current;
+      else officeSelect.value='';
+    };
+    toInput.addEventListener('input',refresh);
+    toInput.addEventListener('change',refresh);
+    refresh();
+  }
 }
 function renderChainTimeline(records){
   if(!records.length)return`<div class="empty-state"><div class="es-icon">🔄</div><p>No transfer records yet</p></div>`;
