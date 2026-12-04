@@ -545,11 +545,11 @@ under **User Administration**. When the Office Head signs in:
   only. If an office has no Office Head account yet, the GSO-OIC, Inspectorate,
   and GSO Staff representatives still receive the transaction.
 - Inside their own office, an Office Head can add and edit assets for a
-  custodian, scan QR codes, and view the maintenance report and activity log.
-  These operations use dedicated server routes. Personnel and section
-  management, reports, forecasting, borrow, repairs, and backup remain
-  unavailable. Their scoped local copy is never uploaded over the full shared
-  state.
+  custodian, edit personnel information and photos, scan QR codes, and view the
+  maintenance report and activity log. These operations use dedicated server
+  routes. Adding or deleting personnel, section management, reports,
+  forecasting, borrow, repairs, and backup remain unavailable. Their scoped
+  local copy is never uploaded over the full shared state.
 
 The seeded `officehead` account is a Mayor's Office demo account and follows
 the same Mayor's Office restriction.
@@ -704,7 +704,7 @@ require `Authorization: Bearer <token>`.
 | GET | `/api/assets/{id}` | Asset detail with repairs/transfers/borrows |
 | PATCH | `/api/assets/{id}` | Update status, location, amount, date, remarks, brand, model |
 | POST | `/api/officehead/assets` | Add an asset for a custodian in the Office Head's office |
-| POST | `/api/officehead/personnel` | Disabled for Office Head accounts |
+| POST | `/api/officehead/personnel` | Edit personnel info/photo in the Office Head's office |
 | POST | `/api/officehead/sections` | Disabled for Office Head accounts |
 | POST | `/api/scans` | Save one QR scan (idempotent `scan_id`; validated coordinates) |
 | GET | `/api/scans` | Asset scan and location history (`asset_id`, `limit`) |
@@ -746,16 +746,17 @@ require `Authorization: Bearer <token>`.
   GSO Office Personnel can manage assets and inventory, scan QR codes, manage
   borrow/issuance, monitor asset life cycle, use procurement forecasting,
   create backups, receive notifications, and sync data. Municipal Office
-  Heads can add/edit assets inside their own office and view its maintenance
-  report and activity log. Deleting personnel, sections, or assets remains
-  restricted to the GSO-OIC.
+  Heads can add/edit assets and edit personnel info/photos inside their own
+  office, and view its maintenance report and activity log. Adding or deleting
+  personnel, sections, or assets remains restricted to the GSO-OIC.
 - GSO Office Personnel do not have the Reports Center, GSO Records, activity
   log, personnel or office management, transfer entry, repair entry, or system
   settings. Their Settings entry is limited to the Backup panel.
 - Municipal Office Heads are limited to office-scoped asset management, QR
   scanning, asset life cycle monitoring, the maintenance asset report, activity
-  log, notifications, and sync. Reports, procurement forecasting, borrow,
-  repair entry, personnel or section management, and backup are not available.
+  log, notifications, and sync. They may edit personnel info and photos inside
+  their office. Reports, procurement forecasting, borrow, repair entry, adding
+  or deleting personnel, section management, and backup are not available.
 - Inspectorate Personnel are strictly view-only: asset and inventory views,
   read-only QR scanning to view asset details, asset life cycle monitoring,
   maintenance asset report, notifications, and sync status. They cannot update

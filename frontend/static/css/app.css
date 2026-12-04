@@ -1766,8 +1766,6 @@ body.role-officehead button[onclick*="openChainModal"],
 body.role-officehead button[onclick*="openRepairModal"],
 body.role-officehead button[onclick*="openBorrowModal"],
 body.role-officehead button[onclick*="openAddPersonnelModal"],
-body.role-officehead button[onclick*="openEditPersonnelModal"],
-body.role-officehead button[onclick*="openEditPersonalModal"],
 body.role-officehead button[onclick*="openAddOfficeModal"],
 body.role-officehead button[onclick*="openEditOfficeModal"],
 body.role-officehead button[onclick*="openAddNavOfficeModal"],
@@ -1776,8 +1774,7 @@ body.role-officehead button[onclick*="openEditAdminDeptModal"],
 body.role-officehead button[onclick*="showProcurementForecast"],
 body.role-officehead button[onclick*="syncSaveUrl"],
 body.role-officehead button[onclick*="syncResetCache"],
-body.role-officehead #addScannedAssetBtn,
-body.role-officehead .profile-actions{display:none!important}
+body.role-officehead #addScannedAssetBtn{display:none!important}
 body:not(.role-oic) .eq-icon-btn.del{display:none!important}
 body.role-inspector button[onclick*="openEditOfficeModal"],
 body.role-gsostaff button[onclick*="openEditOfficeModal"],

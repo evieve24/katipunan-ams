@@ -2136,8 +2136,27 @@ function uploadEqPhoto(eqId,input){
 function uploadAvatarPhoto(staffId,input){
   const file=input.files[0];if(!file)return;
   const reader=new FileReader();
-  reader.onload=e=>{
-    photoStore[`avatar_${staffId}`]=e.target.result;
+  reader.onload=async e=>{
+    const data=e.target.result;
+    const role=typeof curRole==='function'?curRole():null;
+    if(role&&role.perm==='officehead'){
+      let deptId=null;
+      for(const [d,list] of Object.entries(staffData)){
+        if(Array.isArray(list)&&list.some(s=>s.id===staffId)){deptId=d;break;}
+      }
+      let token='';
+      try{token=localStorage.getItem('kat_token')||'';}catch(x){}
+      try{
+        const res=await fetch('/api/officehead/personnel',{
+          method:'POST',
+          headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+          body:JSON.stringify({action:'edit',dept:deptId,staffId,photo:data})
+        });
+        const body=await res.json().catch(()=>({}));
+        if(!res.ok){alert(body.error||'Could not save this photo.');return;}
+      }catch(x){alert('Could not save this photo. Check the server connection.');return;}
+    }
+    photoStore[`avatar_${staffId}`]=data;
     localStorage.setItem('mets_photos',JSON.stringify(photoStore));
     logAction(`Profile photo updated for staff ${staffId}`);
     if(currentStaff)showProfile(currentStaff);
@@ -2207,7 +2226,7 @@ function openEditPersonalModal(staffId){
   document.getElementById('editPersonalStatus').value=staff.status||'Active';
   document.getElementById('editPersonalModal').classList.add('open');
 }
-function savePersonalInfo(){
+async function savePersonalInfo(){
   const staff=currentStaff;
   if(!staff)return;
   const name=document.getElementById('editPersonalName').value.trim();
@@ -2222,15 +2241,24 @@ function savePersonalInfo(){
   // Generate new initials from updated name
   const parts=name.trim().split(' ').filter(Boolean);
   const initials=parts.length>=2?(parts[0][0]+parts[parts.length-1][0]).toUpperCase():name.substring(0,2).toUpperCase();
-  staff.name=name;
-  staff.pos=pos||staff.pos;
-  staff.age=age;
-  staff.address=address||staff.address;
-  staff.contact=contact||staff.contact;
-  staff.yos=yos;
-  staff.gender=gender;
-  staff.status=status;
+  const updates={name,pos:pos||staff.pos,age,address:address||staff.address,contact:contact||staff.contact,yos,gender,status};
+  const role=typeof curRole==='function'?curRole():null;
+  if(role&&role.perm==='officehead'){
+    let token='';
+    try{token=localStorage.getItem('kat_token')||'';}catch(e){}
+    try{
+      const res=await fetch('/api/officehead/personnel',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'edit',dept:staffDeptId(staff),staffId:staff.id,...updates})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){alert(data.error||'Could not update this personnel.');return;}
+    }catch(e){alert('Could not update this personnel. Check the server connection.');return;}
+  }
+  Object.assign(staff,updates);
   staff.initials=initials;
+  if(typeof persistAssets==='function')persistAssets();
   document.getElementById('editPersonalModal').classList.remove('open');
   logAction(`Personal info updated for ${name}`);
   showProfile(staff);

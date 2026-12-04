@@ -457,6 +457,7 @@ class Handler(BaseHTTPRequestHandler):
                 path == "/api/auth/logout"
                 or path == "/api/auth/password"
                 or path == "/api/officehead/assets"
+                or path == "/api/officehead/personnel"
                 or path == "/api/scans"
                 or path == "/api/sync"
                 or path == "/api/notifications/read-all"
@@ -465,10 +466,10 @@ class Handler(BaseHTTPRequestHandler):
                     and path.endswith("/read")
                 )
             )
-            # The Office Head may add/edit an asset inside their own office
-            # through the dedicated route and may scan QR codes, but may not
-            # manage personnel or sections, generate reports, upload shared
-            # state, or manage users and backups.
+            # The Office Head may add/edit an asset inside their own office,
+            # edit personnel info/photos, and scan QR codes, but may not manage
+            # sections, generate reports, upload shared state, or manage users
+            # and backups.
             if not allowed:
                 self._error(
                     403,
@@ -1602,6 +1603,7 @@ class Handler(BaseHTTPRequestHandler):
                 people = []
                 staff[dept] = people
             now = iso_now()
+            photos_update = None
             if action == "add":
                 raw = body.get("staff") if isinstance(body.get("staff"), dict) else {}
                 staff_id = str(raw.get("id") or "").strip()
@@ -1680,6 +1682,26 @@ class Handler(BaseHTTPRequestHandler):
                     person["initials"] = "".join(
                         word[0] for word in str(person.get("name") or "").split() if word
                     )[:2].upper()
+                if "photo" in body:
+                    photo = str(body.get("photo") or "")
+                    if photo:
+                        if (
+                            not photo.startswith("data:image/")
+                            or ";base64," not in photo
+                        ):
+                            self._error(400, "Photo must be a base64 image data URL")
+                            return
+                        if len(photo) > 4_000_000:
+                            self._error(
+                                400,
+                                "Photo is too large; use an image under 3 MB",
+                            )
+                            return
+                        photos = state_json(before_state, "mets_photos", {})
+                        if not isinstance(photos, dict):
+                            photos = {}
+                        photos[f"avatar_{staff_id}"] = photo
+                        photos_update = photos
                 result = person
             else:
                 self._error(400, "Action must be add or edit")
@@ -1692,6 +1714,18 @@ class Handler(BaseHTTPRequestHandler):
                 " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
                 (json.dumps(staff, ensure_ascii=False), now, user["id"]),
             )
+            if photos_update is not None:
+                con.execute(
+                    "INSERT INTO app_state (`key`, `value`, updated_at, updated_by)"
+                    " VALUES ('mets_photos',%s,%s,%s)"
+                    " ON DUPLICATE KEY UPDATE `value`=VALUES(`value`),"
+                    " updated_at=VALUES(updated_at), updated_by=VALUES(updated_by)",
+                    (
+                        json.dumps(photos_update, ensure_ascii=False),
+                        now,
+                        user["id"],
+                    ),
+                )
             audit(
                 con,
                 user,
