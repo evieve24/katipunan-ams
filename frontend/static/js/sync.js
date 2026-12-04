@@ -734,7 +734,7 @@ window.resetPasswordCredentials=function(){
       const c=n.getAttribute('onclick')||'',m=c.match(/showOfficeDept\('(\w+)'\)/);let hide=null;
       if(c.indexOf("showView('reports')")>-1)hide=!can('view:reports');
       else if(c.indexOf('showSettings()')>-1)hide=!can('view:settings');
-      else if(c.indexOf('showActivityLog()')>-1)hide=!can('view:activitylog');
+      else if(c.indexOf('showActivityLog()')>-1)hide=(u.perm==='oic')||!can('view:activitylog');
       else if(c.indexOf('showGSORecords()')>-1)hide=!can('view:gsorecords');
       else if(c.indexOf('showProcurementForecast()')>-1)hide=!can('view:forecast');
       else if(o&&m)hide=m[1]!==o;
