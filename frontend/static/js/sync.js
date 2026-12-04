@@ -338,11 +338,6 @@ function lcClearDemo(){
 function _csvDl(name,rows){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
-function exportMasterCSV(){const list=getAllEquipment();
-  const cols=['id','name','description','brand','model','serial','category','status','location','owner','amount','acquired','acquisitionDate','usefulLife','life','regLat','regLng','lastScanLat','lastScanLng'];
-  const used=cols.filter(c=>list.some(e=>e&&e[c]!=null&&e[c]!==''));
-  _csvDl('asset_master_list_'+new Date().toISOString().slice(0,10)+'.csv',[used].concat(list.map(e=>used.map(c=>e[c]))));
-  logAction('Downloaded master list CSV ('+list.length+' assets)');}
 function exportActivityLogCSV(){_csvDl('activity_log.csv',[['User','Action','Date/Time','Coordinates']].concat(activityLog.map(e=>[e.user,e.msg,e.time,e.geo||''])));}
 
 const ROLE_PERMS={
@@ -364,7 +359,7 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
     addoffice:['saveAddOffice','openAddOfficeModal'],
     editoffice:['saveEditOffice','openEditOfficeModal'],
     borrow:['openBorrowModal','saveBorrowRecord','markBorrowReturned'],
-    qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus'],export:['exportMasterCSV','exportActivityLogCSV'],
+    qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus'],export:['exportActivityLogCSV'],
     delete:['deleteEquipment','confirmDeleteEquipment','deletePersonnel','deleteOfficeSection','deleteEquipmentByEqId','emptyRecycleBin'],
     transfer:['saveTransferRecord'],repair:['saveRepairRecord'],
     backup:['backupToHardDrive','backupToGoogleDrive','openGDriveProfile'],restore:['restoreFromBackup'],
@@ -747,7 +742,6 @@ window.resetPasswordCredentials=function(){
       if(hide!==null)n.style.display=hide?'none':'';
     });
     document.querySelectorAll('#view-reports .report-card').forEach(c=>{const k=c.getAttribute('onclick')||'';
-      if(k.indexOf('exportMasterCSV')>-1)c.style.display=can('export')?'':'none';
       if(k.indexOf('showProcurementForecast')>-1)c.style.display=can('view:forecast')?'':'none';});
     const pf=$('pfDashCard');if(pf)pf.style.display=can('view:forecast')?'':'none';
     document.querySelectorAll('button[onclick*="openAddPersonnelModal"]').forEach(b=>{b.style.display=can('addpersonnel')?'':'none';});

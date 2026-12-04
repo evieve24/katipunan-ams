@@ -3026,7 +3026,7 @@ function backupReportFiles(){
   add('03_Equipment_Report_by_Office.html','EQUIPMENT REPORT BY OFFICE','All Offices',reportByOfficeBody(Object.keys(officeData)));
   add('04_PPE_Report.html','PROPERTY, PLANT & EQUIPMENT (PPE) REPORT','Items Valued ₱50,000 & Above',reportPPEBody());
   add('05_Semi_Expendable_Report.html','SEMI-EXPENDABLE REPORT','Items Valued Below ₱50,000',reportSemiExpendableBody());
-  add('06_Overall_Equipment_Master_List.html','MUNICIPAL EQUIPMENT MASTER LIST','Overall Inventory Report — All Offices',reportOverallBody());
+  add('06_Equipment_Master_List.html','EQUIPMENT MASTER LIST','Inventory Report — All Offices',reportOverallBody());
   let forecast=null;
   try{if(typeof window.pfReportContent==='function')forecast=window.pfReportContent();}catch(e){}
   if(forecast&&forecast.body){
@@ -3196,11 +3196,11 @@ function printOverallReport(){
   </tr>`).join('');
   const w=window.open('','_blank');
   if(!w){alert('Allow pop-ups for this site to generate reports.');return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>Overall Equipment Report</title>
+  w.document.write(`<!DOCTYPE html><html><head><title>Equipment Master Report</title>
   <style>body{font-family:serif;color:#1a1a2e;padding:40px;max-width:1100px;margin:0 auto}table{width:100%;border-collapse:collapse}th{background:#0d1b3e;color:#c9a84c;padding:9px 10px;font-size:0.78rem;text-align:left}@media print{@page{margin:0.75in}.no-print{display:none!important}}</style>
   </head><body>
   ${reportPreviewToolbar()}
-  ${getReportHeader('MUNICIPAL EQUIPMENT MASTER LIST','Overall Inventory Report — All Offices')}
+  ${getReportHeader('EQUIPMENT MASTER LIST','Inventory Report — All Offices')}
   <div style="display:flex;gap:20px;margin-bottom:20px;font-family:serif;flex-wrap:wrap">
     <div style="text-align:center;border:1px solid #0d1b3e;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#0d1b3e">${allEq.length}</div><div style="font-size:0.7rem">Total</div></div>
     <div style="text-align:center;border:1px solid #2d7d46;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#2d7d46">${usable}</div><div style="font-size:0.7rem">✅ Serviceable</div></div>
@@ -3216,7 +3216,7 @@ function printOverallReport(){
   </body></html>`);
   w.document.close();
   autoPrintReportWindow(w);
-  logAction('Printed Overall Equipment Report');
+  logAction('Printed Equipment Master Report');
 }
 
 // ══════════════════════════════════════════════════════════
