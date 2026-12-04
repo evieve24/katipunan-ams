@@ -193,7 +193,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | View-only assets/inventory, read-only QR scanning, life cycle, maintenance report, notifications, sync |
 | `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Manage assets/inventory, QR scanning, borrow, life cycle, forecasting, backup, notifications, sync |
-| `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped assets, personnel, sections, repairs, QR scanning, life cycle, maintenance report, activity log, notifications, sync |
+| `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped assets, personnel, sections, repairs, QR tags/scanning, life cycle, maintenance report, activity log, notifications, sync |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
 > disable, delete, and reset accounts from **User administration**, or allow a
@@ -785,9 +785,9 @@ require `Authorization: Bearer <token>`.
   log, personnel or office management, transfer entry, repair entry, or system
   settings. Their Settings entry is limited to the Backup panel.
 - Municipal Office Heads are limited to office-scoped asset management, QR
-  scanning, asset life cycle monitoring, the maintenance asset report, activity
-  log, notifications, and sync. They may add/edit personnel and photos, add
-  sections, and record repairs inside their office. Reports, procurement
+  tags and scanning, asset life cycle monitoring, the maintenance asset report,
+  activity log, notifications, and sync. They may add/edit personnel and photos,
+  add sections, and record repairs inside their office. Reports, procurement
   forecasting, borrow, deleting personnel or sections, and backup are not
   available.
 - Inspectorate Personnel are strictly view-only: asset and inventory views,
