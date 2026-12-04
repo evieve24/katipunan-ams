@@ -4151,7 +4151,6 @@ function openChainModal(eqId,eqName,ownerName){
       <div class="modal-form-row"><label>Transfer Date</label><input type="date" id="trDate" value="${today}"></div>
       <datalist id="trStaffOptions">${staffNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
       <datalist id="trOfficeOptions">${officeNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
-      <div class="modal-form-row"><label>Approving Officer</label><input id="trOfficer" placeholder="Name & position"></div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Reason</label><input id="trReason" placeholder="Reason for transfer"></div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Remarks</label><input id="trRemarks" placeholder="Optional remarks"></div>
     </div>
@@ -4175,7 +4174,6 @@ function renderChainTimeline(records){
       <div class="gso-detail-row"><div class="gso-detail-label">From Office</div><div class="gso-detail-val">${r.fromOffice||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">To Office</div><div class="gso-detail-val">${r.toOffice||'—'}</div></div>
       <div class="gso-detail-row"><div class="gso-detail-label">Reason</div><div class="gso-detail-val">${r.reason||'—'}</div></div>
-      <div class="gso-detail-row"><div class="gso-detail-label">Approving Officer</div><div class="gso-detail-val">${r.officer||'—'}</div></div>
       ${r.remarks?`<div class="gso-detail-row" style="grid-column:1/-1"><div class="gso-detail-label">Remarks</div><div class="gso-detail-val">${r.remarks}</div></div>`:''}
     </div>
   </div>`).join('')}</div>`;
@@ -4187,7 +4185,6 @@ function saveTransferRecord(eqId,eqName,ownerName){
   const fromOffice=document.getElementById('trFromOffice').value.trim();
   const toOffice=document.getElementById('trToOffice').value.trim();
   const reason=document.getElementById('trReason').value.trim();
-  const officer=document.getElementById('trOfficer').value.trim();
   const remarks=document.getElementById('trRemarks').value.trim();
   if(!from||!to||!date){alert('From Custodian, To Custodian, and Transfer Date are required.');return;}
   const targetId=String(eqId||'').trim().toUpperCase();
@@ -4202,7 +4199,7 @@ function saveTransferRecord(eqId,eqName,ownerName){
   }
   if(!asset){alert('Asset record not found. The transfer was not saved.');return;}
   const records=getTransfers(eqId);
-  records.push({from,to,date,fromOffice,toOffice,reason,officer,remarks,recordedAt:new Date().toISOString()});
+  records.push({from,to,date,fromOffice,toOffice,reason,remarks,recordedAt:new Date().toISOString()});
   saveTransfers(eqId,records);
 
   const preferredDept=transferDeptForOffice(toOffice,currentDept);
@@ -4233,7 +4230,7 @@ function saveTransferRecord(eqId,eqName,ownerName){
   logAction(`Transfer recorded for ${eqId}: ${from} → ${to}`);
   showSyncToast(`🔄 Transfer recorded: ${from} → ${to}`);
   document.getElementById('chainTimeline').innerHTML=renderChainTimeline(records);
-  ['trFrom','trTo','trFromOffice','trToOffice','trReason','trOfficer','trRemarks'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['trFrom','trTo','trFromOffice','trToOffice','trReason','trRemarks'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('trDate').value='';
   updateGSORecordsBadge();
   const modal=document.getElementById('chainModal');
@@ -4823,7 +4820,6 @@ function renderTransfersTab(c){
     </div>
     <div class="gso-detail-grid">
       <div class="gso-detail-row"><div class="gso-detail-label">Reason</div><div class="gso-detail-val">${r.reason||'—'}</div></div>
-      <div class="gso-detail-row"><div class="gso-detail-label">Approving Officer</div><div class="gso-detail-val">${r.officer||'—'}</div></div>
       ${r.remarks?`<div class="gso-detail-row" style="grid-column:1/-1"><div class="gso-detail-label">Remarks</div><div class="gso-detail-val">${r.remarks}</div></div>`:''}
     </div>
   </div>`).join('');
