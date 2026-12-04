@@ -197,10 +197,10 @@ function saveAdminProfile(){
 // OFFICE GROUPS MANAGEMENT (Settings)
 // ══════════════════════════════════════════════════════════
 const navGroupMap={
-  municipal:{label:'Municipal Offices',icon:'🏢',officeIds:['mayors','budget','mpc','accounting','treasury','assessor','civilreg','rhu']},
-  operations:{label:'Operational Offices',icon:'🚧',officeIds:['engineering','bfp','pnp','motorpool','ldrrmo']},
-  social:{label:'Social Services Office',icon:'❤️',officeIds:['dswd','mswd','seniors','owwa']},
-  utilities:{label:'Utility Offices',icon:'💡',officeIds:['water','market','gso']}
+  municipal:{label:'Municipal Department',icon:'🏢',officeIds:['mayors','budget','mpc','accounting','treasury','assessor','civilreg','rhu']},
+  operations:{label:'Operational Department',icon:'🚧',officeIds:['engineering','bfp','pnp','motorpool','ldrrmo']},
+  social:{label:'Social Services Department',icon:'❤️',officeIds:['dswd','mswd','seniors','owwa']},
+  utilities:{label:'Utility Department',icon:'💡',officeIds:['water','market','gso']}
 };
 let currentOGTab='municipal';
 function switchOGTab(tab,btn){
@@ -270,10 +270,10 @@ function removeNavOffice(oid){
 function rebuildNavSidebar(){
   // Rebuild the sidebar nav groups dynamically
   const groups=[
-    {tab:'municipal',headerId:'navgrp-municipal',label:'🏢 Municipal Offices'},
-    {tab:'operations',headerId:'navgrp-operations',label:'🚧 Operations'},
-    {tab:'social',headerId:'navgrp-social',label:'❤️ Social Services'},
-    {tab:'utilities',headerId:'navgrp-utilities',label:'💡 Utilities'}
+    {tab:'municipal',headerId:'navgrp-municipal',label:'🏢 Municipal Department'},
+    {tab:'operations',headerId:'navgrp-operations',label:'🚧 Operational Department'},
+    {tab:'social',headerId:'navgrp-social',label:'❤️ Social Services Department'},
+    {tab:'utilities',headerId:'navgrp-utilities',label:'💡 Utility Department'}
   ];
   groups.forEach(({tab,headerId})=>{
     const childrenEl=document.getElementById('navchildren-'+tab);
@@ -299,7 +299,7 @@ function closeCategoryManagerModal(){
 function renderCatMgrList(){
   const keys=Object.keys(navGroupMap);
   const el=document.getElementById('catMgrList');
-  if(!keys.length){el.innerHTML='<div style="color:var(--text-light);font-size:0.8rem;">No categories yet.</div>';return;}
+  if(!keys.length){el.innerHTML='<div style="color:var(--text-light);font-size:0.8rem;">No departments yet.</div>';return;}
   el.innerHTML=keys.map(k=>{
     const g=navGroupMap[k];
     return`<div style="display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
@@ -312,23 +312,23 @@ function renderCatMgrList(){
 }
 function addNewCategory(){
   const label=(document.getElementById('newCatLabel').value||'').trim();
-  if(!label){alert('Please enter a category name.');return;}
+  if(!label){alert('Please enter a department name.');return;}
   const icon=(document.getElementById('newCatIcon').value||'').trim()||'🏢';
   // generate a key from the label
   const key=label.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
-  if(navGroupMap[key]){alert('A category with a similar name already exists.');return;}
+  if(navGroupMap[key]){alert('A department with a similar name already exists.');return;}
   navGroupMap[key]={label,icon,officeIds:[]};
   document.getElementById('newCatLabel').value='';
   document.getElementById('newCatIcon').value='';
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
-  logAction(`Added category: ${label}`);
-  showSyncToast(`✅ Category "${label}" added`);
+  logAction(`Added department: ${label}`);
+  showSyncToast(`✅ Department "${label}" added`);
 }
 function renameCategoryPrompt(key){
   const g=navGroupMap[key];if(!g)return;
-  const newLabel=prompt('New category name:',g.label);
+  const newLabel=prompt('New department name:',g.label);
   if(!newLabel||!newLabel.trim())return;
   const newIcon=prompt('New icon (emoji):',g.icon||'🏢')||g.icon||'🏢';
   g.label=newLabel.trim();
@@ -336,19 +336,19 @@ function renameCategoryPrompt(key){
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
-  logAction(`Renamed category to: ${g.label}`);
-  showSyncToast(`✏️ Category renamed to "${g.label}"`);
+  logAction(`Renamed department to: ${g.label}`);
+  showSyncToast(`✏️ Department renamed to "${g.label}"`);
 }
 function deleteCategoryConfirm(key){
   const g=navGroupMap[key];if(!g)return;
-  if(!confirm(`Delete category "${g.label}"? The offices inside will be removed from the sidebar (office data is kept).`))return;
+  if(!confirm(`Delete department "${g.label}"? The offices inside will be removed from the sidebar (office data is kept).`))return;
   delete navGroupMap[key];
   if(currentOGTab===key) currentOGTab=Object.keys(navGroupMap)[0]||'';
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
-  logAction(`Deleted category: ${g.label}`);
-  showSyncToast(`🗑 Category "${g.label}" deleted`);
+  logAction(`Deleted department: ${g.label}`);
+  showSyncToast(`🗑 Department "${g.label}" deleted`);
 }
 function rebuildOGTabs(){
   const container=document.querySelector('#view-settings .og-tab-btn')?.parentElement;
@@ -1452,7 +1452,7 @@ function renderDashOffices(){
   const real=rows.filter(r=>r.id!=='_other');
   const offEl=document.getElementById('dashTotalOff');if(offEl)offEl.textContent=real.length;
   const sec=real.reduce((n,r)=>n+r.sections,0);
-  const offSub=document.getElementById('dashTotalOffSub');if(offSub)offSub.textContent=sec+' sections / departments';
+  const offSub=document.getElementById('dashTotalOffSub');if(offSub)offSub.textContent=sec+' sections';
   const staffEl=document.getElementById('dashTotalStaff');if(staffEl)staffEl.textContent=rows.reduce((n,r)=>n+r.staff,0);
   if(grid)grid.innerHTML=real.map((r,i)=>{
     const col=DASH_OFFICE_COLORS[r.id]||avatarColors[i%avatarColors.length];
@@ -1658,7 +1658,7 @@ function showOfficeDept(officeId){
   currentOfficeId=officeId;
   navStack=[{label:'Dashboard',fn:goHome},{label:office.name,fn:()=>showOfficeDept(officeId)}];
   document.getElementById('dept-title').textContent=`${office.icon} ${office.name}`;
-  document.getElementById('dept-subtitle').textContent='Select a department to view personnel';
+  document.getElementById('dept-subtitle').textContent='Select a section to view personnel';
   document.getElementById('dept-list-content').innerHTML=office.depts.map(d=>`
     <div class="staff-card" style="position:relative">
       <div onclick="showStaff('${d.id}')" style="cursor:pointer">
@@ -1674,7 +1674,7 @@ function showOfficeDept(officeId){
     </div>`).join('');
   setBreadcrumb([{label:'Dashboard',fn:'goHome()'},{label:office.name}]);
   showView('dept');
-  logAction(`Viewed ${office.name} departments`);
+  logAction(`Viewed ${office.name} sections`);
 }
 
 // ══════════════════════════════════════════════════════════
@@ -2507,9 +2507,9 @@ function performSearch(query){
   }
   for(const[oid,od]of visibleOfficeEntries()){
     const grpLabel=officeGroupLabel[oid]||'LGU Office';
-    if(String(od.name||'').toLowerCase().includes(q))results.push({type:'dept',icon:od.icon||'🏢',name:od.name,meta:`${grpLabel} · ${od.depts.length} dept${od.depts.length!==1?'s':''}`,action:()=>showOfficeDept(oid)});
+    if(String(od.name||'').toLowerCase().includes(q))results.push({type:'office',icon:od.icon||'🏢',name:od.name,meta:`${grpLabel} · ${od.depts.length} section${od.depts.length!==1?'s':''}`,action:()=>showOfficeDept(oid)});
     for(const d of od.depts)if(String(d.name||'').toLowerCase().includes(q)||String(d.desc||'').toLowerCase().includes(q))
-      results.push({type:'dept',icon:d.icon||'📁',name:d.name,meta:`${od.name} · ${d.desc}`,action:()=>showStaff(d.id)});
+      results.push({type:'section',icon:d.icon||'📁',name:d.name,meta:`${od.name} · ${d.desc||'Section'}`,action:()=>showStaff(d.id)});
   }
   renderSearchResults(results,query,equipmentMatches);
   showView('search');
@@ -2855,7 +2855,7 @@ function bkCsvCell(value){
   return '"'+text.replace(/"/g,'""')+'"';
 }
 function bkAssetCsv(){
-  const rows=[['Asset ID','Equipment','Brand','Model','Serial No.','Condition','Category','Department / Office','Accountable Person','Position','Location','Acquisition Date','Acquisition Cost','Remarks','Last Scanned']];
+  const rows=[['Asset ID','Equipment','Brand','Model','Serial No.','Condition','Category','Office / Section','Accountable Person','Position','Location','Acquisition Date','Acquisition Cost','Remarks','Last Scanned']];
   getAllEquipment().forEach(eq=>{
     let position='';
     try{
@@ -4166,7 +4166,7 @@ async function saveAddPersonnel(){
   const pos=document.getElementById('addPersPos').value.trim();
   if(!name||!pos){alert('Name and Position are required.');return;}
   const deptId=currentDeptId;
-  if(!deptId){alert('No department selected.');return;}
+  if(!deptId){alert('No section selected.');return;}
   const id='staff_'+Date.now();
   const initials=name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
   const colors=['#1e3a6e','#2d7d46','#c0392b','#b7791f','#553c9a','#0d6e6e','#6b4c11'];
@@ -4782,7 +4782,7 @@ function openBorrowModal(eqId,eqName,ownerName){
     <div style="font-size:0.78rem;font-weight:700;color:var(--text-dark);margin-bottom:10px">📝 Issue New Borrow Slip</div>
     <div class="modal-form-grid" style="grid-template-columns:1fr 1fr;">
       <div class="modal-form-row"><label>Borrower Name</label><input id="bwBorrower" placeholder="Full name of borrower"></div>
-      <div class="modal-form-row"><label>Borrower Office</label><input id="bwOffice" placeholder="Office/department"></div>
+      <div class="modal-form-row"><label>Borrower Office</label><input id="bwOffice" placeholder="Office / Section"></div>
       <div class="modal-form-row"><label>Purpose</label><input id="bwPurpose" placeholder="Purpose of borrowing"></div>
       <div class="modal-form-row"><label>Issuing Officer</label><input id="bwOfficer" placeholder="GSO issuing officer"></div>
       <div class="modal-form-row"><label>Date Out</label><input type="date" id="bwDateOut"></div>

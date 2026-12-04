@@ -791,6 +791,8 @@ input[type="number"]{-moz-appearance:textfield;}
 .sr-type{font-size:0.62rem;padding:2px 7px;border-radius:10px;font-weight:600;}
 .sr-staff{background:#ebf2ff;color:#2b5ca8;}
 .sr-equipment{background:var(--green-light);color:var(--green);}
+.sr-office{background:#ebf2ff;color:#2b5ca8;}
+.sr-section{background:var(--orange-light);color:var(--orange);}
 .sr-dept{background:var(--orange-light);color:var(--orange);}
 mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
 .search-no-results{text-align:center;padding:48px 20px;}

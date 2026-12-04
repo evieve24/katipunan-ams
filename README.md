@@ -725,7 +725,10 @@ require `Authorization: Bearer <token>`.
 ## What is included
 
 - Dashboard with live counts, charts, alerts, and activity log.
-- Offices, departments, personnel profiles, and equipment records.
+- Department → Office → Section hierarchy throughout the interface. The four
+  departments are Municipal, Operational, Social Services, and Utility; offices
+  belong to a department, and sections belong to an office.
+- Offices, sections, personnel profiles, and equipment records.
 - Equipment master list with QR tag generation, photos, and status.
 - QR scanning (camera) plus location capture (geolocation).
 - Accountability chain / transfer history.

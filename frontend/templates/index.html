@@ -363,7 +363,7 @@
     <div class="nav-group">
       <div class="nav-group-header" onclick="toggleNavGroup(this)">
         <span class="ngh-icon">🏛️</span>
-        <span class="ngh-label">Municipal Offices</span>
+        <span class="ngh-label">Municipal Department</span>
         <span class="ngh-count">10</span>
         <span class="ngh-arrow">›</span>
       </div>
@@ -384,7 +384,7 @@
     <div class="nav-group">
       <div class="nav-group-header" onclick="toggleNavGroup(this)">
         <span class="ngh-icon">🛠️</span>
-        <span class="ngh-label">Operational Offices</span>
+        <span class="ngh-label">Operational Department</span>
         <span class="ngh-count">5</span>
         <span class="ngh-arrow">›</span>
       </div>
@@ -401,7 +401,7 @@
     <div class="nav-group">
       <div class="nav-group-header" onclick="toggleNavGroup(this)">
         <span class="ngh-icon">💼</span>
-        <span class="ngh-label">Social Services Office</span>
+        <span class="ngh-label">Social Services Department</span>
         <span class="ngh-count">4</span>
         <span class="ngh-arrow">›</span>
       </div>
@@ -417,7 +417,7 @@
     <div class="nav-group">
       <div class="nav-group-header open" onclick="toggleNavGroup(this)">
         <span class="ngh-icon">⚙️</span>
-        <span class="ngh-label">Utility Offices</span>
+        <span class="ngh-label">Utility Department</span>
         <span class="ngh-count">3</span>
         <span class="ngh-arrow">›</span>
       </div>
@@ -514,7 +514,7 @@
         </div>
       </div>
       <div class="stats-row">
-        <div class="stat-card"><div class="stat-icon">🏢</div><div class="stat-num" id="dashTotalOff">0</div><div class="stat-label">Total Offices</div><div class="stat-sub" id="dashTotalOffSub">All departments</div></div>
+        <div class="stat-card"><div class="stat-icon">🏢</div><div class="stat-num" id="dashTotalOff">0</div><div class="stat-label">Total Offices</div><div class="stat-sub" id="dashTotalOffSub">Offices across all departments</div></div>
         <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-num" id="dashTotalStaff">0</div><div class="stat-label">Total Personnel</div><div class="stat-sub">Across all offices</div></div>
         <div class="stat-card"><div class="stat-icon">🖥️</div><div class="stat-num" id="dashTotalEq">0</div><div class="stat-label">Total Equipment</div><div class="stat-sub">Items tracked</div></div>
         <div class="stat-card"><div class="stat-icon">🔧</div><div class="stat-num" id="dashRepairEq" style="color:var(--orange)">0</div><div class="stat-label">Needs Attention</div><div class="stat-sub" id="dashRepairSub" style="color:var(--red)">Under maintenance, damaged, unserviceable, lost or missing</div></div>
@@ -557,7 +557,7 @@
         <div id="pfDashNote" class="pf-sub"></div>
       </div>
       <h2 class="section-title">LGU Katipunan — Offices</h2>
-      <p class="section-subtitle">Click an office to view departments and personnel</p>
+      <p class="section-subtitle">Click an office to view its sections and personnel</p>
       <div class="staff-grid" id="dashOfficeGrid"></div>
     </div>
 
@@ -565,10 +565,10 @@
     <div class="view" id="view-municipal">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
         <button class="back-btn" style="margin-bottom:0" onclick="goHome()">← Back to Dashboard</button>
-        <button class="action-btn add" onclick="openAddOfficeModal('municipal')" style="padding:6px 14px;flex:none;width:auto;min-width:0;align-self:center">＋ Add Office/Section</button>
+        <button class="action-btn add" onclick="openAddOfficeModal('municipal')" style="padding:6px 14px;flex:none;width:auto;min-width:0;align-self:center">＋ Add Section</button>
       </div>
       <h2 class="section-title">🏢 Admin Office</h2>
-      <p class="section-subtitle">Select a department to view personnel</p>
+      <p class="section-subtitle">Select a section to view personnel</p>
       <div class="staff-grid" id="municipal-list-content"></div>
     </div>
 
@@ -576,9 +576,9 @@
     <div class="view" id="view-dept">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
         <button class="back-btn" style="margin-bottom:0" id="dept-back-btn" onclick="goBack()">← Back</button>
-        <button class="action-btn add" onclick="openAddOfficeModal()" style="padding:6px 14px;flex:none;width:auto;min-width:0;align-self:center">＋ Add Office/Section</button>
+        <button class="action-btn add" onclick="openAddOfficeModal()" style="padding:6px 14px;flex:none;width:auto;min-width:0;align-self:center">＋ Add Section</button>
       </div>
-      <h2 class="section-title" id="dept-title">Departments</h2>
+      <h2 class="section-title" id="dept-title">Office</h2>
       <p class="section-subtitle" id="dept-subtitle">Select a section</p>
       <div class="staff-grid" id="dept-list-content"></div>
     </div>
@@ -723,13 +723,13 @@
         </div>
         <!-- OFFICE GROUPS MANAGEMENT CARD - square card matching other cards -->
         <div class="settings-card">
-          <h3>🏛️ Office &amp; Group Management</h3>
+          <h3>🏛️ Department &amp; Office Management</h3>
           <!-- Compact tab buttons -->
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;">
             <button class="og-tab-btn active" id="og-tab-municipal"   onclick="switchOGTab('municipal',this)">🏢 Municipal</button>
-            <button class="og-tab-btn"        id="og-tab-operations"  onclick="switchOGTab('operations',this)">🚧 Operations</button>
-            <button class="og-tab-btn"        id="og-tab-social"      onclick="switchOGTab('social',this)">❤️ Social</button>
-            <button class="og-tab-btn"        id="og-tab-utilities"   onclick="switchOGTab('utilities',this)">💡 Utilities</button>
+            <button class="og-tab-btn"        id="og-tab-operations"  onclick="switchOGTab('operations',this)">🚧 Operational</button>
+            <button class="og-tab-btn"        id="og-tab-social"      onclick="switchOGTab('social',this)">❤️ Social Services</button>
+            <button class="og-tab-btn"        id="og-tab-utilities"   onclick="switchOGTab('utilities',this)">💡 Utility</button>
           </div>
           <!-- Office list (scrollable) -->
           <div id="og-list" style="max-height:140px;overflow-y:auto;margin-bottom:10px;"></div>
@@ -737,15 +737,15 @@
           <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
             <div>
               <div class="setting-label">Add Office</div>
-              <div class="setting-sub">Add to selected category</div>
+              <div class="setting-sub">Add an office to the selected department</div>
             </div>
             <button class="settings-btn" onclick="openAddNavOfficeModal()">＋ Add</button>
           </div>
           <!-- Category Management row -->
           <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
             <div>
-              <div class="setting-label">Manage Categories</div>
-              <div class="setting-sub">Add, rename or delete office categories</div>
+              <div class="setting-label">Manage Departments</div>
+              <div class="setting-sub">Add, rename or delete departments</div>
             </div>
             <button class="settings-btn" onclick="openCategoryManagerModal()">🗂 Manage</button>
           </div>
@@ -792,19 +792,19 @@
     <div id="categoryManagerModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;">
       <div style="background:var(--card);border-radius:14px;padding:24px;width:min(480px,94vw);max-height:88vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.4);border:1px solid var(--border);">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-          <h3 style="margin:0;font-size:1rem;color:var(--text);">🗂 Office Categories</h3>
+          <h3 style="margin:0;font-size:1rem;color:var(--text);">🗂 Departments</h3>
           <button onclick="closeCategoryManagerModal()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--text-light);">✕</button>
         </div>
         <!-- Existing categories list -->
         <div id="catMgrList" style="margin-bottom:16px;display:flex;flex-direction:column;gap:8px;"></div>
         <!-- Add new category -->
         <div style="border-top:1px solid var(--border);padding-top:14px;">
-          <div style="font-size:0.78rem;font-weight:600;color:var(--text);margin-bottom:8px;">➕ Add New Category</div>
+          <div style="font-size:0.78rem;font-weight:600;color:var(--text);margin-bottom:8px;">➕ Add New Department</div>
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <input id="newCatLabel" placeholder="Category name (e.g. Health Offices)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.82rem;width:100%;box-sizing:border-box;">
+            <input id="newCatLabel" placeholder="Department name (e.g. Health Department)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.82rem;width:100%;box-sizing:border-box;">
             <div style="display:flex;gap:8px;">
               <input id="newCatIcon" placeholder="Icon emoji" style="padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.82rem;width:80px;" maxlength="4">
-              <button onclick="addNewCategory()" class="settings-btn" style="flex:1;">＋ Add Category</button>
+              <button onclick="addNewCategory()" class="settings-btn" style="flex:1;">＋ Add Department</button>
             </div>
           </div>
         </div>
@@ -2015,7 +2015,7 @@
 <div class="modal-overlay" id="addOfficeModal">
   <div class="modal-box" style="max-width:440px;text-align:left;">
     <button class="modal-close" onclick="document.getElementById('addOfficeModal').classList.remove('open')">✕</button>
-    <div class="modal-title">➕ Add Office / Section</div>
+    <div class="modal-title">➕ Add Section</div>
     <div class="modal-sub">Add a new section to the current office</div>
     <div class="modal-form-row"><label>Section Name</label><input id="addOfficeName" placeholder="e.g. Procurement Section"></div>
     <div class="modal-form-row"><label>Description</label><input id="addOfficeDesc" placeholder="e.g. Supplies and contracts"></div>
@@ -2050,7 +2050,7 @@
   <div class="modal-box" style="max-width:520px;max-height:90vh;overflow-y:auto;text-align:left;">
     <button class="modal-close" onclick="document.getElementById('addPersModal').classList.remove('open')">✕</button>
     <div class="modal-title">➕ Add Personnel</div>
-    <div class="modal-sub">Add a new staff member to this department</div>
+    <div class="modal-sub">Add a new staff member to this section</div>
     <div class="modal-form-grid">
       <div class="modal-form-row"><label>Full Name</label><input id="addPersName" placeholder="Full name"></div>
       <div class="modal-form-row"><label>Position / Title</label><input id="addPersPos" placeholder="e.g. Administrative Aide"></div>
