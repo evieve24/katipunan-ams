@@ -1789,7 +1789,7 @@ function showProfile(staff){
         ${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" ondblclick="openPhotoLightbox('${eq.id}')" title="Double-click to expand photo" style="cursor:zoom-in;">`:(isInspector?'<span style="color:var(--text-light);font-size:0.8rem">—</span>':'')}
         <label class="photo-upload-label" title="Attach photo">📷<input class="photo-upload-input" type="file" accept="image/*" onchange="uploadEqPhoto('${eq.id}',this)"></label>
       </div></td>
-      <td><button class="eq-col-btn qr" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}','${eq.serial}','${staff.id}')">📱 QR</button></td>
+      <td class="col-qr"><button class="eq-col-btn qr" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}','${eq.serial}','${staff.id}')">📱 QR</button></td>
       <td class="col-transfer"><button class="eq-col-btn chain" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">🔗 Transfer</button></td>
       <td class="col-repairs"><button class="eq-col-btn repair" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}')">🔧 Repairs</button></td>
       <td class="col-borrow"><button class="eq-col-btn borrow" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,"&#39;")}','${staff.name.replace(/'/g,"&#39;")}')">📤 Borrow</button></td>
@@ -1843,7 +1843,7 @@ function showProfile(staff){
             <th>Location</th>
             <th>Status</th>
             <th>Photo</th>
-            <th>QR</th>
+            <th class="col-qr">QR</th>
             <th class="col-transfer">Transfer</th>
             <th class="col-repairs">Repairs</th>
             <th class="col-borrow">Borrow</th>
@@ -2333,7 +2333,7 @@ function renderEquipmentMaster(){
     </div>
     <div class="equip-table-wrap">
       <table class="equip-table">
-        <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th>QR</th><th class="col-transfer">Transfer</th><th class="col-repairs">Repairs</th><th class="col-borrow">Borrow</th><th class="col-actions">Actions</th></tr></thead>
+        <thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Assigned To</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>📍 Location</th><th>Status</th><th>Remarks</th><th>📷</th><th class="col-qr">QR</th><th class="col-transfer">Transfer</th><th class="col-repairs">Repairs</th><th class="col-borrow">Borrow</th><th class="col-actions">Actions</th></tr></thead>
         <tbody>${filtered.map(eq=>{
           const eqPhoto=getAssetPhoto(eq);
           const cat=getCategory(eq);
@@ -2348,7 +2348,7 @@ function renderEquipmentMaster(){
             <td><span class="eq-status ${getStatusClass(eq.status)}">${getStatusIcon(eq.status)} ${eq.status}</span></td>
             <td><span style="font-size:0.9rem;color:var(--text-mid)">${eq.remarks||'—'}</span></td>
             <td>${eqPhoto?`<img class="photo-thumb" src="${eqPhoto}" onclick="viewPhoto('${eq.id}')" title="View photo">`:'<span style="color:var(--text-light);font-size:0.8rem">—</span>'}</td>
-            <td><button class="qr-btn" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}','${eq.serial}')">📱 QR</button></td>
+            <td class="col-qr"><button class="qr-btn" onclick="openQRModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}','${eq.serial}')">📱 QR</button></td>
             <td class="col-transfer"><button class="chain-btn" onclick="openChainModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">🔄 Transfer</button></td>
             <td class="col-repairs"><button class="repair-btn" onclick="openRepairModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}')">🔧 Repairs</button></td>
             <td class="col-borrow"><button class="borrow-btn" onclick="openBorrowModal('${eq.id}','${eq.name.replace(/'/g,'&#39;')}','${eq.owner.replace(/'/g,'&#39;')}')">📤 Borrow</button></td>
