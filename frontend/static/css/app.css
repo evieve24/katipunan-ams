@@ -785,6 +785,17 @@ input[type="number"]{-moz-appearance:textfield;}
   background:var(--bg);
   box-shadow:0 8px 14px -12px rgba(0,0,0,0.55);
 }
+.view > .back-btn::before,
+.view > div:has(> .back-btn)::before{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:-24px;
+  height:24px;
+  background:var(--bg);
+  pointer-events:none;
+}
 
 .tag{display:inline-block;font-size:0.62rem;padding:2px 7px;border-radius:10px;font-weight:600;margin-right:4px;}
 .tag-blue{background:#ebf2ff;color:#2b5ca8;}
