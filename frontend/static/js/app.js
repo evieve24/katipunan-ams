@@ -243,13 +243,12 @@ function openAddNavOfficeModal(){
   const index=parseInt(choice,10)-1;
   if(!Number.isInteger(index)||index<0||index>=groups.length){alert('Please choose a valid department number.');return;}
   const targetTab=groups[index][0],targetGroup=groups[index][1];
-  const id=prompt('Enter a unique office ID (e.g. "newoffice"):');
-  if(!id||!id.trim())return;
-  const cleanId=id.trim().toLowerCase().replace(/\s+/g,'_');
-  if(officeData[cleanId]){alert('An office with that ID already exists.');return;}
-  const name=prompt('Office name:');if(!name)return;
+  const name=prompt('Office name:');if(!name||!name.trim())return;
+  let baseId=name.trim().toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')||'office';
+  let cleanId=baseId,seq=2;
+  while(officeData[cleanId])cleanId=baseId+'_'+seq++;
   const icon=prompt('Icon (emoji):','🏢')||'🏢';
-  officeData[cleanId]={name,icon,depts:[]};
+  officeData[cleanId]={name:name.trim(),icon,depts:[]};
   navGroupMap[targetTab].officeIds.push(cleanId);
   currentOGTab=targetTab;
   switchOGTab(targetTab,document.getElementById('og-tab-'+targetTab));
