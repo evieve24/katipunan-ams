@@ -62,8 +62,8 @@ INSPECTOR_EVENT_TYPES = {
     "transfer_updated",
 }
 OFFICE_HEAD_EVENT_TYPES = ASSET_EVENT_TYPES
-TRANSFER_EVENT_TYPES = {"asset_transferred", "transfer_updated"}
-FOUR_ROLE_EVENT_TYPES = TRANSFER_EVENT_TYPES | {"borrow_issued"}
+# Every asset/inventory transaction notifies the four role representatives.
+FOUR_ROLE_EVENT_TYPES = set(ASSET_EVENT_TYPES)
 
 DEPT_OFFICE_EXACT = {
     "exec_asst": "mayors",
@@ -797,7 +797,7 @@ def _user_receives_event(user: dict, event_type: str, offices: set[str]) -> bool
 
 
 def _four_role_recipients(users: list[dict], actor_id) -> list[int]:
-    """One account for each of the four roles, including the actor."""
+    """One account for each of the four roles, plus the actor if different."""
     roles = ("oic", "inspector", "gsostaff", "officehead")
     preferred = {
         "oic": "admin",
@@ -821,14 +821,14 @@ def _four_role_recipients(users: list[dict], actor_id) -> list[int]:
         if pick is None:
             pick = sorted(candidates, key=lambda row: int(row.get("id") or 0))[0]
         chosen[role] = pick
-    if actor_id:
+    recipient_ids = [chosen[role]["id"] for role in roles if role in chosen]
+    if actor_id and actor_id not in recipient_ids:
         actor_row = next(
             (row for row in users if row.get("id") == actor_id), None
         )
-        actor_role = _text((actor_row or {}).get("role"))
-        if actor_row and actor_role in roles:
-            chosen[actor_role] = actor_row
-    return [chosen[role]["id"] for role in roles if role in chosen]
+        if actor_row:
+            recipient_ids.append(actor_row["id"])
+    return recipient_ids
 
 
 def _recipients_for_event(event: dict, users: list[dict], actor_id) -> list[int]:
@@ -914,9 +914,8 @@ def _existing_asset_ids(con: Database, events: list[dict]) -> set[str]:
 def insert_notifications(con: Database, events: list[dict], actor) -> list[dict]:
     """Insert one row per recipient.
 
-    Transfer and issuance-slip events notify one account for each of the four
-    roles, including the OIC who performed the action. Other events exclude
-    the actor.
+    Every asset/inventory transaction notifies one account for each of the four
+    roles, including the actor. Other events exclude the actor.
     """
     if not events:
         return []
