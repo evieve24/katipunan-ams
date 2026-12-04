@@ -279,6 +279,20 @@
 .pin-eye-btn:hover{background:rgba(201,168,76,0.18);border-color:var(--gold);color:var(--gold);}
 .pin-eye-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 
+/* Login password eye: keep it clearly visible on the dark sign-in panel. */
+#loginPwEyeBtn{
+  background:rgba(201,168,76,0.22)!important;
+  border-color:rgba(232,201,109,0.75)!important;
+  color:#f1d27a!important;
+  width:32px!important;height:32px!important;padding:0!important;
+}
+#loginPwEyeBtn:hover{
+  background:rgba(201,168,76,0.38)!important;
+  border-color:#f1d27a!important;
+  color:#fff7dd!important;
+}
+#loginPwEyeIcon{width:19px!important;height:19px!important;display:block;}
+
 body{
   font-family:'Source Sans 3',sans-serif;
   background:var(--bg);color:var(--text-dark);
