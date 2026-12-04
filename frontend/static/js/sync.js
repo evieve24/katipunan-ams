@@ -137,12 +137,12 @@ function syncResetCache(){
 // ASSET LIFE CYCLE MONITORING
 // Acquisition → Assignment → In service → Maintenance/Repair → Near end of life → End of life / Replacement
 // ══════════════════════════════════════════════════════════
-const LC_STAGES={inservice:{label:'In service',cls:'gso-chip-green',color:'#2d7d46'},near:{label:'Near end of life',cls:'gso-chip-orange',color:'#b7791f'},repair:{label:'Damaged / under repair',cls:'gso-chip-orange',color:'#c9a84c'},eol:{label:'End of life',cls:'gso-chip-red',color:'#c0392b'},lost:{label:'Lost / missing',cls:'gso-chip-red',color:'#8b0000'},nodata:{label:'No life cycle data',cls:'gso-chip-navy',color:'#718096'}};
+const LC_STAGES={inservice:{label:'In service',cls:'gso-chip-green',color:'#2d7d46'},near:{label:'Near end of life',cls:'gso-chip-orange',color:'#b7791f'},repair:{label:'Under maintenance / repair',cls:'gso-chip-orange',color:'#c9a84c'},eol:{label:'End of life',cls:'gso-chip-red',color:'#c0392b'},lost:{label:'Lost / missing',cls:'gso-chip-red',color:'#8b0000'},nodata:{label:'No life cycle data',cls:'gso-chip-navy',color:'#718096'}};
 let lcState={stage:'all',q:''};
 function lcStage(a){
   if(a.st==='Lost'||a.st==='Missing')return 'lost';
   if(a.st==='Unserviceable'||(a.rul!==null&&a.rul<=0))return 'eol';
-  if(a.st==='Damaged')return 'repair';
+  if(a.st==='Damaged'||a.st==='Under Maintenance')return 'repair';
   if(a.rul===null)return 'nodata';
   if(a.rul<=1||a.elapsed/a.life>=0.8)return 'near';
   return 'inservice';
@@ -207,7 +207,7 @@ function lcRender(){
       <td style="white-space:nowrap"><button class="pf-edit" onclick="lcTimeline(${i})">🕘 Timeline</button> <button class="pf-edit" title="Edit asset" onclick="lcEdit(${i})">✏️</button></td></tr>`;}).join('')+`</tbody></table>`
     :`<div class="empty-state"><div class="es-icon">♻️</div><p>No assets match the current filters</p></div>`;
   document.getElementById('lcMethod').innerHTML=`<summary>📐 How stages are determined</summary>
-    <p style="margin-top:8px"><code>Remaining Useful Life = Expected Useful Life − Elapsed Useful Life</code>. <b>End of life:</b> useful life used up or asset Unserviceable. <b>Near end of life:</b> 1 year or less remaining, or 80% of life used. <b>Damaged / under repair:</b> status Damaged. <b>Lost / missing:</b> status Lost or Missing. <b>No life cycle data:</b> no acquisition date recorded. Assets with an assumed useful life are marked <i>default</i>.</p>`;
+    <p style="margin-top:8px"><code>Remaining Useful Life = Expected Useful Life − Elapsed Useful Life</code>. <b>End of life:</b> useful life used up or asset Unserviceable. <b>Near end of life:</b> 1 year or less remaining, or 80% of life used. <b>Under maintenance / repair:</b> status Under Maintenance or Damaged. <b>Lost / missing:</b> status Lost or Missing. <b>No life cycle data:</b> no acquisition date recorded. Assets with an assumed useful life are marked <i>default</i>.</p>`;
 }
 function lcEdit(i){const a=window._lcRows[i];if(!a)return;currentStaff=null;openEditEquipmentModal(a.staffId,a.eq.id);}
 function lcTimeline(i){

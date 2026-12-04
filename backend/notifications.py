@@ -342,6 +342,7 @@ def _classify_asset_changes(changes: list[dict], after: dict) -> tuple[str, str]
     if "status" in fields:
         condition = _text(after.get("status"))
         if condition in (
+            "Under Maintenance",
             "Damaged",
             "Unserviceable",
             "Lost",

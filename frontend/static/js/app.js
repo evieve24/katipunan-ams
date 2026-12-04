@@ -919,17 +919,26 @@ function getStatusClass(s){
   if(s==='Serviceable')return 'eq-usable';
   if(s==='Unserviceable')return 'eq-unusable';
   if(s==='Damaged')return 'eq-repair';
+  if(s==='Under Maintenance')return 'eq-maintenance';
   if(s==='Lost')return 'eq-lost';
   if(s==='Missing')return 'eq-missing';
   return 'eq-usable';
 }
 function getStatusIcon(s){
+  if(s==='Under Maintenance')return '🛠️';
   if(s==='Serviceable')return '✅';
   if(s==='Unserviceable')return '❌';
   if(s==='Damaged')return '🔧';
   if(s==='Lost')return '🔴';
   if(s==='Missing')return '🟡';
   return '✅';
+}
+function repairStatusChipClass(s){
+  if(s==='Serviceable')return 'gso-chip-green';
+  if(s==='Under Maintenance')return 'gso-chip-blue';
+  if(s==='Unserviceable')return 'gso-chip-red';
+  if(s==='Damaged')return 'gso-chip-orange';
+  return 'gso-chip-orange';
 }
 function isBadStatus(s){return s!=='Serviceable';}
 
@@ -1360,7 +1369,7 @@ function getAllEquipment(){
   }
   return all;
 }
-const DASH_BAD=['Damaged','Unserviceable','Lost','Missing'];
+const DASH_BAD=['Damaged','Unserviceable','Lost','Missing','Under Maintenance'];
 function dashIsBad(st){return DASH_BAD.includes(st);}
 function dashEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const DASH_OFFICE_COLORS={municipal:'#1e3a6e',mayors:'#2d5a8e',budget:'#b7791f',mpc:'#2d7d46',accounting:'#553c9a',treasury:'#c0392b',assessor:'#0d6e6e',civilreg:'#6b4c11',engineering:'#7b3f00',rhu:'#1a6b3a',gso:'#0d1b3e',bfp:'#9b1c1c',pnp:'#1e4d8c',motorpool:'#4a5568',ldrrmo:'#2c5f8a'};
@@ -1370,9 +1379,9 @@ function dashDeptName(deptId){
   return '';
 }
 function dashTally(deptIds){
-  const t={sections:deptIds.length,staff:0,assets:0,svc:0,dmg:0,unsvc:0,lost:0,miss:0,none:0};
+  const t={sections:deptIds.length,staff:0,assets:0,svc:0,maint:0,dmg:0,unsvc:0,lost:0,miss:0,none:0};
   deptIds.forEach(id=>{(staffData[id]||[]).forEach(p=>{t.staff++;(p.equipment||[]).forEach(e=>{t.assets++;
-    if(e.status==='Serviceable')t.svc++;else if(e.status==='Damaged')t.dmg++;else if(e.status==='Unserviceable')t.unsvc++;
+    if(e.status==='Serviceable')t.svc++;else if(e.status==='Under Maintenance')t.maint++;else if(e.status==='Damaged')t.dmg++;else if(e.status==='Unserviceable')t.unsvc++;
     else if(e.status==='Lost')t.lost++;else if(e.status==='Missing')t.miss++;else t.none++;});});});
   return t;
 }
@@ -1397,13 +1406,13 @@ function renderDashOffices(){
   const staffEl=document.getElementById('dashTotalStaff');if(staffEl)staffEl.textContent=rows.reduce((n,r)=>n+r.staff,0);
   if(grid)grid.innerHTML=real.map((r,i)=>{
     const col=DASH_OFFICE_COLORS[r.id]||avatarColors[i%avatarColors.length];
-    const bad=r.dmg+r.unsvc+r.lost+r.miss;
+    const bad=r.dmg+r.unsvc+r.lost+r.miss+r.maint;
     return `<div class="staff-card" onclick="${r.click}"><div class="staff-avatar" style="background:${col};font-size:1.6rem">${r.icon}</div><div class="s-name">${dashEsc(r.name)}</div><div class="s-pos">${r.sections} section${r.sections!==1?'s':''} · ${r.staff} staff</div><div class="s-pos">${r.assets} asset${r.assets!==1?'s':''}</div><div class="s-status">${bad?`<span style="color:var(--red);font-weight:700">⚠ ${bad} need attention</span>`:(r.assets?'<span class="status-dot dot-active"></span>All serviceable':'<span class="status-dot dot-active"></span>Active')}</div></div>`;}).join('');
   if(tbl){
-    const tot=rows.reduce((a,r)=>{['staff','assets','svc','dmg','unsvc','lost','miss','none'].forEach(k=>a[k]+=r[k]);return a;},{staff:0,assets:0,svc:0,dmg:0,unsvc:0,lost:0,miss:0,none:0});
+    const tot=rows.reduce((a,r)=>{['staff','assets','svc','maint','dmg','unsvc','lost','miss','none'].forEach(k=>a[k]+=r[k]);return a;},{staff:0,assets:0,svc:0,maint:0,dmg:0,unsvc:0,lost:0,miss:0,none:0});
     const cell=(v,c)=>`<td style="text-align:center;${v&&c?`color:${c};font-weight:700`:'color:var(--text-light)'}">${v}</td>`;
-    const tr=r=>`<tr${r.click?` onclick="${r.click}" style="cursor:pointer"`:''}><td>${r.icon} ${dashEsc(r.name)}</td><td style="text-align:center">${r.staff}</td><td style="text-align:center"><b>${r.assets}</b></td>${cell(r.svc,'#2d7d46')}${cell(r.dmg,'#b7791f')}${cell(r.unsvc,'#c0392b')}${cell(r.lost,'#8b0000')}${cell(r.miss,'#7a5c00')}${cell(r.none,'#718096')}</tr>`;
-    tbl.innerHTML=`<table class="pf-table"><thead><tr><th style="text-align:left">Office</th><th>Personnel</th><th>Assets</th><th>Serviceable</th><th>Damaged</th><th>Unserviceable</th><th>Lost</th><th>Missing</th><th>No status</th></tr></thead><tbody>${rows.map(tr).join('')}<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total</td><td style="text-align:center">${tot.staff}</td><td style="text-align:center">${tot.assets}</td><td style="text-align:center">${tot.svc}</td><td style="text-align:center">${tot.dmg}</td><td style="text-align:center">${tot.unsvc}</td><td style="text-align:center">${tot.lost}</td><td style="text-align:center">${tot.miss}</td><td style="text-align:center">${tot.none}</td></tr></tbody></table>`;
+    const tr=r=>`<tr${r.click?` onclick="${r.click}" style="cursor:pointer"`:''}><td>${r.icon} ${dashEsc(r.name)}</td><td style="text-align:center">${r.staff}</td><td style="text-align:center"><b>${r.assets}</b></td>${cell(r.svc,'#2d7d46')}${cell(r.maint,'#2b6cb0')}${cell(r.dmg,'#b7791f')}${cell(r.unsvc,'#c0392b')}${cell(r.lost,'#8b0000')}${cell(r.miss,'#7a5c00')}${cell(r.none,'#718096')}</tr>`;
+    tbl.innerHTML=`<table class="pf-table"><thead><tr><th style="text-align:left">Office</th><th>Personnel</th><th>Assets</th><th>Serviceable</th><th>Under Maintenance</th><th>Damaged</th><th>Unserviceable</th><th>Lost</th><th>Missing</th><th>No status</th></tr></thead><tbody>${rows.map(tr).join('')}<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total</td><td style="text-align:center">${tot.staff}</td><td style="text-align:center">${tot.assets}</td><td style="text-align:center">${tot.svc}</td><td style="text-align:center">${tot.maint}</td><td style="text-align:center">${tot.dmg}</td><td style="text-align:center">${tot.unsvc}</td><td style="text-align:center">${tot.lost}</td><td style="text-align:center">${tot.miss}</td><td style="text-align:center">${tot.none}</td></tr></tbody></table>`;
   }
 }
 const dashAssetState={q:'',st:'all',limit:25};
@@ -1411,8 +1420,8 @@ function dashAssetSet(k,v){dashAssetState[k]=v;dashAssetState.limit=25;renderDas
 function dashAssetMore(){dashAssetState.limit+=50;renderDashAssets();}
 function renderDashAssets(){
   const el=document.getElementById('dashAssetTable');if(!el)return;
-  const sev={Lost:0,Missing:1,Unserviceable:2,Damaged:3};
-  const stKey=e=>['Serviceable','Damaged','Unserviceable','Lost','Missing'].includes(e.status)?e.status:'none';
+  const sev={Lost:0,Missing:1,Unserviceable:2,Damaged:3,'Under Maintenance':4};
+  const stKey=e=>['Serviceable','Under Maintenance','Damaged','Unserviceable','Lost','Missing'].includes(e.status)?e.status:'none';
   const all=getAllEquipment().map(e=>({...e,office:dashDeptName(e.dept)}));
   const q=dashAssetState.q.trim().toLowerCase(),st=dashAssetState.st;
   const rows=all.filter(e=>(st==='all'||stKey(e)===st)&&(!q||[e.id,e.name,e.brand,e.model,e.serial,e.owner,e.office].some(v=>String(v||'').toLowerCase().includes(q))))
@@ -1427,14 +1436,15 @@ function renderDashAssets(){
 function updateDashStats(){
   const allEq=getAllEquipment();
   const n=st=>allEq.filter(e=>e.status===st).length;
-  const svc=n('Serviceable'),unsvc=n('Unserviceable'),dmg=n('Damaged'),lost=n('Lost'),miss=n('Missing');
-  const none=allEq.length-svc-unsvc-dmg-lost-miss;
+  const svc=n('Serviceable'),maint=n('Under Maintenance'),unsvc=n('Unserviceable'),dmg=n('Damaged'),lost=n('Lost'),miss=n('Missing');
+  const none=allEq.length-svc-maint-unsvc-dmg-lost-miss;
+  const attention=dmg+unsvc+lost+miss+maint;
   document.getElementById('dashTotalEq').textContent=allEq.length;
-  document.getElementById('dashRepairEq').textContent=dmg+unsvc+lost+miss;
+  document.getElementById('dashRepairEq').textContent=attention;
   const sub=document.getElementById('dashRepairSub');
-  if(sub)sub.textContent=(dmg+unsvc+lost+miss)?`${dmg} damaged · ${unsvc} unserviceable · ${lost+miss} lost/missing`:'All assets accounted for';
-  const ids=['slcSvc','slcUnsvc','slcDmg','slcLost','slcMiss','slcNone'];
-  const vals=[svc,unsvc,dmg,lost,miss,none];
+  if(sub)sub.textContent=attention?`${maint} under maintenance · ${dmg} damaged · ${unsvc} unserviceable · ${lost+miss} lost/missing`:'All assets accounted for';
+  const ids=['slcSvc','slcMaint','slcUnsvc','slcDmg','slcLost','slcMiss','slcNone'];
+  const vals=[svc,maint,unsvc,dmg,lost,miss,none];
   ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=vals[i];});
   const w=document.getElementById('slcNoneWrap');if(w)w.style.display=none>0?'':'none';
   try{renderDashOffices();}catch(e){console.error(e);}
@@ -1471,7 +1481,7 @@ function renderDashRecords(){
   Object.entries(tr).forEach(([id,a])=>(Array.isArray(a)?a:[]).forEach(r=>ev.push({id,t:r.recordedAt,line:'Transferred to '+(r.toOffice||r.to||'another office')})));
   borrows.forEach(b=>ev.push({id:b.eqId,t:b.recordedAt,line:'Borrowed by '+(b.borrower||'—')+(getBorrowStatus(b)==='Overdue'?' (overdue)':b.returnedDate?' (returned)':'')}));
   ev.sort((x,y)=>new Date(y.t||0)-new Date(x.t||0));
-  const COL={Serviceable:'#2d7d46',Damaged:'#b7791f',Unserviceable:'#c0392b',Lost:'#8b0000',Missing:'#7a5c00'};
+  const COL={Serviceable:'#2d7d46','Under Maintenance':'#2b6cb0',Damaged:'#b7791f',Unserviceable:'#c0392b',Lost:'#8b0000',Missing:'#7a5c00'};
   if(!ev.length){list.innerHTML='<div class="pf-sub" style="padding:8px 0">No updates yet. Status changes, repairs, transfers and borrow slips will appear here.</div>';return;}
   list.innerHTML=ev.slice(0,5).map(e=>{
     const a=eqMap[e.id],name=a?a.name:e.id,office=a?(dashDeptName(a.dept).split(' · ')[0]):'';
@@ -1484,7 +1494,7 @@ function openAlertsModal(){
   const c=document.getElementById('alertsModalContent');
   if(!alerts.length){c.innerHTML='<div class="empty-state"><div class="es-icon">✅</div><p>No alerts</p></div>';}
   else c.innerHTML=alerts.map(a=>`
-    <div class="alert-item ${a.status==='Damaged'?'warn':'danger'}" style="margin-bottom:6px">
+    <div class="alert-item ${a.status==='Damaged'||a.status==='Under Maintenance'?'warn':'danger'}" style="margin-bottom:6px">
       <span class="ai-icon">${getStatusIcon(a.status)}</span>
       <div class="ai-text"><strong>${a.name}</strong> (${a.id})<br><span style="font-size:0.68rem">${a.brand||'—'}${a.model?' '+a.model:''} · S/N: ${a.serial||a.id} · Owner: ${a.owner}${dashDeptName(a.dept)?' · '+dashEsc(dashDeptName(a.dept)):''}</span></div>
       <span class="eq-status ${getStatusClass(a.status)}" style="font-size:0.62rem">${a.status}</span>
@@ -1494,20 +1504,21 @@ function openAlertsModal(){
 function buildStatusChart(){
   const allEq=getAllEquipment();
   const serviceable=allEq.filter(e=>e.status==='Serviceable').length;
+  const maintenance=allEq.filter(e=>e.status==='Under Maintenance').length;
   const damaged=allEq.filter(e=>e.status==='Damaged').length;
   const unserviceable=allEq.filter(e=>e.status==='Unserviceable').length;
   const lost=allEq.filter(e=>e.status==='Lost').length;
   const missing=allEq.filter(e=>e.status==='Missing').length;
-  const noStatus=allEq.length-serviceable-damaged-unserviceable-lost-missing;
+  const noStatus=allEq.length-serviceable-maintenance-damaged-unserviceable-lost-missing;
   const isDark=document.documentElement.getAttribute('data-theme')==='dark';
   const ctx=document.getElementById('statusChart');
   if(!ctx)return;
   if(statusChartInstance)statusChartInstance.destroy();
   statusChartInstance=new Chart(ctx,{
     type:'doughnut',
-    data:{labels:['Serviceable','Damaged','Unserviceable','Lost','Missing'].concat(noStatus>0?['No status']:[]),
-      datasets:[{data:[serviceable,damaged,unserviceable,lost,missing].concat(noStatus>0?[noStatus]:[]),
-        backgroundColor:['#2d7d46','#b7791f','#c0392b','#8b0000','#7a5c00'].concat(noStatus>0?['#a0aec0']:[]),
+    data:{labels:['Serviceable','Under Maintenance','Unserviceable','Damaged','Lost','Missing'].concat(noStatus>0?['No status']:[]),
+      datasets:[{data:[serviceable,maintenance,unserviceable,damaged,lost,missing].concat(noStatus>0?[noStatus]:[]),
+        backgroundColor:['#2d7d46','#2b6cb0','#c0392b','#b7791f','#8b0000','#7a5c00'].concat(noStatus>0?['#a0aec0']:[]),
         borderWidth:2,borderColor:isDark?'#1e2540':'#ffffff'}]},
     options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11},color:isDark?'#a0aec0':'#4a5568'}},
       tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} (${allEq.length?Math.round(ctx.raw/allEq.length*100):0}%)`}}},cutout:'65%'}
@@ -1624,8 +1635,8 @@ function showProfile(staff){
     const amount=eq.amount||'';
     const isPPE = eq.amount && parseFloat(String(eq.amount).replace(/,/g,''))>=50000;
     const category=eq.category||(isPPE?'PPE':'Semi-Expendable');
-    const sClass=eq.status==='Serviceable'?'eq-usable':eq.status==='Unserviceable'?'eq-unusable':eq.status==='Damaged'?'eq-repair':eq.status==='Lost'?'eq-lost':'eq-missing';
-    const sIcon=eq.status==='Serviceable'?'●':eq.status==='Unserviceable'?'✕':eq.status==='Damaged'?'⚠':eq.status==='Lost'?'◉':'?';
+    const sClass=getStatusClass(eq.status);
+    const sIcon=getStatusIcon(eq.status);
     return`<tr>
       <td><span class="eq-id-cell">${eq.id}</span></td>
       <td><div class="eq-name-cell">${eq.name}</div></td>
@@ -1708,6 +1719,7 @@ function showProfile(staff){
       </div>
       <div class="eq-legend">
         <span class="eq-legend-chip eq-usable">● Serviceable <b id="profileSvcCount" style="margin-left:3px">${(staff.equipment||[]).filter(e=>e.status==='Serviceable').length}</b></span>
+        <span class="eq-legend-chip eq-maintenance">🛠️ Under Maintenance <b id="profileMaintCount" style="margin-left:3px">${(staff.equipment||[]).filter(e=>e.status==='Under Maintenance').length}</b></span>
         <span class="eq-legend-chip eq-unusable">✕ Unserviceable <b id="profileUnsvcCount" style="margin-left:3px">${(staff.equipment||[]).filter(e=>e.status==='Unserviceable').length}</b></span>
         <span class="eq-legend-chip eq-repair">⚠ Damaged <b id="profileDmgCount" style="margin-left:3px">${(staff.equipment||[]).filter(e=>e.status==='Damaged').length}</b></span>
         <span class="eq-legend-chip eq-lost">◉ Lost <b id="profileLostCount" style="margin-left:3px">${(staff.equipment||[]).filter(e=>e.status==='Lost').length}</b></span>
@@ -2112,10 +2124,11 @@ function findEquipmentInStaff(staffId,eqId){
 function updateProfileStatusCounts(){
   if(!currentStaff)return;
   const eq=currentStaff.equipment||[];
-  const c={Serviceable:0,Unserviceable:0,Damaged:0,Lost:0,Missing:0};
+  const c={Serviceable:0,'Under Maintenance':0,Unserviceable:0,Damaged:0,Lost:0,Missing:0};
   eq.forEach(e=>{if(c[e.status]!==undefined)c[e.status]++;});
-  const map={profileSvcCount:c.Serviceable,profileUnsvcCount:c.Unserviceable,
-             profileDmgCount:c.Damaged,profileLostCount:c.Lost,profileMissCount:c.Missing};
+  const map={profileSvcCount:c.Serviceable,profileMaintCount:c['Under Maintenance'],
+             profileUnsvcCount:c.Unserviceable,profileDmgCount:c.Damaged,
+             profileLostCount:c.Lost,profileMissCount:c.Missing};
   for(const[id,val]of Object.entries(map)){const el=document.getElementById(id);if(el)el.textContent=val;}
   const ct=document.getElementById('eqCountTag');if(ct)ct.textContent=eq.length+' items';
 }
@@ -2168,13 +2181,15 @@ function renderEquipmentMaster(){
   const filtered=currentEqFilter==='all'?allEq:allEq.filter(e=>e.status===currentEqFilter);
   const usable=allEq.filter(e=>e.status==='Serviceable').length;
   const unusable=allEq.filter(e=>e.status==='Unserviceable').length;
+  const maintenance=allEq.filter(e=>e.status==='Under Maintenance').length;
   const repair=allEq.filter(e=>e.status==='Damaged').length;
   const lost=allEq.filter(e=>e.status==='Lost').length;
   const missing=allEq.filter(e=>e.status==='Missing').length;
   document.getElementById('eq-master-content').innerHTML=`
-    <div class="stats-row" style="margin-bottom:16px;grid-template-columns:repeat(5,1fr)">
+    <div class="stats-row" style="margin-bottom:16px;grid-template-columns:repeat(6,1fr)">
       <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-num">${allEq.length}</div><div class="stat-label">Total Assets</div></div>
       <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num">${usable}</div><div class="stat-label">Serviceable</div></div>
+      <div class="stat-card"><div class="stat-icon">🛠️</div><div class="stat-num" style="color:#2b6cb0">${maintenance}</div><div class="stat-label">Under Maintenance</div></div>
       <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-num">${unusable}</div><div class="stat-label">Unserviceable</div></div>
       <div class="stat-card"><div class="stat-icon">🔧</div><div class="stat-num">${repair}</div><div class="stat-label">Damaged</div></div>
       <div class="stat-card"><div class="stat-icon">🔴</div><div class="stat-num" style="color:var(--red)">${lost+missing}</div><div class="stat-label">Lost / Missing</div></div>
@@ -2373,7 +2388,7 @@ function renderSearchResults(results,query,equipmentMatches){
   list.innerHTML=results.map((r,i)=>`<div class="search-result-item" onclick="window._srAct[${i}]()">
     <span class="sr-icon">${r.icon}</span>
     <div class="sr-info"><div class="sr-name">${highlight(r.name,query)}</div><div class="sr-meta">${highlight(r.meta,query)}</div></div>
-    ${r.badge?`<span class="eq-status ${r.badge==='Serviceable'?'eq-usable':r.badge==='Unserviceable'?'eq-unusable':'eq-repair'}" style="font-size:0.65rem">${r.badge}</span>`:''}
+    ${r.badge?`<span class="eq-status ${getStatusClass(r.badge)}" style="font-size:0.65rem">${r.badge}</span>`:''}
     <span class="sr-type sr-${r.type}">${r.type}</span>
   </div>`).join('');
   window._srAct=results.map(r=>r.action);
@@ -2786,6 +2801,7 @@ function reportByOfficeBody(officeIds){
 function reportOverallBody(){
   const all=getAllEquipment();
   const usable=all.filter(e=>e.status==='Serviceable').length;
+  const maintenance=all.filter(e=>e.status==='Under Maintenance').length;
   const repair=all.filter(e=>e.status==='Damaged').length;
   const unusable=all.filter(e=>e.status==='Unserviceable').length;
   const lost=all.filter(e=>e.status==='Lost').length;
@@ -2793,6 +2809,7 @@ function reportOverallBody(){
   return `<div style="display:flex;gap:20px;margin-bottom:20px;font-family:serif;flex-wrap:wrap">
     <div style="text-align:center;border:1px solid #0d1b3e;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#0d1b3e">${all.length}</div><div style="font-size:0.7rem">Total</div></div>
     <div style="text-align:center;border:1px solid #2d7d46;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#2d7d46">${usable}</div><div style="font-size:0.7rem">✅ Serviceable</div></div>
+    <div style="text-align:center;border:1px solid #2b6cb0;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#2b6cb0">${maintenance}</div><div style="font-size:0.7rem">🛠️ Under Maintenance</div></div>
     <div style="text-align:center;border:1px solid #b7791f;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#b7791f">${repair}</div><div style="font-size:0.7rem">🔧 Damaged</div></div>
     <div style="text-align:center;border:1px solid #c0392b;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#c0392b">${unusable}</div><div style="font-size:0.7rem">❌ Unserviceable</div></div>
     <div style="text-align:center;border:1px solid #8b0000;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#8b0000">${lost}</div><div style="font-size:0.7rem">🔴 Lost</div></div>
@@ -2861,7 +2878,7 @@ function backupReportFiles(){
     files.push({name:'reports/'+name,text:buildReportDocument(title,subtitle,body,false)});
   };
   add('01_Serviceable_Assets_Report.html','SERVICEABLE ASSETS REPORT','All Serviceable Equipment',reportServiceableBody());
-  add('02_Unserviceable_Assets_Report.html','UNSERVICEABLE ASSETS REPORT','Damaged / Unserviceable / Lost / Missing Equipment',reportUnserviceableBody());
+  add('02_Unserviceable_Assets_Report.html','UNSERVICEABLE ASSETS REPORT','Under Maintenance / Damaged / Unserviceable / Lost / Missing Equipment',reportUnserviceableBody());
   add('03_Equipment_Report_by_Office.html','EQUIPMENT REPORT BY OFFICE','All Offices',reportByOfficeBody(Object.keys(officeData)));
   add('04_PPE_Report.html','PROPERTY, PLANT & EQUIPMENT (PPE) REPORT','Items Valued ₱50,000 & Above',reportPPEBody());
   add('05_Semi_Expendable_Report.html','SEMI-EXPENDABLE REPORT','Items Valued Below ₱50,000',reportSemiExpendableBody());
@@ -3016,6 +3033,7 @@ function autoPrintReportWindow(w){
 function printOverallReport(){
   const allEq=getAllEquipment();
   const usable=allEq.filter(e=>e.status==='Serviceable').length;
+  const maintenance=allEq.filter(e=>e.status==='Under Maintenance').length;
   const repair=allEq.filter(e=>e.status==='Damaged').length;
   const unusable=allEq.filter(e=>e.status==='Unserviceable').length;
   const lost=allEq.filter(e=>e.status==='Lost').length;
@@ -3030,7 +3048,7 @@ function printOverallReport(){
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${formatAmt(eq.amount)}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${getCategory(eq)}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem">${eq.owner}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem;font-weight:700;color:${eq.status==='Serviceable'?'#2d7d46':eq.status==='Damaged'?'#b7791f':'#c0392b'}">${eq.status}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:0.73rem;font-weight:700;color:${eq.status==='Serviceable'?'#2d7d46':eq.status==='Under Maintenance'?'#2b6cb0':eq.status==='Damaged'?'#b7791f':'#c0392b'}">${eq.status}</td>
   </tr>`).join('');
   const w=window.open('','_blank');
   if(!w){alert('Allow pop-ups for this site to generate reports.');return;}
@@ -3042,6 +3060,7 @@ function printOverallReport(){
   <div style="display:flex;gap:20px;margin-bottom:20px;font-family:serif;flex-wrap:wrap">
     <div style="text-align:center;border:1px solid #0d1b3e;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#0d1b3e">${allEq.length}</div><div style="font-size:0.7rem">Total</div></div>
     <div style="text-align:center;border:1px solid #2d7d46;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#2d7d46">${usable}</div><div style="font-size:0.7rem">✅ Serviceable</div></div>
+    <div style="text-align:center;border:1px solid #2b6cb0;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#2b6cb0">${maintenance}</div><div style="font-size:0.7rem">🛠️ Under Maintenance</div></div>
     <div style="text-align:center;border:1px solid #b7791f;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#b7791f">${repair}</div><div style="font-size:0.7rem">🔧 Damaged</div></div>
     <div style="text-align:center;border:1px solid #c0392b;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#c0392b">${unusable}</div><div style="font-size:0.7rem">❌ Unserviceable</div></div>
     <div style="text-align:center;border:1px solid #8b0000;border-radius:6px;padding:8px 14px"><div style="font-size:1.4rem;font-weight:700;color:#8b0000">${lost}</div><div style="font-size:0.7rem">🔴 Lost</div></div>
@@ -3238,7 +3257,7 @@ function restoreFromBin(i){
 
 function editBinItemStatus(i){
   const item=recycleBin[i];
-  const statuses=['Serviceable','Unserviceable','Damaged','Lost','Missing'];
+  const statuses=['Serviceable','Under Maintenance','Unserviceable','Damaged','Lost','Missing'];
   const cur=statuses.indexOf(item.status);
   const next=statuses[(cur+1)%statuses.length];
   recycleBin[i].status=next;
@@ -3604,7 +3623,7 @@ function reportTableRows(eqList){
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${getCategory(eq)}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.owner||'—'}</td>
     <td style="padding:6px 8px;border-bottom:1px solid #eee">${eq.location||'—'}</td>
-    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-weight:700;color:${eq.status==='Serviceable'?'#2d7d46':eq.status==='Damaged'?'#b7791f':'#c0392b'}">${eq.status}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #eee;font-weight:700;color:${eq.status==='Serviceable'?'#2d7d46':eq.status==='Under Maintenance'?'#2b6cb0':eq.status==='Damaged'?'#b7791f':'#c0392b'}">${eq.status}</td>
   </tr>`).join('');
 }
 
@@ -3647,7 +3666,7 @@ function reportTableRowsNoCategory(eqList){
 
 function printReportUnserviceable(){
   const all=getAllEquipment().filter(e=>e.status!=='Serviceable');
-  openReportWindow('UNSERVICEABLE ASSETS REPORT','Damaged / Unserviceable / Lost / Missing Equipment',`
+  openReportWindow('UNSERVICEABLE ASSETS REPORT','Under Maintenance / Damaged / Unserviceable / Lost / Missing Equipment',`
     <table><thead><tr><th>Item ID</th><th>Equipment</th><th>Brand</th><th>Model</th><th>Serial No.</th><th>Acquired</th><th>Amount (₱)</th><th>Category</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>${reportTableRows(all)}</tbody></table>
   `);
   logAction('Printed Unserviceable Assets Report');
@@ -4418,9 +4437,9 @@ function openRepairModal(eqId,eqName){
       </div>
       <div class="modal-form-row"><label>Repair Date</label><input type="date" id="repDate"></div>
       <div class="modal-form-row"><label>Cost (₱)</label><input type="number" min="0" step="0.01" id="repCost" placeholder="0.00"></div>
-      <div class="modal-form-row"><label>Resulting Status</label>
+      <div class="modal-form-row"><label>Resulting Asset Status</label>
         <select id="repStatus" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text-dark);font-size:0.78rem;font-family:'Source Sans 3',sans-serif">
-          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>For Further Repair</option>
+          <option>Under Maintenance</option><option>Serviceable</option><option>Unserviceable</option><option>Damaged</option>
         </select>
       </div>
       <div class="modal-form-row"><label>Technician / Shop</label><input id="repTech" placeholder="Name or shop"></div>
@@ -4445,7 +4464,7 @@ function renderRepairTimeline(records){
       </div>
       <div style="text-align:right">
         <div style="font-weight:700;font-size:0.85rem;color:var(--orange)">₱${(parseFloat(r.cost)||0).toLocaleString('en-PH',{minimumFractionDigits:2})}</div>
-        <span class="gso-chip ${r.status==='Serviceable'?'gso-chip-green':'gso-chip-orange'}">${r.status||'—'}</span>
+        <span class="gso-chip ${repairStatusChipClass(r.status)}">${r.status||'—'}</span>
       </div>
     </div>
     <div class="gso-detail-grid">
@@ -4461,17 +4480,27 @@ function saveRepairRecord(eqId,eqName){
   const tech=document.getElementById('repTech').value.trim();
   const coord=document.getElementById('repCoord').value.trim();
   if(!date){alert('Repair Date is required.');return;}
+  const newStatus=status==='For Further Repair'?'Under Maintenance':status;
+  const found=katFindAsset(eqId);
   const records=getRepairs(eqId);
-  records.push({type,date,cost,status,tech,coord,recordedAt:new Date().toISOString()});
+  records.push({type,date,cost,status:newStatus,tech,coord,recordedAt:new Date().toISOString()});
   saveRepairs(eqId,records);
-  logAction(`Repair logged for ${eqId}: ${type} on ${date}`);
-  showSyncToast(`🔧 Repair record saved`);
+  if(found.eq){found.eq.status=newStatus;}
+  if(typeof persistAssets==='function')persistAssets();
+  logAction(`Repair logged for ${eqId}: ${type} on ${date} — status: ${newStatus}`);
+  showSyncToast(`🔧 Repair saved · ${eqName}: ${newStatus}`);
   const totalCost=records.reduce((s,r)=>s+(parseFloat(r.cost)||0),0);
   const tc=document.querySelector('.repair-total-chip');if(tc)tc.textContent=`Total Repairs: ₱${totalCost.toLocaleString('en-PH',{minimumFractionDigits:2})}`;
   document.getElementById('repairTimeline').innerHTML=renderRepairTimeline(records);
   ['repCost','repTech','repCoord'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('repDate').value='';
   updateGSORecordsBadge();
+  try{if(typeof renderEquipmentMaster==='function')renderEquipmentMaster();}catch(e){}
+  try{if(typeof updateDashStats==='function')updateDashStats();}catch(e){}
+  try{if(typeof buildAlertsPanel==='function')buildAlertsPanel();}catch(e){}
+  try{if(typeof buildStatusChart==='function')buildStatusChart();}catch(e){}
+  try{if(document.getElementById('view-profile')?.classList.contains('active')&&typeof showProfile==='function'&&currentStaff)showProfile(currentStaff);}catch(e){}
+  try{if(document.getElementById('view-gsorecords')?.classList.contains('active')&&typeof renderGSOTab==='function')renderGSOTab(currentGSOTab);}catch(e){}
 }
 
 // ══════════════════════════════════════════════════════════
@@ -4978,7 +5007,7 @@ function renderRepairsTab(c){
       <div><div class="gso-card-title">🔧 ${r.type||'Repair'} — ${r.eqId}</div>
       <div class="gso-card-meta">${r.date||'—'} · ${r.tech||'—'}</div></div>
       <div style="text-align:right"><div style="font-weight:700;color:var(--orange)">₱${(parseFloat(r.cost)||0).toLocaleString('en-PH',{minimumFractionDigits:2})}</div>
-      <span class="gso-chip ${r.status==='Serviceable'?'gso-chip-green':'gso-chip-orange'}">${r.status||'—'}</span></div>
+      <span class="gso-chip ${repairStatusChipClass(r.status)}">${r.status||'—'}</span></div>
     </div>
     <div class="gso-detail-grid">
       <div class="gso-detail-row"><div class="gso-detail-label">Coordinator</div><div class="gso-detail-val">${r.coord||'—'}</div></div>
@@ -5412,7 +5441,7 @@ function openAssetDetailsModal(assetId,scanInfo){
   overlay.className='modal-overlay open';
   overlay.style.zIndex='9200';
   overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
-  const statusClass=eq.status==='Serviceable'?'gso-chip-green':eq.status==='Damaged'?'gso-chip-orange':eq.status==='Unserviceable'?'gso-chip-red':'gso-chip-navy';
+  const statusClass=eq.status==='Serviceable'?'gso-chip-green':eq.status==='Under Maintenance'?'gso-chip-blue':eq.status==='Damaged'?'gso-chip-orange':eq.status==='Unserviceable'?'gso-chip-red':'gso-chip-navy';
   overlay.innerHTML='<div class="modal-box" style="max-width:560px;max-height:90vh;overflow-y:auto;text-align:left;">'+
     '<button class="modal-close" onclick="document.getElementById(\'assetDetailsModal\').remove()">✕</button>'+
     '<div class="modal-title">📦 Asset Details</div>'+
@@ -6245,9 +6274,9 @@ function retakePhoto(){
 }
 
 /* ── STATUS HELPERS ── */
-function sClass(v){return v==='Serviceable'?'s-svc':v==='Damaged'?'s-dmg':v==='Unserviceable'?'s-uns':v==='Lost'?'s-lst':'s-mis'}
-function sColor(v){return v==='Serviceable'?'var(--green-text)':v==='Damaged'?'var(--amber-text)':v==='Unserviceable'?'var(--red-text)':v==='Lost'?'#ff7070':'#ffe566'}
-function sIcon(v){return v==='Serviceable'?'ti-check':v==='Damaged'?'ti-tool':v==='Unserviceable'?'ti-x':v==='Lost'?'ti-circle-off':'ti-question-mark'}
+function sClass(v){return v==='Serviceable'?'s-svc':v==='Under Maintenance'?'s-mnt':v==='Damaged'?'s-dmg':v==='Unserviceable'?'s-uns':v==='Lost'?'s-lst':'s-mis'}
+function sColor(v){return v==='Serviceable'?'var(--green-text)':v==='Under Maintenance'?'#90cdf4':v==='Damaged'?'var(--amber-text)':v==='Unserviceable'?'var(--red-text)':v==='Lost'?'#ff7070':'#ffe566'}
+function sIcon(v){return v==='Serviceable'?'ti-check':v==='Under Maintenance'?'ti-tool':v==='Damaged'?'ti-tool':v==='Unserviceable'?'ti-x':v==='Lost'?'ti-circle-off':'ti-question-mark'}
 function getCat(a){const n=parseFloat(String(a||'').replace(/[₱,]/g,''));return isNaN(n)||n===0?null:n>=50000?'PPE':'Semi-Expendable'}
 function fmtAmt(v){if(!v&&v!==0)return'—';const n=parseFloat(String(v).replace(/,/g,''));return isNaN(n)?'—':'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
 

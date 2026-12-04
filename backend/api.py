@@ -1221,6 +1221,7 @@ class Handler(BaseHTTPRequestHandler):
             assets = con.execute(
                 "SELECT COUNT(*) AS total,"
                 " COALESCE(SUM(CASE WHEN `condition` = 'Serviceable' THEN 1 ELSE 0 END), 0) AS serviceable,"
+                " COALESCE(SUM(CASE WHEN `condition` = 'Under Maintenance' THEN 1 ELSE 0 END), 0) AS under_maintenance,"
                 " COALESCE(SUM(CASE WHEN `condition` = 'Damaged' THEN 1 ELSE 0 END), 0) AS damaged,"
                 " COALESCE(SUM(CASE WHEN `condition` = 'Unserviceable' THEN 1 ELSE 0 END), 0) AS unserviceable,"
                 " COALESCE(SUM(CASE WHEN `condition` = 'Lost' THEN 1 ELSE 0 END), 0) AS lost,"
@@ -1254,12 +1255,14 @@ class Handler(BaseHTTPRequestHandler):
                 "stats": {
                     "assets": int(assets["total"] or 0),
                     "serviceable": int(assets["serviceable"] or 0),
+                    "underMaintenance": int(assets["under_maintenance"] or 0),
                     "damaged": int(assets["damaged"] or 0),
                     "unserviceable": int(assets["unserviceable"] or 0),
                     "lost": int(assets["lost"] or 0),
                     "missing": int(assets["missing"] or 0),
                     "needsAttention": int(
-                        (assets["damaged"] or 0)
+                        (assets["under_maintenance"] or 0)
+                        + (assets["damaged"] or 0)
                         + (assets["unserviceable"] or 0)
                         + (assets["lost"] or 0)
                         + (assets["missing"] or 0)
@@ -1951,7 +1954,7 @@ class Handler(BaseHTTPRequestHandler):
             rows = con.execute(
                 "SELECT office AS dept, COUNT(*) AS total,"
                 " COALESCE(SUM(CASE WHEN `condition` = 'Serviceable' THEN 1 ELSE 0 END), 0) AS serviceable,"
-                " COALESCE(SUM(CASE WHEN `condition` IN ('Damaged','Unserviceable','Lost','Missing')"
+                " COALESCE(SUM(CASE WHEN `condition` IN ('Under Maintenance','Damaged','Unserviceable','Lost','Missing')"
                 " THEN 1 ELSE 0 END), 0) AS attention"
                 " FROM assets WHERE is_trashed = 0 GROUP BY office ORDER BY office"
             ).fetchall()

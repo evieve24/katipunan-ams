@@ -94,7 +94,7 @@
 
   function equipmentAlerts() {
     if (typeof getAllEquipment !== 'function') return [];
-    var bad = ['Damaged', 'Unserviceable', 'Lost', 'Missing'];
+    var bad = ['Under Maintenance', 'Damaged', 'Unserviceable', 'Lost', 'Missing'];
     return getAllEquipment().filter(function (eq) {
       return bad.indexOf(eq.status) >= 0;
     });

@@ -488,11 +488,12 @@ Disconnecting leaves existing backups in Drive and keeps LGU server sync active.
 
 ## Role-based notifications
 
-The backend automatically sends notifications to the users whose role and
-office make an event relevant to them. The GSO-OIC receives all operational
-events; GSO Staff receive asset and transaction events; Inspectorate personnel
-receive condition, repair, scan, inventory, and transfer events; Office Heads
-receive events only for assets in their own office.
+Every asset and inventory transaction notifies one account for each of the
+four roles: GSO-OIC (`admin`), Inspectorate Personnel (`inspector`), GSO Office
+Personnel (`gsostaff`), and Municipal Office Head (`officehead`). This covers
+adding, editing, removing, restoring, scanning, status changes, inventory
+updates, repairs, transfers, and borrow/issuance slips. Other events, such as
+reports and backups, use the role and office scoping described below.
 
 Detected activities include:
 
@@ -511,8 +512,8 @@ exact time, details, and a previous/updated field table.
 - The notification bell is available on the main application pages for every
   signed-in role, with **All**, **Unread**, and **Alerts** tabs, **Mark all
   read**, and a details modal.
-- The Alerts tab lists damaged, unserviceable, lost, and missing assets visible
-  to the current role.
+- The Alerts tab lists under-maintenance, damaged, unserviceable, lost, and
+  missing assets visible to the current role.
 - Clicking a notification opens the corresponding asset, report, settings, sync,
   or account record. The small **ℹ** button opens the full change details.
 - New notifications arrive through **SSE** (`/api/notifications/stream`) without
@@ -522,7 +523,8 @@ exact time, details, and a previous/updated field table.
   changes, asset PATCH requests, reports, backups, scans, and account actions.
   There is no client endpoint that can create notification text.
 - Each user can only list, read, or mark read their own notifications.
-- The actor is not notified of their own action.
+- The account that performed the action is included in the four-role delivery.
+  If the actor uses a different account, that account also receives a copy.
 - The table is `notifications` in `katipunan_ams`; the UI is
   `frontend/static/js/notifications.js`.
 

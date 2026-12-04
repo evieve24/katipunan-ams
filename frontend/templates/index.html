@@ -516,7 +516,7 @@
         <div class="stat-card"><div class="stat-icon">🏢</div><div class="stat-num" id="dashTotalOff">0</div><div class="stat-label">Total Offices</div><div class="stat-sub" id="dashTotalOffSub">All departments</div></div>
         <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-num" id="dashTotalStaff">0</div><div class="stat-label">Total Personnel</div><div class="stat-sub">Across all offices</div></div>
         <div class="stat-card"><div class="stat-icon">🖥️</div><div class="stat-num" id="dashTotalEq">0</div><div class="stat-label">Total Equipment</div><div class="stat-sub">Items tracked</div></div>
-        <div class="stat-card"><div class="stat-icon">🔧</div><div class="stat-num" id="dashRepairEq" style="color:var(--orange)">0</div><div class="stat-label">Needs Attention</div><div class="stat-sub" id="dashRepairSub" style="color:var(--red)">Damaged, unserviceable, lost or missing</div></div>
+        <div class="stat-card"><div class="stat-icon">🔧</div><div class="stat-num" id="dashRepairEq" style="color:var(--orange)">0</div><div class="stat-label">Needs Attention</div><div class="stat-sub" id="dashRepairSub" style="color:var(--red)">Under maintenance, damaged, unserviceable, lost or missing</div></div>
       </div>
       <div class="dash-grid">
         <div class="dash-panel">
@@ -524,6 +524,7 @@
           <canvas id="statusChart" height="180"></canvas>
           <div class="status-legend-counts" id="statusLegendCounts">
             <div class="slc-item">✅ Serviceable <span class="slc-num green" id="slcSvc">0</span></div>
+            <div class="slc-item">🛠️ Under Maintenance <span class="slc-num" style="color:#2b6cb0" id="slcMaint">0</span></div>
             <div class="slc-item">❌ Unserviceable <span class="slc-num red" id="slcUnsvc">0</span></div>
             <div class="slc-item">🔧 Damaged <span class="slc-num orange" id="slcDmg">0</span></div>
             <div class="slc-item">🔴 Lost <span class="slc-num dark-red" id="slcLost">0</span></div>
@@ -612,6 +613,7 @@
       <div class="eq-master-filter">
         <button class="filter-btn active" onclick="filterEquipment('all',this)">All</button>
         <button class="filter-btn" onclick="filterEquipment('Serviceable',this)">✅ Serviceable</button>
+        <button class="filter-btn" onclick="filterEquipment('Under Maintenance',this)">🛠️ Under Maintenance</button>
         <button class="filter-btn" onclick="filterEquipment('Damaged',this)">🔧 Damaged</button>
         <button class="filter-btn" onclick="filterEquipment('Unserviceable',this)">❌ Unserviceable</button>
         <button class="filter-btn" onclick="filterEquipment('Lost',this)">🔴 Lost</button>
@@ -823,7 +825,7 @@
         <div class="report-card" onclick="printReportUnserviceable()">
           <div class="rc-icon">❌</div>
           <div class="rc-title">Unserviceable Assets Report</div>
-          <div class="rc-desc">Damaged, unserviceable, lost, and missing assets with acquisition date and amount</div>
+          <div class="rc-desc">Under maintenance, damaged, unserviceable, lost, and missing assets with acquisition date and amount</div>
           <button class="rc-btn red">Print Report</button>
         </div>
         <div class="report-card" onclick="openReportByOfficeModal()">
@@ -935,7 +937,7 @@
       <div class="pf-toolbar">
         <div class="f"><label>Life cycle stage</label>
           <select id="lcStageSel" onchange="lcSet('stage',this.value)">
-            <option value="all">All stages</option><option value="inservice">In service</option><option value="near">Near end of life</option><option value="repair">Damaged / under repair</option><option value="eol">End of life</option><option value="lost">Lost / missing</option><option value="nodata">No life cycle data</option>
+            <option value="all">All stages</option><option value="inservice">In service</option><option value="near">Near end of life</option><option value="repair">Under maintenance / repair</option><option value="eol">End of life</option><option value="lost">Lost / missing</option><option value="nodata">No life cycle data</option>
           </select></div>
         <div class="f"><label>Search</label><input type="search" id="lcQ" placeholder="Asset, owner, ID…" oninput="lcSet('q',this.value)"></div>
       </div>
@@ -1273,6 +1275,7 @@
             <div class="sel-wrap">
               <select class="fs" id="statusSelect">
                 <option value="Serviceable" selected>✓ Serviceable</option>
+                <option value="Under Maintenance">🛠️ Under Maintenance</option>
                 <option value="Damaged">⚠ Damaged</option>
                 <option value="Unserviceable">✗ Unserviceable</option>
                 <option value="Lost">⊘ Lost</option>
@@ -1665,7 +1668,7 @@
       </div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>⚙️ Status</label>
         <select id="addEqStatus" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
-          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
+          <option>Serviceable</option><option>Under Maintenance</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
         </select>
       </div>
     </div>
@@ -1691,7 +1694,7 @@
       <div class="modal-form-row"><label>Serial No.</label><input id="scanAddAssetSerial" placeholder="Serial number"></div>
       <div class="modal-form-row"><label>Status</label>
         <select id="scanAddAssetStatus">
-          <option>Serviceable</option><option>Damaged</option><option>Unserviceable</option><option>Lost</option><option>Missing</option>
+          <option>Serviceable</option><option>Under Maintenance</option><option>Damaged</option><option>Unserviceable</option><option>Lost</option><option>Missing</option>
         </select>
       </div>
       <div class="modal-form-row"><label>Location</label><input id="scanAddAssetLocation" placeholder="Office / room"></div>
@@ -1753,7 +1756,7 @@
       </div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>⚙️ Status</label>
         <select id="editEqStatus" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text-dark);font-size:0.82rem">
-          <option>Serviceable</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
+          <option>Serviceable</option><option>Under Maintenance</option><option>Unserviceable</option><option>Damaged</option><option>Lost</option><option>Missing</option>
         </select>
       </div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>📝 Remarks</label>
@@ -1884,6 +1887,7 @@
         <button class="action-btn add" onclick="applyQuickStatus('Serviceable')">✅ Serviceable</button>
         <button class="action-btn cancel" style="background:var(--red-light);color:var(--red);border-color:var(--red)" onclick="applyQuickStatus('Unserviceable')">❌ Unserviceable</button>
         <button class="action-btn edit" onclick="applyQuickStatus('Damaged')">🔧 Damaged</button>
+        <button class="action-btn edit" style="background:rgba(43,108,176,0.12);color:#2b6cb0;border-color:#2b6cb0" onclick="applyQuickStatus('Under Maintenance')">🛠️ Under Maintenance</button>
         <button class="action-btn cancel" onclick="applyQuickStatus('Lost')">🔴 Lost</button>
         <button class="action-btn cancel" style="border-color:#7a5c00;color:#7a5c00" onclick="applyQuickStatus('Missing')">🟡 Missing</button>
       </div>

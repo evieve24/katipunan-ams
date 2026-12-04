@@ -171,7 +171,7 @@ function pfRender(){
     <th>Priority</th><th>Asset</th><th>Accountable</th><th>Condition</th><th>Acquired</th><th>Useful life</th><th>Remaining life</th><th>Repairs</th><th>Score</th><th>Forecast</th><th>Est. cost</th><th></th></tr></thead><tbody>`+
     rows.map((a,i)=>{
       const scol=a.p==='critical'?'#c0392b':a.p==='high'?'#b7791f':a.p==='medium'?'#2b5ca8':'#2d7d46';
-      const stCls=a.st==='Serviceable'?'gso-chip-green':a.st==='Damaged'?'gso-chip-orange':'gso-chip-red';
+      const stCls=a.st==='Serviceable'?'gso-chip-green':a.st==='Under Maintenance'?'gso-chip-blue':a.st==='Damaged'?'gso-chip-orange':'gso-chip-red';
       return `<tr>
         <td><span class="gso-chip pf-p-${a.p}">${a.p.toUpperCase()}</span></td>
         <td><b>${pfEsc(a.eq.name)}</b><div class="pf-sub">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}${a.eq.model?' '+pfEsc(a.eq.model):''}</div></td>
