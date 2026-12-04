@@ -4052,8 +4052,90 @@ function saveTransfers(eqId,arr){
   all[eqId]=arr;
   localStorage.setItem('mets_transfers',JSON.stringify(all));
 }
+function transferEscape(value){
+  return String(value==null?'':value)
+    .replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+    .replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');
+}
+function transferFindStaff(name,preferredDept){
+  const target=String(name||'').trim().toLowerCase();
+  if(!target)return null;
+  let fallback=null;
+  for(const [deptId,list] of Object.entries(staffData)){
+    if(!Array.isArray(list))continue;
+    for(const staff of list){
+      if(String(staff.name||'').trim().toLowerCase()!==target)continue;
+      if(preferredDept && deptId===preferredDept)return {deptId,staff};
+      if(!fallback)fallback={deptId,staff};
+    }
+  }
+  return fallback;
+}
+function transferDeptForOffice(officeName,fallbackDept){
+  const name=String(officeName||'').trim();
+  if(!name)return fallbackDept||'';
+  const target=name.toLowerCase();
+  for(const office of Object.values(officeData)){
+    if(!office)continue;
+    const on=String(office.name||'').trim().toLowerCase();
+    if(on && (on===target || on.includes(target) || target.includes(on))){
+      const depts=office.depts||[];
+      if(depts.length)return depts[0].id;
+    }
+    for(const d of (office.depts||[])){
+      const dn=String(d.name||'').trim().toLowerCase();
+      if(dn && (dn===target || dn.includes(target) || target.includes(dn)))return d.id;
+    }
+  }
+  for(const d of (window.adminOfficeDepts||[])){
+    const dn=String(d.name||'').trim().toLowerCase();
+    if(dn && (dn===target || dn.includes(target) || target.includes(dn)))return d.id;
+  }
+  let dept='';
+  try{dept=scannerOfficeDeptId(name);}catch(e){dept='';}
+  if(!dept)return fallbackDept||'';
+  const office=officeNameForDept(dept)||'';
+  if(office && (office.toLowerCase()===target || office.toLowerCase().includes(target) || target.includes(office.toLowerCase())))return dept;
+  const deptLabel=(dashDeptName(dept)||'').toLowerCase();
+  if(deptLabel && deptLabel.includes(target))return dept;
+  return fallbackDept||'';
+}
+function transferCreateStaff(name,deptId){
+  const clean=String(name||'').trim();
+  const initials=clean.split(/\s+/).map(w=>w[0]).filter(Boolean).join('').slice(0,2).toUpperCase()||'NA';
+  const colors=['#1e3a6e','#2d7d46','#c0392b','#b7791f','#553c9a','#0d6e6e','#6b4c11'];
+  const staff={
+    id:'staff_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+    name:clean,pos:'Staff',initials,
+    color:colors[Math.floor(Math.random()*colors.length)],
+    status:'Active',age:30,address:'Katipunan, ZDN',contact:'-',gender:'M',yos:0,equipment:[]
+  };
+  staffData[deptId]=staffData[deptId]||[];
+  staffData[deptId].push(staff);
+  return staff;
+}
+function transferRemoveAssetCopies(eqId){
+  const target=String(eqId||'').trim().toUpperCase();
+  for(const list of Object.values(staffData)){
+    if(!Array.isArray(list))continue;
+    for(const staff of list){
+      if(Array.isArray(staff.equipment)){
+        staff.equipment=staff.equipment.filter(e=>String(e.id||'').trim().toUpperCase()!==target);
+      }
+    }
+  }
+}
 function openChainModal(eqId,eqName,ownerName){
   const records=getTransfers(eqId);
+  let currentDept='';
+  for(const [deptId,list] of Object.entries(staffData)){
+    if(!Array.isArray(list))continue;
+    if(list.some(s=>(s.equipment||[]).some(e=>String(e.id||'').trim().toUpperCase()===String(eqId).trim().toUpperCase()))){currentDept=deptId;break;}
+  }
+  const currentOffice=officeNameForDept(currentDept)||'';
+  const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+  const staffNames=[...new Set(Object.values(staffData).flatMap(list=>Array.isArray(list)?list.map(s=>String(s.name||'').trim()).filter(Boolean):[]))].sort();
+  const officeNames=[...new Set(['Admin Office'].concat(Object.values(officeData).map(o=>String(o&&o.name||'').trim()).filter(Boolean)))].sort();
   const html=`
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
     <div><div class="modal-title" style="margin-bottom:2px">🔄 Asset Transfer</div>
@@ -4062,11 +4144,13 @@ function openChainModal(eqId,eqName,ownerName){
   <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px">
     <div style="font-size:0.78rem;font-weight:700;color:var(--text-dark);margin-bottom:10px">📝 Add Transfer Record</div>
     <div class="modal-form-grid" style="grid-template-columns:1fr 1fr;">
-      <div class="modal-form-row"><label>From Custodian</label><input id="trFrom" placeholder="Previous custodian"></div>
-      <div class="modal-form-row"><label>To Custodian</label><input id="trTo" placeholder="New custodian"></div>
-      <div class="modal-form-row"><label>From Office</label><input id="trFromOffice" placeholder="Previous office"></div>
-      <div class="modal-form-row"><label>To Office</label><input id="trToOffice" placeholder="New office"></div>
-      <div class="modal-form-row"><label>Transfer Date</label><input type="date" id="trDate"></div>
+      <div class="modal-form-row"><label>From Custodian</label><input id="trFrom" value="${transferEscape(ownerName)}" placeholder="Previous custodian"></div>
+      <div class="modal-form-row"><label>To Custodian</label><input id="trTo" list="trStaffOptions" placeholder="New custodian"></div>
+      <div class="modal-form-row"><label>From Office</label><input id="trFromOffice" value="${transferEscape(currentOffice)}" placeholder="Previous office"></div>
+      <div class="modal-form-row"><label>To Office</label><input id="trToOffice" list="trOfficeOptions" placeholder="New office"></div>
+      <div class="modal-form-row"><label>Transfer Date</label><input type="date" id="trDate" value="${today}"></div>
+      <datalist id="trStaffOptions">${staffNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
+      <datalist id="trOfficeOptions">${officeNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
       <div class="modal-form-row"><label>Approving Officer</label><input id="trOfficer" placeholder="Name & position"></div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Reason</label><input id="trReason" placeholder="Reason for transfer"></div>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Remarks</label><input id="trRemarks" placeholder="Optional remarks"></div>
@@ -4106,15 +4190,61 @@ function saveTransferRecord(eqId,eqName,ownerName){
   const officer=document.getElementById('trOfficer').value.trim();
   const remarks=document.getElementById('trRemarks').value.trim();
   if(!from||!to||!date){alert('From Custodian, To Custodian, and Transfer Date are required.');return;}
+  const targetId=String(eqId||'').trim().toUpperCase();
+  let currentDept='',currentStaff=null,asset=null;
+  for(const [deptId,list] of Object.entries(staffData)){
+    if(!Array.isArray(list))continue;
+    for(const staff of list){
+      const found=(staff.equipment||[]).find(e=>String(e.id||'').trim().toUpperCase()===targetId);
+      if(found){currentDept=deptId;currentStaff=staff;asset=found;break;}
+    }
+    if(asset)break;
+  }
+  if(!asset){alert('Asset record not found. The transfer was not saved.');return;}
   const records=getTransfers(eqId);
   records.push({from,to,date,fromOffice,toOffice,reason,officer,remarks,recordedAt:new Date().toISOString()});
   saveTransfers(eqId,records);
+
+  const preferredDept=transferDeptForOffice(toOffice,currentDept);
+  const target=transferFindStaff(to,preferredDept);
+  let targetStaff=null,targetDept='';
+  if(target){
+    targetStaff=target.staff;
+    targetDept=target.deptId;
+  }else{
+    targetDept=preferredDept||currentDept;
+    targetStaff=transferCreateStaff(to,targetDept);
+  }
+
+  let loc=toOffice||'';
+  const officeLabel=officeNameForDept(targetDept)||'';
+  if(officeLabel && (!loc || officeLabel.toLowerCase().includes(loc.toLowerCase())))loc=officeLabel;
+  if(targetStaff===currentStaff){
+    asset.location=loc||asset.location||'';
+    if(!asset.owner)asset.owner=targetStaff.name;
+  }else{
+    transferRemoveAssetCopies(eqId);
+    asset.location=loc||asset.location||'';
+    asset.owner=targetStaff.name;
+    targetStaff.equipment=targetStaff.equipment||[];
+    targetStaff.equipment.push(asset);
+  }
+  if(typeof persistAssets==='function')persistAssets();
   logAction(`Transfer recorded for ${eqId}: ${from} → ${to}`);
   showSyncToast(`🔄 Transfer recorded: ${from} → ${to}`);
   document.getElementById('chainTimeline').innerHTML=renderChainTimeline(records);
   ['trFrom','trTo','trFromOffice','trToOffice','trReason','trOfficer','trRemarks'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('trDate').value='';
   updateGSORecordsBadge();
+  const modal=document.getElementById('chainModal');
+  if(modal)modal.classList.remove('open');
+  try{if(document.getElementById('view-equipment')?.classList.contains('active')&&typeof renderEquipmentMaster==='function')renderEquipmentMaster();}catch(e){}
+  try{if(typeof updateDashStats==='function')updateDashStats();}catch(e){}
+  try{if(typeof buildAlertsPanel==='function')buildAlertsPanel();}catch(e){}
+  try{if(typeof buildStatusChart==='function')buildStatusChart();}catch(e){}
+  try{if(document.getElementById('view-gsorecords')?.classList.contains('active')&&typeof renderGSOTab==='function')renderGSOTab(currentGSOTab);}catch(e){}
+  try{if(document.getElementById('view-profile')?.classList.contains('active')&&typeof showProfile==='function'&&currentStaff)showProfile(currentStaff);}catch(e){}
+  try{if(document.getElementById('view-dept')?.classList.contains('active')&&typeof showStaff==='function'&&currentDeptId)showStaff(currentDeptId);}catch(e){}
 }
 
 // ══════════════════════════════════════════════════════════
