@@ -1587,17 +1587,50 @@ function showOfficeDept(officeId){
 // ══════════════════════════════════════════════════════════
 // STAFF
 // ══════════════════════════════════════════════════════════
+function deptNameForId(deptId){
+  for(const odata of Object.values(officeData)){
+    const found=(odata.depts||[]).find(d=>d.id===deptId);
+    if(found)return found.name;
+  }
+  const adminDept=(window.adminOfficeDepts||[]).find(d=>d.id===deptId);
+  return adminDept?adminDept.name:deptId;
+}
+function officeParentForDept(deptId){
+  if((window.adminOfficeDepts||[]).some(d=>d.id===deptId)){
+    return{id:'municipal',name:'Admin Office',admin:true};
+  }
+  for(const[oid,odata]of Object.entries(officeData)){
+    if((odata.depts||[]).some(d=>d.id===deptId))return{id:oid,name:odata.name,admin:false};
+  }
+  return null;
+}
+function buildStaffNav(deptId){
+  const parent=officeParentForDept(deptId);
+  const stack=[{label:'Dashboard',fn:goHome,kind:'home'}];
+  if(parent){
+    stack.push({
+      label:parent.name,
+      fn:parent.admin?()=>showOffices('municipal'):()=>showOfficeDept(parent.id),
+      kind:'office',
+      officeId:parent.id
+    });
+  }
+  stack.push({label:deptNameForId(deptId),fn:()=>showStaff(deptId),kind:'staff',deptId});
+  return stack;
+}
+function staffDeptId(staff){
+  if(!staff)return null;
+  for(const[deptId,list]of Object.entries(staffData)){
+    if(Array.isArray(list)&&list.some(s=>s.id===staff.id))return deptId;
+  }
+  return null;
+}
 function showStaff(deptId){
   currentDeptId=deptId;
   const list=staffData[deptId]||[];
   currentDeptStaff=list;
-  let deptName=deptId;
-  for(const[oid,odata]of Object.entries(officeData)){const f=odata.depts.find(d=>d.id===deptId);if(f){deptName=f.name;break;}}
-  if(deptName===deptId){
-    const adminDept=(window.adminOfficeDepts||[]).find(d=>d.id===deptId);
-    if(adminDept)deptName=adminDept.name;
-  }
-  navStack=[{label:'Dashboard',fn:goHome},{label:deptName,fn:()=>showStaff(deptId)}];
+  const deptName=deptNameForId(deptId);
+  navStack=buildStaffNav(deptId);
   document.getElementById('staff-title').textContent=`👥 ${deptName}`;
   document.getElementById('staff-subtitle').textContent=`${list.length} personnel — click to view profile`;
   document.getElementById('staff-grid-content').innerHTML=list.map(s=>{
@@ -1614,7 +1647,7 @@ function showStaff(deptId){
       </div>
     </div>`;
   }).join('');
-  setBreadcrumb([{label:'Dashboard',fn:'goHome()'},{label:deptName}]);
+  setBreadcrumb(navStack.map((n,i)=>({label:n.label,fn:i<navStack.length-1?`goToNav(${i})`:undefined})));
   showView('staff');
   logAction(`Viewed staff list: ${deptName}`);
 }
@@ -1626,7 +1659,14 @@ function getStaff(deptId,staffId){return(staffData[deptId]||[]).find(s=>s.id===s
 function showProfile(staff){
   if(!staff)return;
   currentStaff=staff;
-  navStack.push({label:staff.name,fn:()=>showProfile(staff)});
+  const deptId=staffDeptId(staff);
+  const last=navStack[navStack.length-1];
+  if(last&&last.kind==='profile'&&last.label===staff.name){
+    navStack[navStack.length-1]={label:staff.name,fn:()=>showProfile(staff),kind:'profile',staffId:staff.id};
+  }else{
+    if(deptId&&(!last||last.kind!=='staff'||last.deptId!==deptId))navStack=buildStaffNav(deptId);
+    navStack.push({label:staff.name,fn:()=>showProfile(staff),kind:'profile',staffId:staff.id});
+  }
   const photo=getStoredPhoto(`avatar_${staff.id}`);
   const eqRows=staff.equipment.map(eq=>{
     const eqPhoto=getAssetPhoto(eq);
