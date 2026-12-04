@@ -878,12 +878,7 @@ window.resetPasswordCredentials=function(){
         }
       }else if(id==='profile'){
         if(typeof currentStaff!=='undefined'&&currentStaff&&typeof window.showProfile==='function'){
-          const stack=navStack.slice();
           window.showProfile(currentStaff);
-          navStack=stack;
-          if(navStack.length){
-            navStack[navStack.length-1]={label:currentStaff.name,fn:function(){window.showProfile(currentStaff);}};
-          }
         }
       }else if(id==='municipal'){
         if(typeof window.renderMunicipalView==='function')window.renderMunicipalView();

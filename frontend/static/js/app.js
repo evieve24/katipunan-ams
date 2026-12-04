@@ -881,8 +881,33 @@ function goHome(){
   try{updateDashStats();buildAlertsPanel();}catch(e){}
 }
 function goBack(){
-  if(navStack.length>1){navStack.pop();const last=navStack[navStack.length-1];last.fn();}
-  else goHome();
+  const active=(document.querySelector('.view.active')||{}).id;
+  const view=active?active.replace(/^view-/,''):'';
+  if(navStack.length>1){
+    navStack.pop();
+    const last=navStack[navStack.length-1];
+    if(last.kind==='home'||last.label==='Dashboard'){
+      if(view==='profile'&&currentStaff){
+        const deptId=staffDeptId(currentStaff);
+        if(deptId){showStaff(deptId);return;}
+      }
+      if(view==='staff'&&currentDeptId){
+        const parent=officeParentForDept(currentDeptId);
+        if(parent){parent.admin?showOffices('municipal'):showOfficeDept(parent.id);return;}
+      }
+    }
+    last.fn();
+    return;
+  }
+  if(view==='profile'&&currentStaff){
+    const deptId=staffDeptId(currentStaff);
+    if(deptId){showStaff(deptId);return;}
+  }
+  if(view==='staff'&&currentDeptId){
+    const parent=officeParentForDept(currentDeptId);
+    if(parent){parent.admin?showOffices('municipal'):showOfficeDept(parent.id);return;}
+  }
+  goHome();
 }
 function goToNav(i){const t=navStack[i];navStack=navStack.slice(0,i+1);t.fn();}
 
