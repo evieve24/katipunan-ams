@@ -1788,6 +1788,8 @@ body.role-officehead button[onclick*="openEditAdminDeptModal"],
 body.role-officehead button[onclick*="showProcurementForecast"],
 body.role-officehead button[onclick*="syncSaveUrl"],
 body.role-officehead button[onclick*="syncResetCache"],
+body.role-officehead #qrDownloadBtn,
+body.role-officehead #qrPrintBtn,
 body.role-officehead #addScannedAssetBtn{display:none!important}
 body:not(.role-oic) .eq-icon-btn.del{display:none!important}
 body.role-inspector button[onclick*="openEditOfficeModal"],
