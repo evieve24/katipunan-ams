@@ -4075,6 +4075,8 @@ function transferDeptForOffice(officeName,fallbackDept){
   const name=String(officeName||'').trim();
   if(!name)return fallbackDept||'';
   const target=name.toLowerCase();
+  const byLabel=transferDeptForLabel(name);
+  if(byLabel)return byLabel;
   if(target==='admin office'||target==='admin'){
     const admin=window.adminOfficeDepts||[];
     if(admin.length)return admin[0].id;
@@ -4129,37 +4131,90 @@ function transferRemoveAssetCopies(eqId){
     }
   }
 }
-function transferOfficeForCode(code){
-  const value=String(code||'').trim();
-  if(!value)return '';
-  if(value==='municipal'||value==='admin')return 'Admin Office';
-  if(officeData[value] && officeData[value].name)return officeData[value].name;
-  const byDept=officeNameForDept(value);
-  if(byDept)return byDept;
-  if(value==='gso')return 'GSO';
-  return '';
+function transferDeptChoices(){
+  const choices=[];
+  const seen=new Set();
+  const add=(dept,label,group)=>{
+    dept=String(dept||'').trim();
+    label=String(label||'').trim();
+    group=String(group||'').trim();
+    if(!dept||!label||seen.has(dept))return;
+    seen.add(dept);
+    choices.push({dept,label,group});
+  };
+  for(const office of Object.values(officeData)){
+    if(!office)continue;
+    const officeName=String(office.name||'').trim();
+    for(const d of (office.depts||[])){
+      add(d.id,officeName+' — '+String(d.name||'').trim(),officeName);
+    }
+  }
+  for(const d of (window.adminOfficeDepts||[])){
+    add(d.id,'Admin Office — '+String(d.name||'').trim(),'Admin Office');
+  }
+  return choices.sort((a,b)=>a.label.localeCompare(b.label));
+}
+function transferDeptLabel(deptId){
+  const id=String(deptId||'').trim();
+  if(!id)return '';
+  const found=transferDeptChoices().find(c=>c.dept===id);
+  return found?found.label:(officeNameForDept(id)||'');
+}
+function transferDeptForLabel(label){
+  const target=String(label||'').trim().toLowerCase();
+  if(!target)return '';
+  const choices=transferDeptChoices();
+  const exact=choices.find(c=>c.label.toLowerCase()===target);
+  if(exact)return exact.dept;
+  const partial=choices.filter(c=>{
+    const l=c.label.toLowerCase();
+    return l.includes(target)||target.includes(l);
+  });
+  return partial.length===1?partial[0].dept:'';
 }
 function transferCustodianOfficeMap(){
   const map={};
-  const add=(name,office)=>{
+  const add=(name,label)=>{
     name=String(name||'').trim();
-    office=String(office||'').trim();
-    if(!name||!office)return;
+    label=String(label||'').trim();
+    if(!name||!label)return;
     const key=name.toLowerCase();
-    (map[key]=map[key]||new Set()).add(office);
+    (map[key]=map[key]||new Set()).add(label);
   };
+  const staffKeys=new Set();
   for(const [dept,list] of Object.entries(staffData)){
     if(!Array.isArray(list))continue;
-    const office=officeNameForDept(dept)||'';
-    if(!office)continue;
-    list.forEach(s=>add(s.name,office));
+    const label=transferDeptLabel(dept);
+    if(!label)continue;
+    list.forEach(s=>{
+      const name=String(s.name||'').trim();
+      if(!name)return;
+      staffKeys.add(name.toLowerCase());
+      add(name,label);
+    });
   }
   const addAccount=(u)=>{
     if(!u)return;
-    const office=transferOfficeForCode(u.office);
-    if(!office)return;
-    add(u.name,office);
-    add(u.un||u.username,office);
+    const name=String(u.name||'').trim();
+    const un=String(u.un||u.username||'').trim();
+    const keys=[name.toLowerCase(),un.toLowerCase()].filter(Boolean);
+    if(keys.some(k=>staffKeys.has(k)))return;
+    const code=String(u.office||'').trim();
+    if(!code)return;
+    const exact=transferDeptChoices().find(c=>c.dept===code);
+    let labels=[];
+    if(exact){
+      labels=[exact.label];
+    }else{
+      const group=code==='municipal'
+        ?'Admin Office'
+        :((officeData[code]&&officeData[code].name)||'');
+      const lower=code.toLowerCase();
+      labels=transferDeptChoices()
+        .filter(c=>group?c.group.toLowerCase()===group.toLowerCase():c.group.toLowerCase()===lower)
+        .map(c=>c.label);
+    }
+    labels.forEach(label=>{add(name,label);add(un,label);});
   };
   try{(typeof GSO_CREDS!=='undefined'?GSO_CREDS:[]).forEach(addAccount);}catch(e){}
   try{if(typeof currentGSOUser!=='undefined'&&currentGSOUser)addAccount(currentGSOUser);}catch(e){}
@@ -4185,11 +4240,14 @@ function openChainModal(eqId,eqName,ownerName){
     if(!Array.isArray(list))continue;
     if(list.some(s=>(s.equipment||[]).some(e=>String(e.id||'').trim().toUpperCase()===String(eqId).trim().toUpperCase()))){currentDept=deptId;break;}
   }
-  const currentOffice=officeNameForDept(currentDept)||'';
+  const currentOffice=transferDeptLabel(currentDept)||officeNameForDept(currentDept)||'';
   const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
   const officeMap=transferCustodianOfficeMap();
+  const officeChoices=transferDeptChoices();
+  const officeLabels=officeChoices.map(c=>c.label).sort();
+  const choiceByLabel={};
+  officeChoices.forEach(c=>{choiceByLabel[c.label]=c;});
   const staffNames=[...new Set(Object.values(staffData).flatMap(list=>Array.isArray(list)?list.map(s=>String(s.name||'').trim()).filter(Boolean):[]))].sort();
-  const officeNames=[...new Set(['Admin Office','GSO'].concat(Object.values(officeData).map(o=>String(o&&o.name||'').trim()).filter(Boolean)))].sort();
   const html=`
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
     <div><div class="modal-title" style="margin-bottom:2px">🔄 Asset Transfer</div>
@@ -4200,8 +4258,8 @@ function openChainModal(eqId,eqName,ownerName){
     <div class="modal-form-grid" style="grid-template-columns:1fr 1fr;">
       <div class="modal-form-row"><label>From Custodian</label><input id="trFrom" value="${transferEscape(ownerName)}" placeholder="Previous custodian"></div>
       <div class="modal-form-row"><label>To Custodian</label><input id="trTo" list="trStaffOptions" placeholder="New custodian"></div>
-      <div class="modal-form-row"><label>From Office</label><input id="trFromOffice" value="${transferEscape(currentOffice)}" placeholder="Previous office"></div>
-      <div class="modal-form-row"><label>To Office</label><select id="trToOffice"></select></div>
+      <div class="modal-form-row"><label>From Office / Section</label><input id="trFromOffice" value="${transferEscape(currentOffice)}" placeholder="Previous office"></div>
+      <div class="modal-form-row"><label>To Office / Section</label><select id="trToOffice"></select></div>
       <div class="modal-form-row"><label>Transfer Date</label><input type="date" id="trDate" value="${today}"></div>
       <datalist id="trStaffOptions">${staffNames.map(n=>`<option value="${transferEscape(n)}"></option>`).join('')}</datalist>
       <div class="modal-form-row" style="grid-column:1/-1"><label>Reason</label><input id="trReason" placeholder="Reason for transfer"></div>
@@ -4218,10 +4276,20 @@ function openChainModal(eqId,eqName,ownerName){
   const officeSelect=document.getElementById('trToOffice');
   if(toInput && officeSelect){
     const refresh=function(){
-      const opts=transferOfficeOptionsFor(toInput.value,officeMap,officeNames);
+      const opts=transferOfficeOptionsFor(toInput.value,officeMap,officeLabels);
       const current=officeSelect.value;
-      officeSelect.innerHTML='<option value="">Select office</option>'+
-        opts.map(o=>`<option value="${transferEscape(o)}">${transferEscape(o)}</option>`).join('');
+      const groups={};
+      opts.forEach(label=>{
+        const c=choiceByLabel[label];
+        const g=c?c.group:'Other';
+        (groups[g]=groups[g]||[]).push(label);
+      });
+      const optionHtml=Object.keys(groups).sort().map(g=>
+        `<optgroup label="${transferEscape(g)}">`+
+        groups[g].sort().map(label=>`<option value="${transferEscape(label)}">${transferEscape(label)}</option>`).join('')+
+        `</optgroup>`
+      ).join('');
+      officeSelect.innerHTML='<option value="">Select specific office</option>'+optionHtml;
       if(opts.length===1)officeSelect.value=opts[0];
       else if(current && opts.includes(current))officeSelect.value=current;
       else officeSelect.value='';
@@ -4256,6 +4324,7 @@ function saveTransferRecord(eqId,eqName,ownerName){
   const reason=document.getElementById('trReason').value.trim();
   const remarks=document.getElementById('trRemarks').value.trim();
   if(!from||!to||!date){alert('From Custodian, To Custodian, and Transfer Date are required.');return;}
+  if(!toOffice){alert('Select the specific office / section for the custodian.');return;}
   const targetId=String(eqId||'').trim().toUpperCase();
   let currentDept='',currentStaff=null,asset=null;
   for(const [deptId,list] of Object.entries(staffData)){
