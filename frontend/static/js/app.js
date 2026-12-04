@@ -2630,14 +2630,12 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
     updateGSORecordsBadge();
   }
 
-  // Build QR payload. Keep it compact: the tag carries the asset identity,
-  // and the app resolves the rest from its own records when scanned.
+  // Build a compact QR payload. The tag only needs asset identity; the app
+  // resolves the rest from its records when scanned. A full detail payload can
+  // overflow the QR library once spaces and Unicode are URL-encoded.
   const payload=JSON.stringify({
-    id:eqId,name:eqName,serial,owner:ownerName,
-    brand:eq?eq.brand:'',model:eq?eq.model:'',status:eq?eq.status:'',
-    location:eq&&eq.location?eq.location:'Not Set',
-    acquiredDate:eq&&eq.acquiredDate?eq.acquiredDate:'N/A',
-    amount:eq&&eq.amount?eq.amount:'',
+    id:eqId,name:eqName,serial,
+    brand:eq&&eq.brand?eq.brand:'',
     lgu:'LGU Katipunan'
   });
 
@@ -2646,7 +2644,8 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
   wrap.innerHTML='<div style="color:var(--text-light);font-size:0.75rem;padding:20px">Generating QR…</div>';
 
   setTimeout(()=>{
-    const dataURL=generateQRDataURL(payload,420);
+    let dataURL=generateQRDataURL(payload,420);
+    if(!dataURL)dataURL=generateQRDataURL(JSON.stringify({id:eqId}),420);
     const dlBtn=document.getElementById('qrDownloadBtn');
     const prBtn=document.getElementById('qrPrintBtn');
     if(dataURL){

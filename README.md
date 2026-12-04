@@ -336,8 +336,10 @@ Default Project/
 ## QR tags and scanning
 
 - Each asset's **QR** button opens a printable government-property tag. The code
-  contains a compact JSON payload (asset ID, name, serial, owner, brand,
-  model, status, location, acquisition date, amount, LGU).
+  contains a compact JSON identity payload (asset ID, equipment name, serial,
+  brand, LGU). The app resolves the full asset details from its records after
+  scanning; an ID-only fallback keeps generation reliable for long or Unicode
+  asset names.
 - **Download QR** saves the tag as a 456×586 PNG with a banner and asset label.
   On phones it opens the Share/Save sheet when supported; otherwise it
   downloads `QR_<asset-id>.png`. The download button stays visible while the
