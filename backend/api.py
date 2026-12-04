@@ -497,6 +497,18 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return
 
+        # GSO Office Personnel may manage assets, inventory, borrow, scans,
+        # life cycle, forecasting, backups, notifications, and sync. Reports
+        # and activity logs are outside that role.
+        if (user.get("role") == "gsostaff"
+                and path in ("/api/reports", "/api/reports/summary",
+                             "/api/activity")):
+            self._error(
+                403,
+                "Reports and activity logs are not available to GSO Office Personnel",
+            )
+            return
+
         # Backups are an inventory-management function for the GSO.
         if (path == "/api/backups" and method == "POST"
                 and user.get("role") not in ("gsostaff", "oic")):

@@ -2799,13 +2799,15 @@ document.getElementById('qrModal').addEventListener('click',function(e){if(e.tar
 // SETTINGS
 // ══════════════════════════════════════════════════════════
 function showSettings(){
-  setBreadcrumb([{label:'Dashboard',fn:'goHome()'},{label:'Settings'}]);
+  const u=typeof curRole==='function'?curRole():null;
+  const backupOnly=!!(u&&u.perm==='gsostaff');
+  setBreadcrumb([{label:'Dashboard',fn:'goHome()'},{label:backupOnly?'Backup':'Settings'}]);
   showView('settings');
   const cs=document.getElementById('settingsConnStatus');
   const ps=document.getElementById('settingsPendingSync');
   if(cs)cs.innerHTML=isOnline?'<span style="color:var(--green)">● Online</span>':'<span style="color:var(--orange)">● Offline</span>';
   if(ps)ps.textContent=`${pendingSync.length} record(s)`;
-  logAction('Opened Settings');
+  logAction(backupOnly?'Opened Backup':'Opened Settings');
 }
 
 // ══════════════════════════════════════════════════════════

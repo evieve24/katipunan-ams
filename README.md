@@ -169,7 +169,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | --- | --- | --- | --- |
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | View-only assets/inventory, read-only QR scanning, life cycle, maintenance report, notifications, sync |
-| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Asset operations, inventory, forecasting, backups, sync, add/edit personnel |
+| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Manage assets/inventory, QR scanning, borrow, life cycle, forecasting, backup, notifications, sync |
 | `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped views, add/edit personnel, sections, and assets |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
@@ -740,9 +740,14 @@ require `Authorization: Bearer <token>`.
 - Reports, CSV export, activity log, recycle bin.
 - All report generation is centralized in the Reports Center: serviceable, unserviceable, by office, overall master list, PPE, semi-expendable, and procurement forecast reports. Each report opens in a preview window and automatically opens the browser print dialog; click **Print Report** in the preview to print again or **Close** to cancel. In the print dialog, select a physical printer under **Destination** — choosing **Microsoft Print to PDF** saves a PDF file instead of printing. Only printers currently connected to the computer appear in that list.
 - Role-based permissions (GSO-OIC, Inspectorate, GSO Staff, Office Head).
-  GSO Office Personnel can add and edit personnel records. Municipal Office
+  GSO Office Personnel can manage assets and inventory, scan QR codes, manage
+  borrow/issuance, monitor asset life cycle, use procurement forecasting,
+  create backups, receive notifications, and sync data. Municipal Office
   Heads can add/edit personnel, sections, and assets inside their own office.
   Deleting personnel, sections, or assets remains restricted to the GSO-OIC.
+- GSO Office Personnel do not have the Reports Center, GSO Records, activity
+  log, personnel or office management, transfer entry, repair entry, or system
+  settings. Their Settings entry is limited to the Backup panel.
 - Inspectorate Personnel are strictly view-only: asset and inventory views,
   read-only QR scanning to view asset details, asset life cycle monitoring,
   maintenance asset report, notifications, and sync status. They cannot update

@@ -348,7 +348,7 @@ function exportActivityLogCSV(){_csvDl('activity_log.csv',[['User','Action','Dat
 const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:mobilescanner','view:synccenter'],
-  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','view:forecast','addasset','editasset','updatestatus','qr','borrow','repair','backup','addpersonnel','editpersonnel'],
+  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:settings','view:forecast','addasset','editasset','updatestatus','qr','borrow','backup'],
   officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset','addpersonnel','editpersonnel','addoffice','editoffice']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}
@@ -360,7 +360,7 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
   const G={addasset:['saveAddEquipment','openAddEquipmentModal'],
     editasset:['saveEditEquipment','openEditEquipmentModal'],
     addpersonnel:['saveAddPersonnel','openAddPersonnelModal'],
-    editpersonnel:['saveEditPersonnel','openEditPersonnelModal','openEditPersonalModal','savePersonalInfo'],
+    editpersonnel:['saveEditPersonnel','openEditPersonnelModal','openEditPersonalModal','savePersonalInfo','uploadAvatarPhoto'],
     addoffice:['saveAddOffice','openAddOfficeModal'],
     editoffice:['saveEditOffice','openEditOfficeModal'],
     borrow:['openBorrowModal','saveBorrowRecord','markBorrowReturned'],
@@ -754,8 +754,21 @@ window.resetPasswordCredentials=function(){
     document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,.sc-footer .scan-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
     const al=document.querySelector('#view-activitylog button[onclick*="exportActivityLogCSV"]');if(al)al.style.display=can('export')?'':'none';
     const inspector=u.perm==='inspector';
+    const gsoStaff=u.perm==='gsostaff';
     const recordsPanel=document.getElementById('dashRecordsPanel');
-    if(recordsPanel)recordsPanel.style.display=inspector?'none':'';
+    if(recordsPanel)recordsPanel.style.display=(inspector||gsoStaff)?'none':'';
+    const settingsNav=Array.from(document.querySelectorAll('.nav-item[onclick]')).find(n=>(n.getAttribute('onclick')||'').indexOf('showSettings()')>-1);
+    const settingsLabel=settingsNav?settingsNav.querySelector('.label'):null;
+    if(settingsLabel)settingsLabel.textContent=gsoStaff?'Backup':'Settings';
+    document.querySelectorAll('#view-settings .settings-grid > .settings-card').forEach(card=>{
+      card.style.display=(gsoStaff&&card.id!=='settingsBackupCard')?'none':'';
+    });
+    const restoreRow=document.getElementById('settingsRestoreRow');
+    if(restoreRow)restoreRow.style.display=gsoStaff?'none':'';
+    const settingsTitle=document.querySelector('#view-settings .section-title');
+    const settingsSub=document.querySelector('#view-settings .section-subtitle');
+    if(settingsTitle)settingsTitle.textContent=gsoStaff?'💾 Backup':'⚙️ System Settings';
+    if(settingsSub)settingsSub.textContent=gsoStaff?'Create a backup of the system data':'Configure system preferences and security';
     const gsoNav=Array.from(document.querySelectorAll('.nav-item[onclick]')).find(n=>(n.getAttribute('onclick')||'').indexOf('showGSORecords()')>-1);
     const gsoLabel=gsoNav?gsoNav.querySelector('.label'):null;
     const gsoCount=gsoNav?gsoNav.querySelector('.count'):null;

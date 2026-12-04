@@ -1746,6 +1746,17 @@ body.role-inspector .equip-table .col-repairs,
 body.role-inspector .equip-table .col-borrow,
 body.role-inspector .equip-table .col-actions,
 body.role-inspector .profile-actions{display:none!important}
+body.role-gsostaff .equip-table .col-transfer,
+body.role-gsostaff .equip-table .col-repairs,
+body.role-gsostaff #view-equipment .equip-table .col-actions,
+body.role-gsostaff button[onclick*="openChainModal"],
+body.role-gsostaff button[onclick*="openRepairModal"],
+body.role-gsostaff button[onclick*="openAddPersonnelModal"],
+body.role-gsostaff button[onclick*="openEditPersonnelModal"],
+body.role-gsostaff button[onclick*="openEditPersonalModal"],
+body.role-gsostaff button[onclick*="syncResetCache"],
+body.role-gsostaff .profile-actions{display:none!important}
+body:not(.role-oic) .eq-icon-btn.del{display:none!important}
 body.role-inspector button[onclick*="openEditOfficeModal"],
 body.role-gsostaff button[onclick*="openEditOfficeModal"],
 body.role-inspector button[onclick*="openEditAdminDeptModal"],
