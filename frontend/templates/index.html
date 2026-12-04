@@ -1479,21 +1479,26 @@
 </div>
 
 <!-- GDRIVE PROFILE PANEL -->
-<div id="gdriveProfileOverlay" onclick="if(event.target===this)closeGDriveProfile()" style="display:none;position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);align-items:flex-start;justify-content:flex-end;">
-  <div id="gdriveProfilePanel" style="width:300px;max-height:100vh;overflow-y:auto;background:#0f1829;border-left:1px solid rgba(201,168,76,0.2);box-shadow:-8px 0 40px rgba(0,0,0,0.6);display:flex;flex-direction:column;animation:slideInRight .25s ease;">
-    
+<div id="gdriveProfileOverlay" onclick="if(event.target===this)closeGDriveProfile()" style="display:none;position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);align-items:stretch;justify-content:flex-end;">
+  <div id="gdriveProfilePanel" class="gdp-panel" role="dialog" aria-label="Google Drive backup">
+    <div class="gdp-topbar">
+      <button class="gdp-close" type="button" onclick="closeGDriveProfile()" aria-label="Close">&times;</button>
+    </div>
 
-    <!-- Header -->
-    <div class="gdp-header">
-      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-        <i class="ti ti-x" onclick="closeGDriveProfile()" style="color:rgba(255,255,255,0.4);cursor:pointer;font-size:16px;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.4)'"></i>
+    <div class="gdp-account-wrap">
+      <div class="gdp-account-card" id="gdpAccountCard" onclick="gdAccountCardClick()">
+        <div class="gdp-account-avatar" id="gdpAccountAvatar"><span class="gdp-google-g">G</span></div>
+        <div class="gdp-account-info">
+          <div class="gdp-account-name" id="gdpName">Sign in with Google</div>
+          <div class="gdp-account-email" id="gdpEmail">Connect your Google account for backup</div>
+        </div>
+        <div class="gdp-account-chevron" id="gdpAccountChevron" style="display:none;"><i class="ti ti-chevron-down"></i></div>
       </div>
-      <div class="gdp-avatar"><i class="ti ti-brand-google-drive"></i></div>
-      <div class="gdp-name" id="gdpName">Google Drive Backup</div>
-      <div class="gdp-email" id="gdpEmail">No Google account connected</div>
-      <div class="gdp-email" id="gdpLguAccount" style="margin-top:4px;font-size:10px;color:rgba(168,184,212,0.45);"></div>
-      <div style="font-size:9px;color:rgba(168,184,212,0.35);margin-top:5px;">Optional backup only &middot; not used for system login</div>
-      <div class="gdp-badge" id="gdpBadge" style="background:rgba(168,184,212,0.10);border-color:rgba(168,184,212,0.25);color:#8a9bb8;"><i class="ti ti-brand-google-drive" style="font-size:9px"></i> <span id="gdpBadgeText">Google Drive Not Connected</span></div>
+      <div class="gdp-account-menu" id="gdpAccountMenu" style="display:none;">
+        <div id="gdpSavedAccounts"></div>
+        <button class="gdp-menu-item" type="button" onclick="event.stopPropagation();addGmailAccount()"><i class="ti ti-plus"></i><span>Add another account</span></button>
+        <button class="gdp-menu-item danger" type="button" onclick="event.stopPropagation();logoutGDrive()"><i class="ti ti-logout"></i><span>Sign out of all accounts</span></button>
+      </div>
     </div>
 
     <!-- Storage -->
@@ -1501,33 +1506,16 @@
       <div class="gdp-section-title" id="gdpStorageTitle">LGU Server Storage</div>
       <div class="gdp-storage-bar"><div class="gdp-storage-fill" id="gdpStorageFill" style="width:100%"></div></div>
       <div class="gdp-storage-txt"><span id="gdpStorageUsed">—</span><span id="gdpStorageTotal">MariaDB</span></div>
-      <div id="gdpStorageNote" style="font-size:9px;color:rgba(168,184,212,0.4);margin-top:6px;"></div>
-    </div>
-
-    <!-- Google Drive setup (shown only until a client ID is configured) -->
-    <div class="gdp-section" id="gdpSetup" style="display:none;">
-      <div class="gdp-section-title">Google Drive setup (GSO-OIC)</div>
-      <div class="gdp-action-sub" style="line-height:1.5;margin-bottom:8px;">
-        Configure the app's OAuth client ID. This does <b>not</b> sign anyone in — each user connects their own Google account with <b>Sign in with Google</b>. Create the client in <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="color:#8ab4f8;">Google Cloud Console</a>, enable the Google Drive API, and add this origin to the authorized JavaScript origins.
-      </div>
-      <div style="font-size:10px;color:rgba(168,184,212,0.55);margin-bottom:6px;">Authorized origin: <code id="gdpSetupOrigin" style="color:#e8c96d;"></code></div>
-      <div id="gdpSetupStatus" style="font-size:10px;color:rgba(168,184,212,0.55);margin-bottom:6px;"></div>
-      <div style="font-size:10px;color:rgba(168,184,212,0.55);line-height:1.4;margin-bottom:6px;">
-        This is the app's OAuth Client ID from Google Cloud Console, <b>not your Gmail address</b>. You will choose your Gmail account later on the Google sign-in screen.
-      </div>
-      <input id="gdpClientId" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:#0a1428;border:1px solid rgba(201,168,76,.3);border-radius:8px;padding:8px 10px;color:#fff;font-size:11px;margin-bottom:6px;">
-      <button class="gdp-setup-btn" onclick="saveGoogleClientId()">Save Client ID</button>
-      <button class="gdp-setup-btn" id="gdpClearClientBtn" style="display:none;margin-top:6px;border-color:rgba(192,57,43,.4);background:rgba(192,57,43,.1);color:#f09595;" onclick="clearGoogleClientId()">Remove Client ID</button>
-      <div id="gdpSetupMsg" style="font-size:10px;color:#f09595;margin-top:6px;"></div>
-      <div style="font-size:9px;color:rgba(168,184,212,0.4);margin-top:6px;line-height:1.4;">Only GSO-OIC can save this. The client ID is public configuration, not a secret.</div>
+      <div id="gdpStorageNote" class="gdp-storage-note"></div>
     </div>
 
     <!-- Sync Status -->
     <div class="gdp-section">
       <div class="gdp-section-title">Sync Status</div>
-      <div class="gdp-action" style="cursor:default;padding:8px 0;">
-        <i class="ti ti-cloud-check" id="gdpSyncIcon" style="color:#34A853;font-size:18px;width:auto;height:auto;background:none;border-radius:0;"></i>
-        <div><div class="gdp-action-txt" id="gdpSyncState" style="color:#34A853;">All records synced</div><div class="gdp-action-sub" id="gdpLastSync">Last sync: just now</div></div>
+      <div class="gdp-sync-row">
+        <i class="ti ti-cloud-check" id="gdpSyncIcon"></i>
+        <div><div class="gdp-action-txt" id="gdpSyncState">All records synced</div><div class="gdp-action-sub" id="gdpLastSync">Last sync: just now</div></div>
+        <span id="gdpSyncBadge" class="gdp-sync-badge" style="display:none;">0</span>
       </div>
     </div>
 
@@ -1535,7 +1523,6 @@
     <div class="gdp-action" onclick="closeGDriveProfile();showSyncCenter()">
       <i class="ti ti-refresh" style="background:rgba(66,133,244,0.15);color:#4285F4;"></i>
       <div style="flex:1;min-width:0"><div class="gdp-action-txt">Data Synchronization</div><div class="gdp-action-sub">Sync now, pending changes &amp; history</div></div>
-      <span id="gdpSyncBadge" style="display:none;background:#c0392b;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span>
     </div>
     <div class="gdp-action" id="gdpBackupNow" onclick="closeGDriveProfile();backupToGoogleDrive()" style="display:none;">
       <i class="ti ti-cloud-upload" style="background:rgba(52,168,83,0.15);color:#34A853;"></i>
@@ -1545,26 +1532,8 @@
       <i class="ti ti-device-floppy" style="background:rgba(201,168,76,0.15);color:#c9a84c;"></i>
       <div><div class="gdp-action-txt">Back Up to Hard Drive</div><div class="gdp-action-sub">Save the backup ZIP (data + reports) to this device</div></div>
     </div>
-    <div class="gdp-action" id="gdpConnectAction" onclick="connectGoogleDrive(true)">
-      <i class="ti ti-brand-google-drive" style="background:rgba(52,168,83,0.15);color:#34A853;"></i>
-      <div style="flex:1;min-width:0"><div class="gdp-action-txt" id="gdpConnectLabel">Sign in with Google</div><div class="gdp-action-sub" id="gdpConnectSub">Use your own Google account for backup</div></div>
-    </div>
-    <div class="gdp-action" id="gdpSwitchAccount" onclick="switchGoogleAccount()" style="display:none;">
-      <i class="ti ti-arrows-exchange" style="background:rgba(201,168,76,0.15);color:#c9a84c;"></i>
-      <div><div class="gdp-action-txt">Switch Account</div><div class="gdp-action-sub">Log in with a different Google account</div></div>
-    </div>
-    <div class="gdp-action" id="gdpChangeClient" onclick="gdShowSetup()" style="display:none;">
-      <i class="ti ti-key" style="background:rgba(201,168,76,0.15);color:#c9a84c;"></i>
-      <div><div class="gdp-action-txt">Change Google Client ID</div><div class="gdp-action-sub">Update or remove the OAuth Web client</div></div>
-    </div>
-
-    <!-- Logout -->
-    <button class="gdp-btn-logout" id="gdpLogoutBtn" onclick="logoutGDrive()" style="display:none;">
-      <i class="ti ti-logout"></i> Log Out of Google Account
-    </button>
   </div>
 </div>
-
 <!-- ms_mobileToast -->
 <div id="ms_mobileToast" style="position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#0d1b3e;color:#c9a84c;padding:9px 18px;border-radius:20px;font-size:11px;font-weight:600;z-index:9999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5);opacity:0;transition:opacity .3s;pointer-events:none;border:1px solid rgba(201,168,76,0.2);" class=""></div>
 

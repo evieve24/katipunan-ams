@@ -450,24 +450,28 @@ Google Drive is **optional** and is used only as a backup destination. It is
 app.
 
 Open the panel from the header Google button or the Mobile Scanner profile icon.
-By default it shows:
+It shows:
 
-- **Google Drive Backup** · **No Google account connected** and a neutral
-  **Google Drive Not Connected** badge.
-- A separate **LGU account** line (for example
-  `LGU account: GSO-OIC Administrator (admin)`).
+- A clean Google account card. When disconnected it says **Sign in with Google**.
+  When connected it shows the Google name, email, avatar, and a chevron menu.
+- The chevron menu provides **Add another account**, previously used accounts,
+  and **Sign out of all accounts**.
 - **LGU Server Storage** from `/api/storage` (database size, application data,
-  and backup count).
-- Live LGU server sync status and the last sync time.
+  and backup count), or **Google Drive Storage** after connecting.
+- Live sync status and the last sync time.
+- **Data Synchronization**, **Back Up to Hard Drive**, and — while connected —
+  **Back Up to Google Drive**.
 
-The user must click **Sign in with Google** and approve Drive access before any
-Google account is shown. After connecting, the panel shows the real Google name,
-email address, and Drive storage quota. **Switch Account** and **Log Out of
-Google Account** appear only while connected.
+The user clicks **Sign in with Google**. Google's account chooser opens on every
+sign-in so the user can pick an account, add another account, or sign out there.
+Previously used account names and emails are remembered on this device only;
+clicking one reopens Google's chooser. Access tokens are kept in memory for the
+current page session only and are never written to MariaDB, `localStorage`, or
+`sessionStorage`.
 
-The OAuth token is kept in memory for the current page session only. It is never
-written to MariaDB, `localStorage`, or `sessionStorage`. Reloading the page starts
-disconnected, so the user signs in again when they want to run a Drive backup.
+**Sign out of all accounts** revokes the current Google token and clears the
+saved account list. Existing backups stay in Drive and LGU server sync remains
+active.
 
 Each Drive backup creates two files in **My Drive**:
 
@@ -480,25 +484,24 @@ Open the Google Sheet directly in Drive to review or print the asset and
 accountability list. The JSON file is what the app restores; the sheet is a
 readable companion and does not replace the JSON.
 
-### Configure Google Drive (GSO-OIC, once)
+### Configure Google Drive (deployment)
 
 The client ID configures the app only; it does **not** sign a Google account in.
 Each user still connects their own account with **Sign in with Google**.
 
 1. Create an **OAuth 2.0 Web client** in Google Cloud Console.
 2. Enable the **Google Drive API** for the project.
-3. Add the exact **Authorized origin** shown in the panel (for example
-   `http://localhost:8080`) to the authorized JavaScript origins.
-4. Either put the client ID in `.env`:
+3. Add each origin used to open the app to **Authorized JavaScript origins**, for
+   example `http://localhost:8080` and any stable HTTPS domain used in production.
+4. Put the client ID in `.env`:
 
    ```text
    GOOGLE_CLIENT_ID=1234567890-xxxx.apps.googleusercontent.com
    ```
 
-   and restart the server, or open the panel, paste it under **Connect a real
-   Google account**, and click **Save Client ID** (GSO-OIC only).
-5. Each user then clicks **Sign in with Google** and approves access with their
-   own Google account.
+   Then restart the server. The panel loads the public client ID from
+   `GET /api/config`; there is no client-ID setup form in the panel.
+5. Each user then clicks **Sign in with Google** and chooses their account.
 
 If the OAuth app is still in **Testing** mode, only accounts listed under
 **OAuth consent screen → Audience → Test users** can connect. Sign in to Google
@@ -507,12 +510,13 @@ the app to production. Other accounts see `Error 403: access_denied` until they
 are added. This Google account is only for Drive backups; normal app sign-in is
 separate.
 
-The panel displays the exact origin to register. Use **Change Google Client ID**
-to update or remove the client ID later. Google OAuth only works on `localhost`
-or HTTPS; if you see `origin_mismatch`, add the exact origin shown in the panel.
-If the popup is blocked, allow popups for this site.
+Google OAuth only works on `localhost` or HTTPS. If you see `origin_mismatch`,
+add the exact origin shown in the error message. Temporary `trycloudflare.com`
+links change when the tunnel restarts, so each new origin must be added to the
+OAuth client, or use a stable domain for Google Drive sign-in. If the popup is
+blocked, allow popups for the site.
 
-Disconnecting leaves existing backups in Drive and keeps LGU server sync active.
+Signing out leaves existing backups in Drive and keeps LGU server sync active.
 
 ## Role-based notifications
 

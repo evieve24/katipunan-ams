@@ -2386,3 +2386,59 @@ body.role-gsostaff button[onclick*="openAddNavOfficeModal"]{display:none!importa
   .equip-table .eq-col-btn{font-size:0.58rem;padding:2px 3px;min-height:22px;}
   .equip-table .eq-icon-btn{width:22px;height:22px;font-size:0.64rem;}
 }
+
+/* ── Google Drive panel: clean account card ───────────────────────────── */
+.gdp-panel{
+  width:min(360px,100vw);
+  height:100vh;
+  height:100dvh;
+  max-height:100vh;
+  max-height:100dvh;
+  overflow-y:auto;
+  background:#0f1115;
+  border-left:1px solid rgba(255,255,255,0.08);
+  box-shadow:-8px 0 40px rgba(0,0,0,0.6);
+  display:flex;
+  flex-direction:column;
+  animation:slideInRight .25s ease;
+}
+.gdp-topbar{display:flex;justify-content:flex-end;padding:10px 12px 0;}
+.gdp-close{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.7);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;}
+.gdp-close:hover{background:rgba(255,255,255,0.12);color:#fff;}
+.gdp-account-wrap{padding:8px 14px 14px;}
+.gdp-account-card{display:flex;align-items:center;gap:12px;background:#1c1f26;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px;cursor:pointer;transition:background .15s,border-color .15s;}
+.gdp-account-card:hover{background:#23262e;border-color:rgba(255,255,255,0.14);}
+.gdp-account-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#4285F4,#34A853);color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+.gdp-account-avatar img{width:100%;height:100%;object-fit:cover;}
+.gdp-google-g{font-size:22px;font-weight:800;color:#fff;font-family:Arial,sans-serif;}
+.gdp-account-info{flex:1;min-width:0;}
+.gdp-account-name{font-size:14px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;}
+.gdp-account-email{font-size:11px;color:rgba(255,255,255,0.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;}
+.gdp-account-chevron{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.08);color:#fff;display:none;align-items:center;justify-content:center;flex-shrink:0;transition:transform .18s;}
+.gdp-account-menu{margin-top:8px;background:#1c1f26;border:1px solid rgba(255,255,255,0.08);border-radius:14px;overflow:hidden;}
+.gdp-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:0;border-bottom:1px solid rgba(255,255,255,0.06);background:transparent;color:#e8edf7;font:inherit;font-size:12px;font-weight:500;text-align:left;cursor:pointer;}
+.gdp-menu-item:last-child{border-bottom:0;}
+.gdp-menu-item:hover{background:rgba(255,255,255,0.05);}
+.gdp-menu-item.danger{color:#f09595;}
+.gdp-menu-item i{font-size:15px;width:20px;text-align:center;flex-shrink:0;}
+.gdp-saved-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid rgba(255,255,255,0.06);background:transparent;color:#e8edf7;font:inherit;text-align:left;cursor:pointer;}
+.gdp-saved-row:hover{background:rgba(255,255,255,0.05);}
+.gdp-saved-avatar{width:32px;height:32px;border-radius:50%;background:#3a3f4b;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+.gdp-saved-avatar img{width:100%;height:100%;object-fit:cover;}
+.gdp-saved-info{flex:1;min-width:0;}
+.gdp-saved-name{font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gdp-saved-email{font-size:10px;color:rgba(255,255,255,0.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gdp-saved-current{font-size:9px;font-weight:700;color:#34A853;background:rgba(52,168,83,0.12);border-radius:10px;padding:2px 7px;flex-shrink:0;}
+.gdp-section{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.06);}
+.gdp-section-title{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,0.4);margin-bottom:10px;}
+.gdp-storage-note{font-size:10px;color:rgba(255,255,255,0.38);margin-top:6px;line-height:1.45;}
+.gdp-sync-row{display:flex;align-items:center;gap:10px;}
+.gdp-sync-row > i{font-size:18px;color:#34A853;flex-shrink:0;}
+.gdp-sync-badge{margin-left:auto;background:#c0392b;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;}
+.gdp-action{background:transparent;}
+@media(max-width:600px){
+  .gdp-panel{width:100%;max-width:100%;border-left:0;}
+  .gdp-account-wrap{padding:6px 12px 12px;}
+  .gdp-section{padding:12px 14px;}
+  .gdp-action{padding:11px 14px;}
+}

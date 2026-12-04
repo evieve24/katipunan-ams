@@ -424,6 +424,12 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "service": "Katipunan AMS", "time": iso_now()})
             return
 
+        # The Google OAuth client ID is public configuration. The panel must be
+        # able to load it even when the saved session has expired.
+        if path == "/api/config" and method == "GET":
+            self._api_config_get(None)
+            return
+
         if path == "/api/auth/login":
             if method != "POST":
                 self._error(405, "Use POST")

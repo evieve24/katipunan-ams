@@ -207,69 +207,123 @@ async function clearGoogleClientId() {
   }
 }
 
+function gdEscape(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function gdInitial(name, email) {
+  const value = String(name || email || 'G').trim();
+  return value ? value.charAt(0).toUpperCase() : 'G';
+}
+
+function gdSavedAccounts() {
+  try {
+    const list = JSON.parse(localStorage.getItem('mets_gd_accounts') || '[]');
+    return Array.isArray(list) ? list.filter(function (a) { return a && a.email; }) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function gdRememberAccount(profile) {
+  if (!profile || !profile.email) return;
+  const email = String(profile.email);
+  const list = gdSavedAccounts().filter(function (a) {
+    return String(a.email).toLowerCase() !== email.toLowerCase();
+  });
+  list.unshift({
+    name: profile.name || profile.given_name || email,
+    email: email,
+    picture: profile.picture || ''
+  });
+  try {
+    localStorage.setItem('mets_gd_accounts', JSON.stringify(list.slice(0, 8)));
+  } catch (e) {}
+}
+
+function gdClearSavedAccounts() {
+  try { localStorage.removeItem('mets_gd_accounts'); } catch (e) {}
+}
+
+function gdToggleAccountMenu(force) {
+  const menu = document.getElementById('gdpAccountMenu');
+  if (!menu) return;
+  const show = typeof force === 'boolean' ? force : menu.style.display === 'none';
+  menu.style.display = show ? 'block' : 'none';
+  const chevron = document.getElementById('gdpAccountChevron');
+  if (chevron) chevron.style.transform = show ? 'rotate(180deg)' : '';
+}
+
+function gdAccountCardClick() {
+  if (!window.GDRIVE_ACCESS_TOKEN) {
+    connectGoogleDrive(true);
+    return;
+  }
+  gdToggleAccountMenu();
+}
+
+function gdRenderSavedAccounts(profile) {
+  const listEl = document.getElementById('gdpSavedAccounts');
+  if (!listEl) return;
+  const current = profile && profile.email ? String(profile.email).toLowerCase() : '';
+  const others = gdSavedAccounts().filter(function (a) {
+    return String(a.email).toLowerCase() !== current;
+  });
+  listEl.innerHTML = others.map(function (a) {
+    const name = String(a.name || a.email || 'Google account');
+    const email = String(a.email || '');
+    const initial = gdInitial(name, email);
+    return '<button class="gdp-saved-row" type="button" onclick="event.stopPropagation();gdUseSavedAccount(\'' +
+      gdEscape(email).replace(/'/g, "\\'") + '\')">' +
+      '<div class="gdp-saved-avatar">' +
+      (a.picture ? '<img src="' + gdEscape(a.picture) + '" alt="">' : gdEscape(initial)) +
+      '</div><div class="gdp-saved-info"><div class="gdp-saved-name">' + gdEscape(name) +
+      '</div><div class="gdp-saved-email">' + gdEscape(email) + '</div></div></button>';
+  }).join('');
+}
+
+function gdUseSavedAccount(email) {
+  gdToggleAccountMenu(false);
+  ms_showToast('Choose ' + email + ' in the Google account window');
+  connectGoogleDrive(true);
+}
+
 function gdRenderAccount() {
-  const user = gdUser();
   const connected = !!window.GDRIVE_ACCESS_TOKEN;
   const profile = connected ? window.GDRIVE_PROFILE || null : null;
-  const systemName =
-    (user && (user.name || user.full_name)) ||
-    localStorage.getItem('mets_admin_name') ||
-    'GSO Admin';
-  const username =
-    (user && (user.username || user.un)) ||
-    localStorage.getItem('mets_admin_user') ||
-    'gso.admin';
-
-  gdSetText(
-    'gdpLguAccount',
-    'LGU account: ' + systemName + (username ? ' (' + username + ')' : '')
-  );
+  const avatar = document.getElementById('gdpAccountAvatar');
+  const chevron = document.getElementById('gdpAccountChevron');
+  const menu = document.getElementById('gdpAccountMenu');
 
   if (connected) {
-    gdSetText(
-      'gdpName',
-      (profile && (profile.name || profile.given_name)) || 'Google account connected'
-    );
-    gdSetText('gdpEmail', (profile && profile.email) || 'Loading Google profile…');
-    gdSetText('gdpBadgeText', 'Google Drive Connected');
+    const name = (profile && (profile.name || profile.given_name)) || 'Google account connected';
+    const email = (profile && profile.email) || 'Loading Google profile…';
+    gdSetText('gdpName', name);
+    gdSetText('gdpEmail', email);
+    if (avatar) {
+      if (profile && profile.picture) {
+        avatar.innerHTML = '<img src="' + gdEscape(profile.picture) + '" alt="">';
+      } else {
+        avatar.textContent = gdInitial(name, email);
+      }
+    }
+    if (chevron) chevron.style.display = 'flex';
+    gdRenderSavedAccounts(profile);
   } else {
-    gdSetText('gdpName', 'Google Drive Backup');
-    gdSetText('gdpEmail', 'No Google account connected');
-    gdSetText('gdpBadgeText', 'Google Drive Not Connected');
+    gdSetText('gdpName', 'Sign in with Google');
+    gdSetText('gdpEmail', 'Connect your Google account for backup');
+    if (avatar) avatar.innerHTML = '<span class="gdp-google-g">G</span>';
+    if (chevron) chevron.style.display = 'none';
+    if (menu) menu.style.display = 'none';
   }
 
-  const badge = document.getElementById('gdpBadge');
-  if (badge) {
-    badge.style.background = connected ? 'rgba(52,168,83,0.15)' : 'rgba(168,184,212,0.10)';
-    badge.style.borderColor = connected ? 'rgba(52,168,83,0.3)' : 'rgba(168,184,212,0.25)';
-    badge.style.color = connected ? '#34A853' : '#8a9bb8';
-  }
-
-  gdSetText('gdpConnectLabel', connected ? 'Google Drive Connected' : 'Sign in with Google');
-  gdSetText(
-    'gdpConnectSub',
-    connected
-      ? profile && profile.email
-        ? 'Backups upload to ' + profile.email
-        : 'Connected Google Drive'
-      : googleClientId
-        ? 'Use your own Google account for backup'
-        : gdIsAdmin()
-          ? 'Configure the OAuth client ID below'
-          : 'Ask the GSO-OIC to configure Google Drive backup'
-  );
-
-  const connectAction = document.getElementById('gdpConnectAction');
-  if (connectAction) connectAction.style.display = connected ? 'none' : 'flex';
-  const switchAction = document.getElementById('gdpSwitchAccount');
-  if (switchAction) switchAction.style.display = connected ? 'flex' : 'none';
   const canBackup = typeof can !== 'function' || can('backup');
   const backupNow = document.getElementById('gdpBackupNow');
   if (backupNow) backupNow.style.display = connected && canBackup ? 'flex' : 'none';
   const backupDisk = document.getElementById('gdpBackupDisk');
   if (backupDisk) backupDisk.style.display = canBackup ? 'flex' : 'none';
-  const logout = document.getElementById('gdpLogoutBtn');
-  if (logout) logout.style.display = connected ? 'flex' : 'none';
 
   gdRenderSetup();
 }
@@ -399,12 +453,14 @@ function openGDriveProfile() {
   const overlay = document.getElementById('gdriveProfileOverlay');
   if (!overlay) return;
   overlay.style.display = 'flex';
+  gdToggleAccountMenu(false);
   refreshGDriveProfile();
 }
 
 function closeGDriveProfile() {
   const overlay = document.getElementById('gdriveProfileOverlay');
   if (overlay) overlay.style.display = 'none';
+  gdToggleAccountMenu(false);
 }
 
 function gdLoadGsi() {
@@ -429,17 +485,7 @@ function gdLoadGsi() {
 
 function connectGoogleDrive(forceAccountChoice) {
   if (!googleClientId) {
-    if (gdIsAdmin()) {
-      gdShowSetup();
-      ms_showToast('Add your Google OAuth client ID to enable Google Drive backup');
-      const note = document.getElementById('gdpStorageNote');
-      if (note) {
-        note.textContent =
-          'Paste your OAuth client ID below. Create one in Google Cloud Console with the Drive API enabled.';
-      }
-    } else {
-      ms_showToast('Google Drive backup is not configured — ask the GSO-OIC');
-    }
+    ms_showToast('Google Drive sign-in is not configured. Set GOOGLE_CLIENT_ID in .env and restart the server.');
     logAction('Google Drive sign-in requested without a client ID');
     return;
   }
@@ -511,6 +557,8 @@ function connectGoogleDrive(forceAccountChoice) {
         window.GDRIVE_ACCESS_TOKEN = response.access_token;
         window.GDRIVE_PROFILE = null;
         await gdFetchGoogleProfile(response.access_token);
+        gdRememberAccount(window.GDRIVE_PROFILE);
+        gdToggleAccountMenu(false);
         await refreshGDriveProfile();
         ms_showToast('✅ Google Drive connected');
         logAction('Connected Google Drive');
@@ -519,7 +567,9 @@ function connectGoogleDrive(forceAccountChoice) {
         reportError((err && (err.type || err.message)) || 'unknown');
       }
     });
-    client.requestAccessToken({ prompt: forceAccountChoice ? 'select_account' : '' });
+    // Always show Google's account chooser so users can pick the account
+    // they want, add another account, or sign out of Google there.
+    client.requestAccessToken({ prompt: 'select_account' });
   } catch (e) {
     ms_showToast('Google sign-in unavailable — check your configuration');
     logAction('Google Drive sign-in failed: ' + (e && e.message ? e.message : e));
@@ -531,17 +581,9 @@ function addGmailAccount() {
 }
 
 function switchGoogleAccount() {
-  if (!window.GDRIVE_ACCESS_TOKEN) {
-    connectGoogleDrive(true);
-    return;
-  }
-  gdRevokeToken();
-  window.GDRIVE_ACCESS_TOKEN = '';
-  window.GDRIVE_PROFILE = null;
-  refreshGDriveProfile();
-  ms_showToast(
-    'Google Drive disconnected — click Sign in with Google to choose another account'
-  );
+  // Open Google's account chooser directly. The current connection stays
+  // active until a new account is selected successfully.
+  connectGoogleDrive(true);
 }
 
 function switchGmailAccount() {
@@ -574,8 +616,10 @@ async function logoutGDrive() {
   await gdRevokeToken();
   window.GDRIVE_ACCESS_TOKEN = '';
   window.GDRIVE_PROFILE = null;
+  gdClearSavedAccounts();
+  gdToggleAccountMenu(false);
   await refreshGDriveProfile();
-  ms_showToast('👋 Google Drive disconnected');
+  ms_showToast('👋 Signed out of Google Drive');
   logAction('Disconnected Google Drive');
 }
 
