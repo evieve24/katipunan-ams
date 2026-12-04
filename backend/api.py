@@ -40,6 +40,7 @@ from erd import clear_erd, sync_erd
 from notifications import (
     NOTIFY_STATE_KEYS,
     asset_snapshot,
+    dept_office_key,
     diff_asset_snapshot,
     diff_state,
     generate_overdue_borrow_reminders,
@@ -67,6 +68,116 @@ LIVE_STATE_KEYS = (
     "mets_updates",
     "mets_slip_counter",
 )
+
+
+def _office_scope(user: dict) -> str:
+    """Office key for a Municipal Office Head, or an empty string."""
+    if (user or {}).get("role") != "officehead":
+        return ""
+    return str((user or {}).get("office") or "").strip()
+
+
+def _filter_state_for_office(state: dict[str, str], user: dict) -> dict[str, str]:
+    """Return only the signed-in Office Head's office data.
+
+    The browser receives this projection from /api/state, so other offices
+    never enter its memory or localStorage. Central roles receive the full
+    state unchanged.
+    """
+    if (user or {}).get("role") != "officehead":
+        return state
+    office = str((user or {}).get("office") or "").strip()
+    scoped = dict(state)
+    staff = state_json(state, "mets_staffdata", {})
+    scoped_staff: dict = {}
+    staff_ids: set[str] = set()
+    asset_ids: set[str] = set()
+    for dept, people in (staff.items() if isinstance(staff, dict) else []):
+        if dept_office_key(dept) != office:
+            continue
+        scoped_staff[dept] = people
+        for person in people if isinstance(people, list) else []:
+            if not isinstance(person, dict):
+                continue
+            staff_id = str(person.get("id") or "")
+            if staff_id:
+                staff_ids.add(staff_id)
+            for eq in person.get("equipment") or []:
+                if not isinstance(eq, dict):
+                    continue
+                asset_id = str(eq.get("id") or "")
+                if asset_id:
+                    asset_ids.add(asset_id)
+    scoped["mets_staffdata"] = json.dumps(scoped_staff, ensure_ascii=False)
+
+    for key in ("mets_repairs", "mets_borrows", "mets_transfers"):
+        records = state_json(state, key, {})
+        if isinstance(records, dict):
+            scoped[key] = json.dumps(
+                {
+                    asset_id: rows
+                    for asset_id, rows in records.items()
+                    if str(asset_id) in asset_ids
+                },
+                ensure_ascii=False,
+            )
+
+    updates = state_json(state, "mets_updates", [])
+    if isinstance(updates, list):
+        scoped["mets_updates"] = json.dumps(
+            [
+                entry
+                for entry in updates
+                if isinstance(entry, dict)
+                and str(entry.get("eqId") or "") in asset_ids
+            ],
+            ensure_ascii=False,
+        )
+
+    photos = state_json(state, "mets_photos", {})
+    if isinstance(photos, dict):
+        allowed_photos = (
+            set(asset_ids)
+            | {f"eq_{asset_id}" for asset_id in asset_ids}
+            | {f"avatar_{staff_id}" for staff_id in staff_ids}
+        )
+        scoped["mets_photos"] = json.dumps(
+            {
+                key: value
+                for key, value in photos.items()
+                if key in allowed_photos
+            },
+            ensure_ascii=False,
+        )
+
+    recycle = state_json(state, "mets_recycle", [])
+    if isinstance(recycle, list):
+        scoped["mets_recycle"] = json.dumps(
+            [
+                item
+                for item in recycle
+                if isinstance(item, dict)
+                and dept_office_key(
+                    item.get("_deletedFrom") or item.get("dept") or ""
+                )
+                == office
+            ],
+            ensure_ascii=False,
+        )
+
+    log = state_json(state, "mets_log", [])
+    if isinstance(log, list):
+        user_name = str((user or {}).get("name") or "")
+        scoped["mets_log"] = json.dumps(
+            [
+                entry
+                for entry in log
+                if isinstance(entry, dict)
+                and str(entry.get("user") or "") == user_name
+            ],
+            ensure_ascii=False,
+        )
+    return scoped
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -889,8 +1000,9 @@ class Handler(BaseHTTPRequestHandler):
             rows = con.execute(
                 "SELECT `key`, `value`, updated_at FROM app_state ORDER BY `key`"
             ).fetchall()
-            state = {row["key"]: row["value"] for row in rows}
-            version = self._version_from_state(state)
+            full_state = {row["key"]: row["value"] for row in rows}
+            version = self._version_from_state(full_state)
+            state = _filter_state_for_office(full_state, user)
             updated = max((row["updated_at"] for row in rows), default=None)
             self._json(
                 200,
@@ -1048,6 +1160,13 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             con.close()
         items = [self._asset_item(row) for row in rows]
+        scope = _office_scope(user)
+        if scope:
+            items = [
+                item
+                for item in items
+                if dept_office_key(str(item.get("dept") or "")) == scope
+            ]
         q = (query.get("q") or [""])[0].strip().lower()
         status = (query.get("status") or [""])[0].strip().lower()
         dept = (query.get("dept") or [""])[0].strip()
@@ -1127,6 +1246,10 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             con.close()
         item = self._asset_item(row)
+        scope = _office_scope(user)
+        if scope and dept_office_key(str(item.get("dept") or "")) != scope:
+            self._error(404, f"Asset not found: {asset_id}")
+            return
         item["repairs"] = [dict(record) for record in repairs]
         item["transfers"] = [dict(record) for record in transfers]
         item["borrows"] = [dict(record) for record in borrows]
@@ -1218,6 +1341,95 @@ class Handler(BaseHTTPRequestHandler):
     def _api_stats(self, user) -> None:
         con = connect()
         try:
+            scope = _office_scope(user)
+            if scope:
+                state = _filter_state_for_office(get_state(con), user)
+                staff = state_json(state, "mets_staffdata", {})
+                equipment = [
+                    eq
+                    for people in (staff.values() if isinstance(staff, dict) else [])
+                    for person in (people if isinstance(people, list) else [])
+                    for eq in (person.get("equipment") or [])
+                    if isinstance(eq, dict)
+                ]
+                repairs = state_json(state, "mets_repairs", {})
+                transfers = state_json(state, "mets_transfers", {})
+                borrows = state_json(state, "mets_borrows", {})
+                repair_rows = [
+                    row
+                    for rows in (repairs.values() if isinstance(repairs, dict) else [])
+                    for row in (rows if isinstance(rows, list) else [])
+                    if isinstance(row, dict)
+                ]
+                borrow_rows = [
+                    row
+                    for rows in (borrows.values() if isinstance(borrows, dict) else [])
+                    for row in (rows if isinstance(rows, list) else [])
+                    if isinstance(row, dict)
+                ]
+                count = lambda status: sum(
+                    1 for eq in equipment if eq.get("status") == status
+                )
+                serviceable = count("Serviceable")
+                maintenance = count("Under Maintenance")
+                damaged = count("Damaged")
+                unserviceable = count("Unserviceable")
+                lost = count("Lost")
+                missing = count("Missing")
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "stats": {
+                            "assets": len(equipment),
+                            "serviceable": serviceable,
+                            "underMaintenance": maintenance,
+                            "damaged": damaged,
+                            "unserviceable": unserviceable,
+                            "lost": lost,
+                            "missing": missing,
+                            "needsAttention": maintenance
+                            + damaged
+                            + unserviceable
+                            + lost
+                            + missing,
+                            "personnel": sum(
+                                len(people)
+                                for people in (
+                                    staff.values() if isinstance(staff, dict) else []
+                                )
+                                if isinstance(people, list)
+                            ),
+                            "departments": len(staff)
+                            if isinstance(staff, dict)
+                            else 0,
+                            "repairRecords": len(repair_rows),
+                            "repairCost": round(
+                                sum(
+                                    float(row.get("cost") or 0)
+                                    for row in repair_rows
+                                ),
+                                2,
+                            ),
+                            "transferRecords": sum(
+                                len(rows)
+                                for rows in (
+                                    transfers.values()
+                                    if isinstance(transfers, dict)
+                                    else []
+                                )
+                                if isinstance(rows, list)
+                            ),
+                            "borrowRecords": len(borrow_rows),
+                            "openBorrows": sum(
+                                1
+                                for row in borrow_rows
+                                if not row.get("returnedDate")
+                            ),
+                        },
+                    },
+                )
+                return
             assets = con.execute(
                 "SELECT COUNT(*) AS total,"
                 " COALESCE(SUM(CASE WHEN `condition` = 'Serviceable' THEN 1 ELSE 0 END), 0) AS serviceable,"
@@ -1577,6 +1789,24 @@ class Handler(BaseHTTPRequestHandler):
             if asset_id:
                 sql += " WHERE s.asset_id = %s"
                 params.append(asset_id[:60])
+            scope = _office_scope(user)
+            if scope:
+                staff = state_json(get_state(con), "mets_staffdata", {})
+                scoped_depts = [
+                    dept
+                    for dept in (staff.keys() if isinstance(staff, dict) else [])
+                    if dept_office_key(dept) == scope
+                ]
+                sql += " AND " if asset_id else " WHERE "
+                if scoped_depts:
+                    placeholders = ",".join(["%s"] * len(scoped_depts))
+                    sql += (
+                        "s.asset_id IN (SELECT asset_id FROM assets"
+                        f" WHERE office IN ({placeholders}))"
+                    )
+                    params.extend(scoped_depts)
+                else:
+                    sql += "1=0"
             sql += " ORDER BY s.scanned_at DESC, s.scan_id DESC LIMIT %s"
             params.append(limit)
             rows = con.execute(sql, params).fetchall()
@@ -1623,6 +1853,14 @@ class Handler(BaseHTTPRequestHandler):
         log = state_json(state, "mets_log", [])
         if not isinstance(log, list):
             log = []
+        if _office_scope(user):
+            user_name = str(user.get("name") or "")
+            log = [
+                entry
+                for entry in log
+                if isinstance(entry, dict)
+                and str(entry.get("user") or "") == user_name
+            ]
         try:
             limit = max(1, min(int((query.get("limit") or ["200"])[0]), 2000))
         except ValueError:
@@ -1963,6 +2201,13 @@ class Handler(BaseHTTPRequestHandler):
             ).fetchall()
         finally:
             con.close()
+        scope = _office_scope(user)
+        if scope:
+            rows = [
+                row
+                for row in rows
+                if dept_office_key(str(row["dept"] or "")) == scope
+            ]
         departments = [
             {
                 "dept": row["dept"] or "",

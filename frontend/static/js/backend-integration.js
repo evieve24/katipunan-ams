@@ -200,6 +200,8 @@
         resetLoginFailures();
         var link = byId('signupLink');
         if (link) link.textContent = 'Sign up';
+        var hint = byId('officeHeadSignupHint');
+        if (hint) hint.style.display = perm === 'officehead' ? 'block' : 'none';
         showLoginError('');
         return result;
       };

@@ -63,6 +63,10 @@
   window.__KAT_TOKEN__ = token;
   window.__KAT_ONLINE__ = reachable;
   window.__KAT_STATE_VERSION__ = reachable ? stateVersion : '';
+  // Municipal Office Heads receive a read-only, office-scoped snapshot. Do not
+  // try to upload that snapshot back as if it were the full shared state.
+  var readOnly = !!(user && user.role === 'officehead');
+  window.__KAT_READ_ONLY__ = readOnly;
 
   function isSyncedKey(key) {
     return typeof key === 'string' && key.indexOf('mets_') === 0 && !SENSITIVE[key];
@@ -74,6 +78,20 @@
   var dirty = {};
   try { dirty = JSON.parse(localStorage.getItem(DIRTY_KEY) || '{}') || {}; } catch (e) { dirty = {}; }
   if (typeof dirty !== 'object' || Array.isArray(dirty)) dirty = {};
+  // Office Heads never upload their scoped snapshot. Also discard pending keys
+  // when switching between an Office Head and another role in the same browser,
+  // otherwise the previous role's state could overwrite the new role's view.
+  var RO_MARK = 'kat_read_only';
+  var wasReadOnly = false;
+  try { wasReadOnly = localStorage.getItem(RO_MARK) === '1'; } catch (e) {}
+  try {
+    if (readOnly) localStorage.setItem(RO_MARK, '1');
+    else localStorage.removeItem(RO_MARK);
+  } catch (e) {}
+  if (readOnly || wasReadOnly) {
+    dirty = {};
+    try { localStorage.removeItem(DIRTY_KEY); } catch (e) {}
+  }
   window.__KAT_HAS_DIRTY__ = function (key) { return !!dirty[key]; };
 
   if (reachable) {
@@ -125,7 +143,7 @@
   }
 
   function flush() {
-    if (inFlight) return;
+    if (readOnly || inFlight) return;
     var keys = Object.keys(pending);
     if (!keys.length) return;
     var updates = {};
@@ -175,7 +193,7 @@
   Storage.prototype.setItem = function (key, value) {
     nativeSet.call(this, key, value);
     try {
-      if (this === window.localStorage && isSyncedKey(key) && !window.__KAT_REMOTE_HYDRATE__) {
+      if (this === window.localStorage && isSyncedKey(key) && !readOnly && !window.__KAT_REMOTE_HYDRATE__) {
         dirty[key] = true;
         saveDirty();
         pending[key] = String(value);
@@ -188,7 +206,7 @@
   Storage.prototype.removeItem = function (key) {
     nativeRemove.call(this, key);
     try {
-      if (this === window.localStorage && isSyncedKey(key) && !window.__KAT_REMOTE_HYDRATE__) {
+      if (this === window.localStorage && isSyncedKey(key) && !readOnly && !window.__KAT_REMOTE_HYDRATE__) {
         dirty[key] = true;
         saveDirty();
         pending[key] = null;
@@ -200,6 +218,7 @@
 
   // Last chance to persist queued changes when the page is closed.
   window.addEventListener('pagehide', function () {
+    if (readOnly) return;
     var keys = Object.keys(pending);
     if (!keys.length) return;
     var updates = {};
@@ -220,9 +239,9 @@
   });
 
   // If the app was closed offline, retry the saved keys as soon as possible.
-  if (Object.keys(pending).length) schedule(500);
+  if (!readOnly && Object.keys(pending).length) schedule(500);
   window.addEventListener('online', function () {
-    if (Object.keys(pending).length) flush();
+    if (!readOnly && Object.keys(pending).length) flush();
   });
 
   fire(reachable ? 'saved' : 'offline', reachable ? 'Cloud: connected' : 'Cloud: offline');

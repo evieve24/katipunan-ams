@@ -592,7 +592,10 @@ window.resetPasswordCredentials=function(){
     d.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(5,10,25,0.96);display:flex;align-items:center;justify-content:center;padding:16px;';
     d.innerHTML='<div style="width:100%;max-width:340px;background:var(--bg-card,#111a2e);border:1px solid var(--border);border-radius:14px;padding:22px;text-align:left;">'
       +'<div style="font-size:1rem;font-weight:700;color:var(--gold);margin-bottom:4px">Create Account</div>'
-      +'<div style="font-size:0.74rem;color:#8899bb;margin-bottom:14px">'+RN[perm]+'</div>'
+      +'<div style="font-size:0.74rem;color:#8899bb;margin-bottom:6px">'+RN[perm]+'</div>'
+      +'<div style="font-size:0.7rem;color:#a8b8d4;line-height:1.5;margin-bottom:12px">'
+      +(perm==='officehead'?'Sign up using the office you handle. The GSO-OIC must approve your account before you can sign in.':'The GSO-OIC must approve your account before you can sign in.')
+      +'</div>'
       +(perm==='officehead'?'<select id="suOffice" style="'+st+'">'+officeOpts()+'</select>':'')+'<input id="suName" placeholder="Full name" style="'+st+'"><input id="suUser" placeholder="Username" autocomplete="off" style="'+st+'">'
       +'<input id="suPw" type="password" placeholder="Password (min. 8 characters)" style="'+st+'"><input id="suPw2" type="password" placeholder="Confirm password" style="'+st+'">'
       +'<div id="suErr" style="color:var(--red);font-size:0.74rem;min-height:16px;margin-bottom:8px"></div>'
@@ -651,6 +654,8 @@ window.resetPasswordCredentials=function(){
       b.querySelectorAll('.su-sep').forEach(x=>x.remove());
       if(RN[perm]){const sep=document.createElement('span');sep.className='su-sep';sep.innerHTML='&nbsp;·&nbsp;';b.appendChild(sep);b.appendChild(l);}
       else if(l.parentNode)l.remove();}
+    const hint=document.getElementById('officeHeadSignupHint');
+    if(hint)hint.style.display=perm==='officehead'?'block':'none';
     return r;
   };
 })();
@@ -668,6 +673,13 @@ window.resetPasswordCredentials=function(){
   window.getAllEquipment=function(){const l=gae.apply(this,arguments),d=myDepts();return d?l.filter(e=>d.has(e.dept)):l;};
   const ss=window.showStaff;
   window.showStaff=function(id){const d=myDepts();if(d&&!d.has(id)){denyMsg('open other offices');return;}return ss.apply(this,arguments);};
+  const sp=window.showProfile;
+  window.showProfile=function(staff){const d=myDepts();
+    if(d&&staff&&typeof staffDeptId==='function'){
+      const dept=staffDeptId(staff);
+      if(dept&&!d.has(dept)){denyMsg('view other offices');return;}
+    }
+    return sp.apply(this,arguments);};
   const sod=window.showOfficeDept;
   window.showOfficeDept=function(id){const o=myOffice();if(o&&o!==id){denyMsg('open other offices');return;}return sod.apply(this,arguments);};
   const so=window.showOffices;
@@ -710,7 +722,9 @@ window.resetPasswordCredentials=function(){
     const al=document.querySelector('#view-activitylog button[onclick*="exportActivityLogCSV"]');if(al)al.style.display=can('export')?'':'none';
   }
   const pl=window._doPostLogin;
-  window._doPostLogin=function(){let r;try{r=pl.apply(this,arguments);}catch(e){console.warn('Post-login step failed:',e);}try{roleUI();}catch(e){}return r;};
+  window._doPostLogin=function(){let r;try{r=pl.apply(this,arguments);}catch(e){console.warn('Post-login step failed:',e);}try{roleUI();}catch(e){}
+    try{updateDashStats();buildAlertsPanel();buildStatusChart();}catch(e){}
+    return r;};
   const sb=document.querySelector('.sidebar');
   if(sb&&window.MutationObserver)new MutationObserver(()=>{try{roleUI();}catch(e){}}).observe(sb,{childList:true,subtree:true});
   const lk=window.lockSystem;

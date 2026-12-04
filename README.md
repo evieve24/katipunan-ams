@@ -528,6 +528,26 @@ exact time, details, and a previous/updated field table.
 - The table is `notifications` in `katipunan_ams`; the UI is
   `frontend/static/js/notifications.js`.
 
+## Office Head sign-up and access
+
+Municipal Office Head accounts must sign up from the login screen and select
+the office they handle. The account stays inactive until a GSO-OIC approves it
+under **User Administration**. When the Office Head signs in:
+
+- `/api/state` returns only that office's staff, assets, photos, repairs,
+  borrows, transfers, recycle-bin items, updates, and activity log.
+- The dashboard, equipment list, search, life cycle, procurement forecast,
+  reports, GSO Records, and notification alerts are limited to that office.
+- Asset API lookups for another office return `404 Not Found`.
+- New notifications are created for the Office Head of the affected office
+  only. If an office has no Office Head account yet, the GSO-OIC, Inspectorate,
+  and GSO Staff representatives still receive the transaction.
+- Office Head sessions are read-only, so their scoped local copy is never
+  uploaded back over the full shared state.
+
+The seeded `officehead` account is a Mayor's Office demo account and follows
+the same Mayor's Office restriction.
+
 ## Database schema (ERD)
 
 The implemented ERD is documented in [`docs/ERD.md`](docs/ERD.md). The main

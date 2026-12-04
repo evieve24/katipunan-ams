@@ -797,8 +797,15 @@ def _user_receives_event(user: dict, event_type: str, offices: set[str]) -> bool
     return False
 
 
-def _four_role_recipients(users: list[dict], actor_id) -> list[int]:
-    """One account for each of the four roles, plus the actor if different."""
+def _four_role_recipients(
+    users: list[dict], actor_id, offices: set[str]
+) -> list[int]:
+    """One account for each of the four roles, plus the actor if different.
+
+    Office Heads only receive transactions for the office selected when they
+    signed up. If no Office Head account exists for the affected office, the
+    other role accounts still receive the event.
+    """
     roles = ("oic", "inspector", "gsostaff", "officehead")
     preferred = {
         "oic": "admin",
@@ -809,6 +816,12 @@ def _four_role_recipients(users: list[dict], actor_id) -> list[int]:
     chosen: dict[str, dict] = {}
     for role in roles:
         candidates = [row for row in users if _text(row.get("role")) == role]
+        if role == "officehead":
+            candidates = [
+                row
+                for row in candidates
+                if _text(row.get("office")) in offices
+            ]
         if not candidates:
             continue
         pick = next(
@@ -834,9 +847,9 @@ def _four_role_recipients(users: list[dict], actor_id) -> list[int]:
 
 def _recipients_for_event(event: dict, users: list[dict], actor_id) -> list[int]:
     event_type = _text(event.get("action_type")) or "activity"
-    if event_type in FOUR_ROLE_EVENT_TYPES:
-        return _four_role_recipients(users, actor_id)
     offices = {str(item) for item in (event.get("offices") or []) if item}
+    if event_type in FOUR_ROLE_EVENT_TYPES:
+        return _four_role_recipients(users, actor_id, offices)
     return [
         row["id"]
         for row in users

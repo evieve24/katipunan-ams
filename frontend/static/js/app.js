@@ -1410,7 +1410,32 @@ function dashTally(deptIds){
     else if(e.status==='Lost')t.lost++;else if(e.status==='Missing')t.miss++;else t.none++;});});});
   return t;
 }
+function officeHeadScope(){
+  try{
+    if(typeof curRole==='function'){
+      const u=curRole();
+      if(u&&u.perm==='officehead')return String(u.office||'');
+    }
+  }catch(e){}
+  return null;
+}
+function visibleOfficeEntries(){
+  const scope=officeHeadScope();
+  if(!scope)return Object.entries(officeData);
+  return Object.entries(officeData).filter(([oid])=>oid===scope);
+}
 function dashOfficeRows(){
+  const scope=officeHeadScope();
+  if(scope){
+    if(scope==='municipal'){
+      const adminIds=(window.adminOfficeDepts||[]).map(d=>d.id);
+      return [{id:'municipal',name:'Admin Office',icon:'🏢',click:"showOffices('municipal')",...dashTally(adminIds)}];
+    }
+    const office=officeData[scope];
+    if(!office)return [];
+    const ids=(office.depts||[]).map(d=>d.id);
+    return [{id:scope,name:office.name,icon:office.icon,click:`showOfficeDept('${scope}')`,...dashTally(ids)}];
+  }
   const rows=[];const used=new Set();
   const adminIds=(window.adminOfficeDepts||[]).map(d=>d.id);adminIds.forEach(i=>used.add(i));
   rows.push({id:'municipal',name:'Admin Office',icon:'🏢',click:"showOffices('municipal')",...dashTally(adminIds)});
@@ -2411,8 +2436,13 @@ function clearSearch(resetInput=true){
 }
 function performSearch(query){
   const q=query.toLowerCase(),results=[],equipmentMatches=[];
+  const scope=officeHeadScope();
   for(const[deptId,list]of Object.entries(staffData)){
     if(!Array.isArray(list))continue;
+    if(scope){
+      const parent=officeParentForDept(deptId);
+      if(!parent||parent.id!==scope)continue;
+    }
     for(const s of list){
       const staffName=String(s.name||''),staffPos=String(s.pos||'');
       if(staffName.toLowerCase().includes(q)||staffPos.toLowerCase().includes(q))
@@ -2432,7 +2462,7 @@ function performSearch(query){
   for(const[gid,grp]of Object.entries(navGroupMap)){
     for(const oid of grp.officeIds) officeGroupLabel[oid]=grp.label;
   }
-  for(const[oid,od]of Object.entries(officeData)){
+  for(const[oid,od]of visibleOfficeEntries()){
     const grpLabel=officeGroupLabel[oid]||'LGU Office';
     if(String(od.name||'').toLowerCase().includes(q))results.push({type:'dept',icon:od.icon||'🏢',name:od.name,meta:`${grpLabel} · ${od.depts.length} dept${od.depts.length!==1?'s':''}`,action:()=>showOfficeDept(oid)});
     for(const d of od.depts)if(String(d.name||'').toLowerCase().includes(q)||String(d.desc||'').toLowerCase().includes(q))
