@@ -1086,9 +1086,12 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
   color:#8fa3c7!important;
   opacity:1;
 }
+#signupModal select{
+  color-scheme:dark;
+}
 #signupModal select option{
-  background:#fff;
-  color:#1a1a2e;
+  background:#111a2e;
+  color:#f5f7fb;
 }
 
 /* ── FORGOT PASSWORD ── */
