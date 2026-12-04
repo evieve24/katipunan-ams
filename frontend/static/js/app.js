@@ -5146,7 +5146,7 @@ function renderGSOTab(tab){
   if(!c)return;
   if(typeof curRole==='function'){
     const u=curRole();
-    if(u&&u.perm==='inspector')tab='repairs';
+    if(u&&(u.perm==='inspector'||u.perm==='officehead'))tab='repairs';
   }
   if(tab==='alerts') renderAuditAlertsTab(c);
   else if(tab==='transfers') renderTransfersTab(c);

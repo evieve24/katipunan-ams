@@ -349,7 +349,7 @@ const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:mobilescanner','view:synccenter'],
   gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:settings','view:forecast','addasset','editasset','updatestatus','qr','borrow','backup'],
-  officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset','addpersonnel','editpersonnel','addoffice','editoffice']
+  officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}
 function can(a){const r=curRole(),p=ROLE_PERMS[(r&&r.perm)||'oic']||[];return p.includes('*')||p.includes(a);}
@@ -367,7 +367,7 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
     qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus'],export:['exportMasterCSV','exportActivityLogCSV'],
     delete:['deleteEquipment','confirmDeleteEquipment','deletePersonnel','deleteOfficeSection','deleteEquipmentByEqId','emptyRecycleBin'],
     transfer:['saveTransferRecord'],repair:['saveRepairRecord'],
-    backup:['backupToHardDrive','backupToGoogleDrive'],restore:['restoreFromBackup'],
+    backup:['backupToHardDrive','backupToGoogleDrive','openGDriveProfile'],restore:['restoreFromBackup'],
     settings:['resetSystemFull','syncResetCache']};
   Object.keys(G).forEach(a=>G[a].forEach(n=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){if(!can(a)){denyMsg(({addasset:'add asset records',editasset:'edit asset records',addpersonnel:'add personnel',editpersonnel:'edit personnel',addoffice:'add office sections',editoffice:'edit office sections',borrow:'record borrow/issuance',qr:'generate QR codes',updatestatus:'update asset status',export:'export data',delete:'delete records',transfer:'record transfers',repair:'record repairs',backup:'create backups',restore:'restore backups',settings:'change system settings'})[a]);return;}return o.apply(this,arguments);};}));
   const dl=window.doLogin;
@@ -703,7 +703,7 @@ window.resetPasswordCredentials=function(){
   const sgr=window.showGSORecords;
   window.showGSORecords=function(){
     const u=me();
-    if(u&&u.perm==='inspector'){
+    if(u&&(u.perm==='inspector'||u.perm==='officehead')){
       setBreadcrumb([{label:'Dashboard',fn:'goHome()'},{label:'Maintenance Asset Report'}]);
       const yr=document.getElementById('gsoCurrentYear');
       if(yr)yr.textContent=new Date().getFullYear();
@@ -739,6 +739,7 @@ window.resetPasswordCredentials=function(){
       const c=n.getAttribute('onclick')||'',m=c.match(/showOfficeDept\('(\w+)'\)/);let hide=null;
       if(c.indexOf("showView('reports')")>-1)hide=!can('view:reports');
       else if(c.indexOf('showSettings()')>-1)hide=!can('view:settings');
+      else if(c.indexOf('showActivityLog()')>-1)hide=!can('view:activitylog');
       else if(c.indexOf('showGSORecords()')>-1)hide=!can('view:gsorecords');
       else if(c.indexOf('showProcurementForecast()')>-1)hide=!can('view:forecast');
       else if(o&&m)hide=m[1]!==o;
@@ -751,12 +752,15 @@ window.resetPasswordCredentials=function(){
     const pf=$('pfDashCard');if(pf)pf.style.display=can('view:forecast')?'':'none';
     document.querySelectorAll('button[onclick*="openAddPersonnelModal"]').forEach(b=>{b.style.display=can('addpersonnel')?'':'none';});
     document.querySelectorAll('button[onclick*="openAddEquipmentModal"]').forEach(b=>{b.style.display=can('addasset')?'':'none';});
-    document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,.sc-footer .scan-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
+    document.querySelectorAll('#topGDriveBtn,.sc-profile-btn').forEach(el=>{el.style.display=can('backup')?'':'none';});
+    document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,#step-update .scan-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
     const al=document.querySelector('#view-activitylog button[onclick*="exportActivityLogCSV"]');if(al)al.style.display=can('export')?'':'none';
     const inspector=u.perm==='inspector';
     const gsoStaff=u.perm==='gsostaff';
+    const officeHead=u.perm==='officehead';
+    const maintenanceOnly=inspector||officeHead;
     const recordsPanel=document.getElementById('dashRecordsPanel');
-    if(recordsPanel)recordsPanel.style.display=(inspector||gsoStaff)?'none':'';
+    if(recordsPanel)recordsPanel.style.display=(inspector||gsoStaff||officeHead)?'none':'';
     const settingsNav=Array.from(document.querySelectorAll('.nav-item[onclick]')).find(n=>(n.getAttribute('onclick')||'').indexOf('showSettings()')>-1);
     const settingsLabel=settingsNav?settingsNav.querySelector('.label'):null;
     if(settingsLabel)settingsLabel.textContent=gsoStaff?'Backup':'Settings';
@@ -775,11 +779,11 @@ window.resetPasswordCredentials=function(){
     const gsoTabBar=document.getElementById('gsoTabBar');
     const gsoTitle=document.querySelector('#view-gsorecords .section-title');
     const gsoSub=document.querySelector('#view-gsorecords .section-subtitle');
-    if(gsoLabel)gsoLabel.textContent=inspector?'Maintenance Report':'GSO Records';
-    if(gsoCount)gsoCount.style.display=inspector?'none':'';
-    if(gsoTabBar)gsoTabBar.style.display=inspector?'none':'flex';
-    if(gsoTitle)gsoTitle.textContent=inspector?'🔧 Maintenance Asset Report':'📋 GSO Records Module';
-    if(gsoSub)gsoSub.textContent=inspector?'Read-only repair and maintenance history':'Transfer History · Repair Logs · Borrow/Issuance Logs · Scan Alerts';
+    if(gsoLabel)gsoLabel.textContent=maintenanceOnly?'Maintenance Report':'GSO Records';
+    if(gsoCount)gsoCount.style.display=maintenanceOnly?'none':'';
+    if(gsoTabBar)gsoTabBar.style.display=maintenanceOnly?'none':'flex';
+    if(gsoTitle)gsoTitle.textContent=maintenanceOnly?'🔧 Maintenance Asset Report':'📋 GSO Records Module';
+    if(gsoSub)gsoSub.textContent=maintenanceOnly?'Read-only repair and maintenance history':'Transfer History · Repair Logs · Borrow/Issuance Logs · Scan Alerts';
   }
   const pl=window._doPostLogin;
   window._doPostLogin=function(){let r;try{r=pl.apply(this,arguments);}catch(e){console.warn('Post-login step failed:',e);}try{roleUI();}catch(e){}
