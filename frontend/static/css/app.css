@@ -776,6 +776,15 @@ input[type="number"]{-moz-appearance:textfield;}
 /* Back button */
 .back-btn{display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 12px;cursor:pointer;font-family:'Source Sans 3',sans-serif;font-size:0.75rem;color:var(--text-dark);font-weight:500;margin-bottom:18px;transition:all 0.2s;box-shadow:var(--shadow);}
 .back-btn:hover{border-color:var(--gold-dim);color:var(--gold-dim);}
+/* Keep the back-navigation row visible while long tables scroll. */
+.view > .back-btn,
+.view > div:has(> .back-btn){
+  position:sticky;
+  top:0;
+  z-index:45;
+  background:var(--bg);
+  box-shadow:0 8px 14px -12px rgba(0,0,0,0.55);
+}
 
 .tag{display:inline-block;font-size:0.62rem;padding:2px 7px;border-radius:10px;font-weight:600;margin-right:4px;}
 .tag-blue{background:#ebf2ff;color:#2b5ca8;}
