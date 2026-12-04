@@ -1075,6 +1075,22 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
 .ca-btn:hover{background:var(--gold-light);}
 .ca-pin-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
 
+/* Sign-up modal is always a dark panel, so typed text must stay light. */
+#signupModal input,
+#signupModal select{
+  color:#f5f7fb!important;
+  -webkit-text-fill-color:#f5f7fb;
+  caret-color:#f5f7fb;
+}
+#signupModal input::placeholder{
+  color:#8fa3c7!important;
+  opacity:1;
+}
+#signupModal select option{
+  background:#fff;
+  color:#1a1a2e;
+}
+
 /* ── FORGOT PASSWORD ── */
 .forgot-link{font-size:0.72rem;color:var(--gold-dim);cursor:pointer;margin-top:8px;display:inline-block;text-decoration:underline;}
 .forgot-link:hover{color:var(--gold);}
