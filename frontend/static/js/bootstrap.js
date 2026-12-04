@@ -65,7 +65,7 @@
   window.__KAT_STATE_VERSION__ = reachable ? stateVersion : '';
   // Municipal Office Heads receive a read-only, office-scoped snapshot. Do not
   // try to upload that snapshot back as if it were the full shared state.
-  var readOnly = !!(user && user.role === 'officehead');
+  var readOnly = !!(user && (user.role === 'officehead' || user.role === 'inspector'));
   window.__KAT_READ_ONLY__ = readOnly;
 
   function isSyncedKey(key) {

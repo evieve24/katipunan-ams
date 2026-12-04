@@ -347,7 +347,7 @@ function exportActivityLogCSV(){_csvDl('activity_log.csv',[['User','Action','Dat
 
 const ROLE_PERMS={
   oic:['*'],
-  inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','view:reports','updatestatus','repair'],
+  inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:mobilescanner','view:synccenter'],
   gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:reports','view:gsorecords','view:forecast','addasset','editasset','updatestatus','qr','borrow','repair','backup','addpersonnel','editpersonnel'],
   officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:reports','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset','addpersonnel','editpersonnel','addoffice','editoffice']
 };
@@ -360,7 +360,7 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
   const G={addasset:['saveAddEquipment','openAddEquipmentModal'],
     editasset:['saveEditEquipment','openEditEquipmentModal'],
     addpersonnel:['saveAddPersonnel','openAddPersonnelModal'],
-    editpersonnel:['saveEditPersonnel','openEditPersonnelModal'],
+    editpersonnel:['saveEditPersonnel','openEditPersonnelModal','openEditPersonalModal','savePersonalInfo'],
     addoffice:['saveAddOffice','openAddOfficeModal'],
     editoffice:['saveEditOffice','openEditOfficeModal'],
     borrow:['openBorrowModal','saveBorrowRecord','markBorrowReturned'],
@@ -700,6 +700,21 @@ window.resetPasswordCredentials=function(){
   window.openEditAdminDeptModal=function(deptId){const o=myOffice();
     if(o&&o!=='municipal'){denyMsg('edit sections outside your office');return;}
     return oead.apply(this,arguments);};
+  const sgr=window.showGSORecords;
+  window.showGSORecords=function(){
+    const u=me();
+    if(u&&u.perm==='inspector'){
+      setBreadcrumb([{label:'Dashboard',fn:'goHome()'},{label:'Maintenance Asset Report'}]);
+      const yr=document.getElementById('gsoCurrentYear');
+      if(yr)yr.textContent=new Date().getFullYear();
+      updateGSORecordsBadge();
+      switchGSOTab('repairs',document.getElementById('gsoTab-repairs'));
+      showView('gsorecords');
+      logAction('Opened Maintenance Asset Report');
+      return;
+    }
+    return sgr.apply(this,arguments);
+  };
   const rbo=window.openReportByOfficeModal;
   window.openReportByOfficeModal=function(){const r=rbo.apply(this,arguments),o=myOffice();
     if(o)document.querySelectorAll('#rboOfficeList label').forEach(l=>{const c=l.querySelector('input');if(c&&c.value!==o)l.remove();});return r;};
@@ -738,6 +753,20 @@ window.resetPasswordCredentials=function(){
     document.querySelectorAll('button[onclick*="openAddEquipmentModal"]').forEach(b=>{b.style.display=can('addasset')?'':'none';});
     document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,.sc-footer .scan-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
     const al=document.querySelector('#view-activitylog button[onclick*="exportActivityLogCSV"]');if(al)al.style.display=can('export')?'':'none';
+    const inspector=u.perm==='inspector';
+    const recordsPanel=document.getElementById('dashRecordsPanel');
+    if(recordsPanel)recordsPanel.style.display=inspector?'none':'';
+    const gsoNav=Array.from(document.querySelectorAll('.nav-item[onclick]')).find(n=>(n.getAttribute('onclick')||'').indexOf('showGSORecords()')>-1);
+    const gsoLabel=gsoNav?gsoNav.querySelector('.label'):null;
+    const gsoCount=gsoNav?gsoNav.querySelector('.count'):null;
+    const gsoTabBar=document.getElementById('gsoTabBar');
+    const gsoTitle=document.querySelector('#view-gsorecords .section-title');
+    const gsoSub=document.querySelector('#view-gsorecords .section-subtitle');
+    if(gsoLabel)gsoLabel.textContent=inspector?'Maintenance Report':'GSO Records';
+    if(gsoCount)gsoCount.style.display=inspector?'none':'';
+    if(gsoTabBar)gsoTabBar.style.display=inspector?'none':'flex';
+    if(gsoTitle)gsoTitle.textContent=inspector?'🔧 Maintenance Asset Report':'📋 GSO Records Module';
+    if(gsoSub)gsoSub.textContent=inspector?'Read-only repair and maintenance history':'Transfer History · Repair Logs · Borrow/Issuance Logs · Scan Alerts';
   }
   const pl=window._doPostLogin;
   window._doPostLogin=function(){let r;try{r=pl.apply(this,arguments);}catch(e){console.warn('Post-login step failed:',e);}try{roleUI();}catch(e){}

@@ -476,6 +476,27 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return
 
+        # Inspectorate Personnel have view-only access. They may read assets,
+        # inventory, life cycle, maintenance history, notifications, and sync
+        # status, but must not mutate shared data.
+        if (user.get("role") == "inspector"
+                and method in ("POST", "PUT", "PATCH", "DELETE")):
+            allowed = (
+                path == "/api/auth/logout"
+                or path == "/api/auth/password"
+                or path == "/api/notifications/read-all"
+                or (
+                    path.startswith("/api/notifications/")
+                    and path.endswith("/read")
+                )
+            )
+            if not allowed:
+                self._error(
+                    403,
+                    "Inspectorate Personnel have view-only access",
+                )
+                return
+
         # Backups are an inventory-management function for the GSO.
         if (path == "/api/backups" and method == "POST"
                 and user.get("role") not in ("gsostaff", "oic")):

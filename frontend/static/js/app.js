@@ -1251,6 +1251,7 @@ async function onQRScanSuccess(decodedText){
   }
   if(html5QrScanner){try{html5QrScanner.pause();}catch(e){}}
   try{
+    const readOnlyScan=!!(curRole&&curRole()&&curRole().perm==='inspector');
     const scanLoc=await getScanLocation();   // geolocation captured at the moment of the scan
     let data;
     try{data=JSON.parse(decodedText);}
@@ -1286,14 +1287,16 @@ async function onQRScanSuccess(decodedText){
     document.getElementById('quickStatusRow').style.display='none';
     // Store last scanned ID for quick update
     window._lastScannedId=data.id;
-    // Record latitude/longitude on the asset
-    recordAssetScan(data.id,scanLoc,'qr_scan');
     _scanLoc=scanLoc;window._lastScanLoc=scanLoc;window._lastScanAt=new Date().toISOString();
-    if(found.eq)queueAssetScan(data.id,scanLoc,'qr_scan',found.eq);
-    try{renderScanMonitoring(MODAL_SCAN_SPEC,data.id,scanLoc,found.eq);}catch(e){}
-    if(!scanLoc)showSyncToast('📍 Location not captured — allow location access to record where assets are scanned');
-    logAction(`QR scanned: Asset ${data.id||decodedText} — ${data.status||'status unknown'} · ${fmtLoc(scanLoc)}`);
-    queueSync('qr_scan',{assetId:data.id,scannedAt:new Date().toISOString(),scannedLat:scanLoc?scanLoc.lat:null,scannedLng:scanLoc?scanLoc.lng:null,scannedAccuracy:scanLoc?scanLoc.acc:null,scannedDemo:!!(scanLoc&&scanLoc.demo),scannedLocation:fmtLoc(scanLoc)});
+    if(!readOnlyScan){
+      // Record latitude/longitude on the asset
+      recordAssetScan(data.id,scanLoc,'qr_scan');
+      if(found.eq)queueAssetScan(data.id,scanLoc,'qr_scan',found.eq);
+      try{renderScanMonitoring(MODAL_SCAN_SPEC,data.id,scanLoc,found.eq);}catch(e){}
+      if(!scanLoc)showSyncToast('📍 Location not captured — allow location access to record where assets are scanned');
+      logAction(`QR scanned: Asset ${data.id||decodedText} — ${data.status||'status unknown'} · ${fmtLoc(scanLoc)}`);
+      queueSync('qr_scan',{assetId:data.id,scannedAt:new Date().toISOString(),scannedLat:scanLoc?scanLoc.lat:null,scannedLng:scanLoc?scanLoc.lng:null,scannedAccuracy:scanLoc?scanLoc.acc:null,scannedDemo:!!(scanLoc&&scanLoc.demo),scannedLocation:fmtLoc(scanLoc)});
+    }
   }catch(e){
     _scanBusy=false;
     if(html5QrScanner){try{html5QrScanner.resume();}catch(_){}}
@@ -5138,6 +5141,10 @@ function switchGSOTab(tab,btn){
 function renderGSOTab(tab){
   const c=document.getElementById('gsoTabContent');
   if(!c)return;
+  if(typeof curRole==='function'){
+    const u=curRole();
+    if(u&&u.perm==='inspector')tab='repairs';
+  }
   if(tab==='alerts') renderAuditAlertsTab(c);
   else if(tab==='transfers') renderTransfersTab(c);
   else if(tab==='repairs') renderRepairsTab(c);
@@ -6363,9 +6370,10 @@ async function onQRDecoded(rawText, options) {
       }catch(e){}
     }
     const eq=found.eq;
+    const readOnlyScan=!!(curRole&&curRole()&&curRole().perm==='inspector');
     const existsAnywhere=!!eq||(typeof allExistingAssetIds==='function'&&allExistingAssetIds().has(String(data.id||'').trim().toUpperCase()));
     const addScannedBtn=document.getElementById('addScannedAssetBtn');
-    if(addScannedBtn)addScannedBtn.style.display=existsAnywhere?'none':'flex';
+    if(addScannedBtn)addScannedBtn.style.display=(existsAnywhere||readOnlyScan)?'none':'flex';
     scannedAsset={
       id:data.id||(eq?eq.id:rawText),
       name:(eq&&eq.name)||data.name||'Unknown Asset',
@@ -6381,19 +6389,21 @@ async function onQRDecoded(rawText, options) {
       timestamp:data.timestamp||new Date().toISOString(),
       scannedAt:data.scannedAt||new Date().toLocaleString('en-PH')
     };
-    // Log the scan publicly — no login required to view
-    try {
-      const log=JSON.parse(localStorage.getItem('mets_log')||'[]');
-      const who=currentGSOUser?.name||'External Scan';
-      log.unshift({msg:`QR scanned: Asset ${scannedAsset.id} — ${scannedAsset.status} · ${currentGeo}`,time:new Date().toLocaleString('en-PH'),user:who});
-      if (log.length>500) log.splice(500);
-      localStorage.setItem('mets_log',JSON.stringify(log));
-    } catch(e){}
-    recordAssetScan(scannedAsset.id,_scanLoc,'qr_mobile_scan');
     window._lastScanLoc=_scanLoc;
     window._lastScanAt=new Date().toISOString();
-    if(eq)queueAssetScan(scannedAsset.id,_scanLoc,'qr_mobile_scan',eq);
-    try{queueSync('qr_scan',{assetId:scannedAsset.id,scannedAt:new Date().toISOString(),scannedLat:_scanLoc?_scanLoc.lat:null,scannedLng:_scanLoc?_scanLoc.lng:null,scannedAccuracy:_scanLoc?_scanLoc.acc:null,scannedDemo:!!(_scanLoc&&_scanLoc.demo),scannedLocation:currentGeo});}catch(e){}
+    if(!readOnlyScan){
+      // Log the scan publicly — no login required to view
+      try {
+        const log=JSON.parse(localStorage.getItem('mets_log')||'[]');
+        const who=currentGSOUser?.name||'External Scan';
+        log.unshift({msg:`QR scanned: Asset ${scannedAsset.id} — ${scannedAsset.status} · ${currentGeo}`,time:new Date().toLocaleString('en-PH'),user:who});
+        if (log.length>500) log.splice(500);
+        localStorage.setItem('mets_log',JSON.stringify(log));
+      } catch(e){}
+      recordAssetScan(scannedAsset.id,_scanLoc,'qr_mobile_scan');
+      if(eq)queueAssetScan(scannedAsset.id,_scanLoc,'qr_mobile_scan',eq);
+      try{queueSync('qr_scan',{assetId:scannedAsset.id,scannedAt:new Date().toISOString(),scannedLat:_scanLoc?_scanLoc.lat:null,scannedLng:_scanLoc?_scanLoc.lng:null,scannedAccuracy:_scanLoc?_scanLoc.acc:null,scannedDemo:!!(_scanLoc&&_scanLoc.demo),scannedLocation:currentGeo});}catch(e){}
+    }
     // If this scan was started from a GSO Records "Scan Asset" action,
     // show the updated asset details after the scan is recorded.
     if(window._pendingAssetScanId && String(window._pendingAssetScanId).toUpperCase()===String(scannedAsset.id).toUpperCase()){
@@ -6448,7 +6458,7 @@ async function onQRDecoded(rawText, options) {
       if (mm) mm.style.display = 'flex';
       if (mt) mt.textContent = `⚠ Location mismatch — asset scanned at ${scannedAt} but assigned to ${assigned}. Possible unauthorized transfer.`;
     }
-    ms_showToast(_scanLoc ? ( _scanLoc.demo ? '🧪 Asset detected — demo coordinates used' : '✅ Asset detected: ' + scannedAsset.id + ' · location saved') : '⚠ QR decoded — location not captured');
+    ms_showToast(readOnlyScan ? '✅ Asset detected: ' + scannedAsset.id : (_scanLoc ? ( _scanLoc.demo ? '🧪 Asset detected — demo coordinates used' : '✅ Asset detected: ' + scannedAsset.id + ' · location saved') : '⚠ QR decoded — location not captured'));
   } catch(e){ms_showToast('⚠ Invalid QR code format');}
 }
 
