@@ -1556,8 +1556,9 @@ function renderDashRecords(){
   if(!tiles&&!list)return;
   const tr=dashStore('mets_transfers'),rp=dashStore('mets_repairs'),bw=dashStore('mets_borrows');
   const cnt=o=>Object.values(o).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0);
+  const eqMap={};getAllEquipment().forEach(e=>eqMap[e.id]=e);
   const repairs=Object.entries(rp).flatMap(([id,a])=>(Array.isArray(a)?a:[]).map(r=>({...r,eqId:id})));
-  const openRepairs=repairs.filter(r=>r&&r.status==='Under Maintenance'&&!r.completedAt).length;
+  const openRepairs=repairs.filter(r=>r&&r.status==='Under Maintenance'&&!r.completedAt&&eqMap[r.eqId]?.status==='Under Maintenance').length;
   const borrows=Object.entries(bw).flatMap(([id,a])=>(Array.isArray(a)?a:[]).map(b=>({...b,eqId:id})));
   const overdue=borrows.filter(b=>getBorrowStatus(b)==='Overdue').length;
   const out=borrows.filter(b=>!b.returnedDate).length;
@@ -1573,7 +1574,6 @@ function renderDashRecords(){
     tile('🔧','Repairs',openRepairs,repairSub,openRepairs?'#b7791f':'#2d7d46','repairs')+
     tile('📤','Borrow',out,borrowSub,overdue?'#c0392b':'#2d7d46','borrows');
   if(!list)return;
-  const eqMap={};getAllEquipment().forEach(e=>eqMap[e.id]=e);
   const ev=[];
   try{JSON.parse(localStorage.getItem('mets_updates')||'[]').forEach(u=>ev.push({id:u.eqId,t:u.at,line:'Status: '+u.status,st:u.status}));}catch(e){}
   Object.entries(rp).forEach(([id,a])=>(Array.isArray(a)?a:[]).forEach(r=>ev.push({id,t:r.recordedAt,line:'Repair: '+(r.type||'Repair')+(r.status?' · '+r.status:'')})));
@@ -2348,6 +2348,7 @@ function updateEqStatus(staffId,eqId,newStatus){
   const found=findEquipmentInStaff(staffId,eqId);
   if(!found)return;
   const old=found.eq.status;
+  if(old==='Under Maintenance'&&newStatus!=='Under Maintenance')completeActiveRepair(eqId,newStatus);
   found.eq.status=newStatus;
   logAction(`Asset ${eqId} status changed: ${old} → ${newStatus}`);pushAssetUpdate(eqId,newStatus);
   queueSync('status_update',{assetId:eqId,staffId,oldStatus:old,newStatus,timestamp:new Date().toISOString()});
