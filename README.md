@@ -590,9 +590,9 @@ uses **Replace / edit** on the existing Office Head account to update its name,
 username, password, and active status for the new head. Active sessions for the
 previous head are revoked when the account is changed. This keeps the office
 history and notifications with the correct office. The GSO-OIC is the only role
-that can update an Office Head account. Existing duplicate accounts created
-before this rule are flagged in User Administration; disable or delete the
-extras so only one account remains per office.
+that can update an Office Head account. The API rejects a second Office Head for
+an occupied office, and a database unique key enforces the same rule. Existing
+duplicate accounts were consolidated into one account per office.
 
 When the Office Head signs in:
 
@@ -612,8 +612,9 @@ When the Office Head signs in:
   borrow, and backup remain unavailable. Their scoped local copy is never
   uploaded over the full shared state.
 
-The seeded `officehead` account is a Mayor's Office demo account and follows
-the same Mayor's Office restriction.
+On a newly created database, the seeded `officehead` account is a Mayor's Office
+demo account and follows the same Mayor's Office restriction. On existing
+databases, manage the current Office Head account in **User Administration**.
 
 ## Database schema (ERD)
 

@@ -299,7 +299,6 @@
     }).then(function () { btn.disabled = false; });
   });
 
-  $('logoutBtn').addEventListener('click', function () { signOut(false); });
   initOfficeOptions();
   loadSession();
 })();

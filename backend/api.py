@@ -2820,9 +2820,7 @@ class Handler(BaseHTTPRequestHandler):
             "password": password,
         }, None
 
-    def _office_head_conflict(
-        self, con, office, exclude_id=None, active_only=False
-    ):
+    def _office_head_conflict(self, con, office, exclude_id=None):
         sql = (
             "SELECT id, username FROM users"
             " WHERE role = 'officehead' AND office = %s"
@@ -2831,8 +2829,6 @@ class Handler(BaseHTTPRequestHandler):
         if exclude_id is not None:
             sql += " AND id <> %s"
             params.append(exclude_id)
-        if active_only:
-            sql += " AND active = 1"
         sql += " ORDER BY id LIMIT 1"
         return con.execute(sql, params).fetchone()
 
@@ -2990,15 +2986,14 @@ class Handler(BaseHTTPRequestHandler):
                         return
                 if "active" in body and new_active:
                     active_conflict = self._office_head_conflict(
-                        con, new_office, exclude_id=target_id, active_only=True
+                        con, new_office, exclude_id=target_id
                     )
                     if active_conflict:
-                        label = OFFICE_LABELS.get(new_office, new_office)
                         self._error(
                             409,
-                            f"{label} already has an active Municipal Office"
-                            f" Head account (@{active_conflict['username']})."
-                            " Disable or delete that account first.",
+                            self._office_head_message(
+                                new_office, active_conflict["username"]
+                            ),
                         )
                         return
             if "active" in body:

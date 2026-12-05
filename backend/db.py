@@ -104,10 +104,12 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(190) NOT NULL,
     role VARCHAR(40) NOT NULL,
     office VARCHAR(80),
+    office_head_key VARCHAR(80) AS (CASE WHEN role = 'officehead' THEN office ELSE NULL END) STORED,
     active TINYINT NOT NULL DEFAULT 1,
     password_reset_allowed TINYINT NOT NULL DEFAULT 0,
     password_reset_allowed_at VARCHAR(40),
-    created_at VARCHAR(40) NOT NULL
+    created_at VARCHAR(40) NOT NULL,
+    UNIQUE KEY uq_users_office_head (office_head_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ;
 
@@ -604,6 +606,29 @@ def init_db() -> None:
             con.execute(
                 "ALTER TABLE `users` ADD COLUMN `password_reset_allowed_at` VARCHAR(40) NULL AFTER `password_reset_allowed`"
             )
+        # Enforce one Municipal Office Head account per office at the database
+        # level as well as in the API.
+        if "office_head_key" not in user_cols:
+            con.execute(
+                "ALTER TABLE `users` ADD COLUMN `office_head_key` VARCHAR(80)"
+                " GENERATED ALWAYS AS (CASE WHEN role = 'officehead' THEN office ELSE NULL END) STORED"
+            )
+        head_index = con.execute(
+            "SELECT COUNT(*) AS n FROM information_schema.statistics"
+            " WHERE table_schema = %s AND table_name = 'users'"
+            " AND index_name = 'uq_users_office_head'",
+            (DB_NAME,),
+        ).fetchone()["n"]
+        if not head_index:
+            try:
+                con.execute(
+                    "ALTER TABLE `users` ADD UNIQUE KEY `uq_users_office_head` (`office_head_key`)"
+                )
+            except Exception as exc:  # keep startup working on legacy duplicates
+                print(
+                    "  [schema] Could not enforce one Office Head per office:"
+                    f" {exc}"
+                )
         ensure_foreign_keys(con)
         migrate_legacy_asset_photos(con)
         existing = con.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
