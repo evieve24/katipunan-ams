@@ -424,10 +424,11 @@ Default Project/
 - The **desktop QR modal** provides a camera selector, **Start**, **Stop**, and
   **Scan Again**.
 - The scanner is tuned for speed: QR-only decoding, native
-  `BarcodeDetector` when the browser supports it, 60 FPS, no mirrored-frame
-  pass on the rear camera, and an adaptive scan box (80% of the viewfinder).
-  The mobile viewfinder is taller and its scan border is larger for easier
-  aiming.
+  `BarcodeDetector` when the browser supports it, 30 FPS on mobile, no
+  mirrored-frame pass on rear cameras, and a tighter 68–72% decode window.
+  Scan results use the location already captured when the scanner opened and
+  wait at most 500 ms for a new GPS fix, so a slow location lock no longer
+  delays the asset screen. The mobile viewfinder is taller for easier aiming.
 - The layout is responsive from phone to desktop: an off-canvas sidebar with a
   hamburger button, stacked statistics/settings grids, horizontally scrollable
   tables, full-screen mobile scanner, and 94vw modals.

@@ -699,6 +699,30 @@ function getScanLocation(){
     );
   });
 }
+function cachedScanLocation(maxAgeMs){
+  try{
+    if(currentLocation&&currentLocation.at){
+      const age=Date.now()-new Date(currentLocation.at).getTime();
+      if(age>=0&&age<(maxAgeMs||120000))return {...currentLocation,at:new Date().toISOString()};
+    }
+  }catch(e){}
+  return null;
+}
+// Use the fix already captured when the scanner opened, otherwise wait only
+// briefly. A slow GPS fix must never hold up the scanned asset screen.
+function getScanLocationFast(maxWaitMs){
+  const cached=cachedScanLocation(120000);
+  if(cached)return Promise.resolve(cached);
+  if(typeof getScanLocation!=='function')return Promise.resolve(null);
+  const wait=Math.max(250,Math.min(1500,Number(maxWaitMs)||500));
+  const pending=getScanLocation().catch(()=>null);
+  return new Promise(resolve=>{
+    let settled=false;
+    const finish=loc=>{if(settled)return;settled=true;resolve(loc||null);};
+    pending.then(finish,()=>finish(null));
+    setTimeout(()=>finish(null),wait);
+  });
+}
 function fmtLoc(l){return l?`${l.lat.toFixed(6)}, ${l.lng.toFixed(6)} (±${l.acc}m)${l.demo?' · demo':''}`:'Location not captured';}
 // Saves the scan's latitude/longitude on the asset record (numeric fields + short scan history).
 function recordAssetScan(assetId,loc,source){
@@ -1163,13 +1187,15 @@ function isFrontCameraCandidate(cfg){
 }
 function qrScanOptions(cfg,mobile){
   return {
-    fps:60,
-    qrbox:(w,h)=>{const s=Math.max(mobile?170:200,Math.floor(Math.min(w,h)*0.8));return{width:s,height:s};},
+    // 30 FPS is plenty for a camera feed and leaves more CPU for decoding.
+    // The previous 60 FPS could starve slower phones and delay detection.
+    fps:mobile?30:45,
+    // A tighter decode window means far fewer pixels to process per frame.
+    qrbox:(w,h)=>{const s=Math.max(mobile?150:180,Math.floor(Math.min(w,h)*(mobile?0.68:0.72)));return{width:s,height:s};},
     aspectRatio:1.0,
-    // The mobile viewfinder keeps mirrored-frame decoding enabled so a phone
-    // that mirrors its preview still decodes on the first attempt. The modal
-    // can skip the mirrored pass for extra speed on a known rear camera.
-    disableFlip:mobile?false:!isFrontCameraCandidate(cfg)
+    // Rear cameras are not mirrored. Only enable the extra mirrored pass when
+    // the fallback camera is actually a front-facing lens.
+    disableFlip:!isFrontCameraCandidate(cfg)
   };
 }
 function openQRScanner(target){
@@ -1187,7 +1213,7 @@ function openQRScanner(target){
     try{getScanLocation();}catch(e){}
   }
   clearTimeout(window._qrStartTimer);
-  window._qrStartTimer=setTimeout(()=>{startModalScanner();},250);
+  window._qrStartTimer=setTimeout(()=>{startModalScanner();},100);
 }
 async function startModalScanner(){
   const errEl=document.getElementById('qrScanError');
@@ -1237,8 +1263,11 @@ async function startModalScanner(){
 async function loadCameraSelectors(){
   if(typeof Html5Qrcode==='undefined'||typeof Html5Qrcode.getCameras!=='function')return;
   try{
-    const cams=await Html5Qrcode.getCameras();
+    const cached=Array.isArray(window._availableCameras)&&window._availableCameras.length&&
+      (Date.now()-(window._camerasLoadedAt||0)<300000);
+    const cams=cached?window._availableCameras:await Html5Qrcode.getCameras();
     window._availableCameras=cams||[];
+    if(!cached)window._camerasLoadedAt=Date.now();
     const saved=(()=>{try{return localStorage.getItem('mets_camera_id')||'';}catch(e){return'';}})();
     ['qrCameraSel'].forEach(id=>{
       const sel=document.getElementById(id);if(!sel)return;
@@ -1282,7 +1311,7 @@ async function onQRScanSuccess(decodedText){
   if(html5QrScanner){try{html5QrScanner.pause();}catch(e){}}
   try{
     const readOnlyScan=!!(curRole&&curRole()&&curRole().perm==='inspector');
-    const scanLoc=await getScanLocation();   // geolocation captured at the moment of the scan
+    const scanLoc=await getScanLocationFast(500);   // cached fix first; never block on slow GPS
     let data={};
     try{const parsed=JSON.parse(decodedText);if(parsed&&typeof parsed==='object')data=parsed;}catch(e){}
     const scannedId=scannedAssetIdFromRaw(decodedText);
@@ -5554,7 +5583,7 @@ function _doOpenMobileScanner() {
   updateStatusTime();
   if(typeof initGeolocation==='function') initGeolocation();
   goTo('step-scan');
-  autoStartMobileScanner(150);
+  autoStartMobileScanner(80);
 }
 
 // Close the mobile scanner and return to the previous screen (or dashboard).
@@ -6225,7 +6254,7 @@ function resetForNextScan() {
   const area = document.getElementById('scannerAreaBox');
   if (area) area.classList.add('ready');
   goTo('step-scan');
-  autoStartMobileScanner(150);
+  autoStartMobileScanner(80);
 }
 
 /* ── ADD ASSET FROM A SCANNED QR (offline-first) ── */
@@ -6308,7 +6337,7 @@ function closeScannerAddAssetModal(){
   const modal=document.getElementById('scannerAddAssetModal');
   if(modal)modal.classList.remove('open');
   resetMobileScanUI();
-  if(document.getElementById('view-mobilescanner')?.classList.contains('active'))autoStartMobileScanner(200);
+  if(document.getElementById('view-mobilescanner')?.classList.contains('active'))autoStartMobileScanner(120);
 }
 function saveScannedAsset(){
   const id=(document.getElementById('scanAddAssetId')||{}).value||'';
@@ -6369,7 +6398,7 @@ function saveScannedAsset(){
   try{refreshDashboardCounts();}catch(e){}
   if(navigator.onLine&&window.KatScanQueue){try{window.KatScanQueue.flush();}catch(e){}}
   goTo('step-scan');
-  autoStartMobileScanner(200);
+  autoStartMobileScanner(120);
 }
 
 /* ── CAMERA SCAN (real QR, inline viewfinder) ── */
@@ -6486,7 +6515,7 @@ function autoStartMobileScanner(delay){
         startMobileQRScan();
       }, 700);
     });
-  }, delay == null ? 150 : delay);
+  }, delay == null ? 80 : delay);
 }
 
 function stopMobileQRScan() {
@@ -6535,8 +6564,8 @@ async function startMobileQRScan(deviceId) {
   await new Promise(resolve => {
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
-    requestAnimationFrame(() => requestAnimationFrame(finish));
-    setTimeout(finish, 500);
+    requestAnimationFrame(finish);
+    setTimeout(finish, 120);
   });
   msInlineScanBusy = false;
   let lastError = null;
@@ -6551,15 +6580,15 @@ async function startMobileQRScan(deviceId) {
         qrScanOptions(cfg,true),
         (text) => {
           const now = Date.now();
-          // Ignore the same tag while it is still in front of the camera,
-          // but keep the live scanner running for the next asset.
-          if (text === lastDecodedText && now - lastDecodedAt < 6000) return;
+          // Ignore the same tag briefly while it is still in front of the
+          // camera, but keep the live scanner ready for the next asset.
+          if (text === lastDecodedText && now - lastDecodedAt < 2500) return;
           if (msInlineScanBusy) return;
           lastDecodedText = text;
           lastDecodedAt = now;
           msInlineScanBusy = true;
           Promise.resolve(onQRDecoded(text, { continuous: true })).finally(() => {
-            setTimeout(() => { msInlineScanBusy = false; }, 900);
+            setTimeout(() => { msInlineScanBusy = false; }, 350);
           });
         },
         () => {}
@@ -6592,8 +6621,8 @@ async function onQRDecoded(rawText, options) {
   const continuous = !!(options && options.continuous);
   if (!continuous) stopMobileQRScan();
   try {
-    ms_showToast('📍 Capturing location…');
-    _scanLoc = await getScanLocation();   // geolocation captured at the moment of the scan
+    ms_showToast('✓ QR detected — loading asset…');
+    _scanLoc = await getScanLocationFast(500);   // cached fix first; never block on slow GPS
     currentGeo = fmtLoc(_scanLoc);
     setText('gpsCoords', currentGeo); setText('detectedGeo', currentGeo);
     setText('auditGps', currentGeo); setText('scannedGpsCoords', currentGeo);
