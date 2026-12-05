@@ -6,6 +6,8 @@
   var me = null;
   var $ = function (id) { return document.getElementById(id); };
   var usersById = {};
+  var allUsers = [];
+  var searchTerm = '';
   var officeBaseOptions = [
     { value: 'mayors', label: "Mayor's Office" },
     { value: 'budget', label: 'Budget Office' },
@@ -73,19 +75,6 @@
 
   function roleClass(role) { return ['oic', 'inspector', 'gsostaff', 'officehead'].indexOf(role) >= 0 ? role : ''; }
 
-  function loadStats() {
-    api('/api/stats').then(function (data) {
-      var s = data.stats;
-      $('statAssets').textContent = s.assets;
-      $('statDepartments').textContent = s.departments;
-      $('statRepairs').textContent = s.repairRecords;
-    }).catch(function (err) { toast(err.message, true); });
-    api('/api/users').then(function (data) {
-      $('statUsers').textContent = data.users.length;
-      $('userCount').textContent = data.users.length + ' account' + (data.users.length === 1 ? '' : 's');
-    }).catch(function () {});
-  }
-
   function applyOfficeHeadState(users) {
     var groups = {};
     users.forEach(function (user) {
@@ -111,23 +100,35 @@
       '. Keep one active account and use <b>Disable</b> or <b>Delete</b> on the extras.';
   }
 
-  function loadUsers() {
-    api('/api/users').then(function (data) {
-      var body = $('usersBody');
-      usersById = {};
-      var headCounts = {};
-      data.users.forEach(function (user) {
-        usersById[user.id] = user;
-        if (user.role === 'officehead' && user.office) {
-          headCounts[user.office] = (headCounts[user.office] || 0) + 1;
-        }
-      });
-      applyOfficeHeadState(data.users);
-      if (!data.users.length) {
-        body.innerHTML = '<tr><td colspan="5" class="empty">No accounts yet</td></tr>';
-        return;
+  function renderUsers() {
+    var body = $('usersBody');
+    var headCounts = {};
+    allUsers.forEach(function (user) {
+      if (user.role === 'officehead' && user.office) {
+        headCounts[user.office] = (headCounts[user.office] || 0) + 1;
       }
-      body.innerHTML = data.users.map(function (user) {
+    });
+    var term = searchTerm.toLowerCase();
+    var visible = allUsers.filter(function (user) {
+      if (!term) return true;
+      return [
+        user.name,
+        user.username,
+        user.role,
+        user.role_label,
+        user.office,
+        user.office_label,
+        user.active ? 'active' : 'pending disabled',
+        user.password_reset_allowed ? 'reset allowed' : ''
+      ].join(' ').toLowerCase().indexOf(term) >= 0;
+    });
+    $('statUsers').textContent = allUsers.length;
+    if (!allUsers.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No accounts yet</td></tr>';
+    } else if (!visible.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No accounts match "' + escapeHtml(searchTerm) + '".</td></tr>';
+    } else {
+      body.innerHTML = visible.map(function (user) {
         var isMe = me && user.id === me.id;
         var duplicateHead =
           user.role === 'officehead' &&
@@ -147,7 +148,19 @@
           '</div></td>' +
         '</tr>';
       }).join('');
-      $('userCount').textContent = data.users.length + ' account' + (data.users.length === 1 ? '' : 's');
+    }
+    $('userCount').textContent = term
+      ? visible.length + ' of ' + allUsers.length + ' accounts'
+      : allUsers.length + ' account' + (allUsers.length === 1 ? '' : 's');
+  }
+
+  function loadUsers() {
+    api('/api/users').then(function (data) {
+      usersById = {};
+      allUsers = data.users;
+      allUsers.forEach(function (user) { usersById[user.id] = user; });
+      applyOfficeHeadState(allUsers);
+      renderUsers();
     }).catch(function (err) { toast(err.message, true); });
   }
 
@@ -163,7 +176,6 @@
           '<a class="btn gold" href="index.html">Return to the system</a></div>';
         return;
       }
-      loadStats();
       loadUsers();
     }).catch(function (err) {
       if (err.message !== 'Session expired') {
@@ -209,6 +221,11 @@
   function closeEditUser() {
     $('editUserModal').classList.remove('open');
   }
+
+  $('userSearch').addEventListener('input', function () {
+    searchTerm = this.value.trim();
+    renderUsers();
+  });
 
   $('eRole').addEventListener('change', syncEditOfficeRow);
   $('editUserClose').addEventListener('click', closeEditUser);
@@ -257,7 +274,7 @@
     } else if (action === 'delete') {
       if (!confirm('Delete the account @' + button.dataset.name + '?\n\nThis cannot be undone.')) return;
       api('/api/users/' + id, { method: 'DELETE' })
-        .then(function () { toast('Account deleted'); loadUsers(); loadStats(); })
+        .then(function () { toast('Account deleted'); loadUsers(); })
         .catch(function (err) { toast(err.message, true); });
     }
   });
@@ -292,7 +309,6 @@
           : 'Account updated'
       );
       loadUsers();
-      loadStats();
     }).catch(function (err) {
       msg.className = 'msg err';
       msg.textContent = err.message;

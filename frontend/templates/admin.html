@@ -24,11 +24,15 @@
     <p id="heroUser">Checking session…</p>
   </div>
 
-  <div class="stats" id="stats">
-    <div class="stat"><div class="n" id="statAssets">—</div><div class="l">Assets on server</div></div>
-    <div class="stat"><div class="n" id="statUsers">—</div><div class="l">User accounts</div></div>
-    <div class="stat"><div class="n" id="statDepartments">—</div><div class="l">Departments</div></div>
-    <div class="stat"><div class="n" id="statRepairs">—</div><div class="l">Repair records</div></div>
+  <div class="account-toolbar">
+    <div class="stat">
+      <div class="n" id="statUsers">—</div>
+      <div class="l">User accounts</div>
+    </div>
+    <div class="search-box">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input id="userSearch" type="search" placeholder="Search by name, username, role, or office…" autocomplete="off" aria-label="Search user accounts">
+    </div>
   </div>
 
   <div class="card">

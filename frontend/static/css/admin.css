@@ -25,10 +25,15 @@
   .hero::after{content:'👥';position:absolute;right:22px;top:50%;transform:translateY(-50%);font-size:4rem;opacity:.12}
   .hero h2{font-family:'Playfair Display',serif;color:var(--gold-light);font-size:1.35rem;margin-bottom:4px}
   .hero p{font-size:.78rem;color:#a8b8d4}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .account-toolbar{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;margin-bottom:18px;align-items:stretch}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
   .stat .n{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--navy)}
   .stat .l{font-size:.7rem;color:var(--muted);margin-top:2px}
+  .search-box{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-width:0;transition:border-color .18s,box-shadow .18s}
+  .search-box:focus-within{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(201,168,76,.12)}
+  .search-icon{font-size:.85rem;opacity:.65;line-height:1}
+  .search-box input{width:100%;min-width:0;border:0;background:transparent;padding:12px 0;font-family:inherit;font-size:.82rem;color:var(--text);outline:none;box-shadow:none}
+  .search-box input::placeholder{color:var(--muted)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 24px rgba(13,27,62,.08);overflow:hidden;margin-bottom:16px;min-width:0}
   .table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .table-scroll table{min-width:620px}
@@ -74,9 +79,8 @@
   .denied{max-width:520px;margin:80px auto;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:36px;box-shadow:0 10px 40px rgba(13,27,62,.12)}
   .denied h2{font-family:'Playfair Display',serif;color:var(--red);margin-bottom:8px}
   .hint{font-size:.66rem;color:var(--muted);margin-top:4px;line-height:1.5}
-  @media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:700px){.account-toolbar{grid-template-columns:1fr}}
   @media (max-width:620px){
-    .stats{grid-template-columns:1fr}
     .form-grid{grid-template-columns:1fr}
     .wrap{padding:12px}
     .topbar{padding:10px 12px;gap:8px}
