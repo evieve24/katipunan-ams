@@ -343,7 +343,7 @@ function exportActivityLogCSV(){_csvDl('activity_log.csv',[['User','Action','Dat
 const ROLE_PERMS={
   oic:['*'],
   inspector:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:mobilescanner','view:synccenter'],
-  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:settings','view:forecast','addasset','editasset','updatestatus','qr','borrow','backup'],
+  gsostaff:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:mobilescanner','view:synccenter','view:settings','view:forecast','addasset','editasset','updatestatus','qr','borrow','backup','addoffice','editoffice','addpersonnel'],
   officehead:['view:dashboard','view:municipal','view:dept','view:staff','view:profile','view:equipment','view:search','view:lifecycle','view:gsorecords','view:activitylog','view:mobilescanner','view:synccenter','addasset','editasset','addpersonnel','editpersonnel','addoffice','repair','qr']
 };
 function curRole(){return (typeof currentGSOUser!=='undefined'&&currentGSOUser)?currentGSOUser:null;}

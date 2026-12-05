@@ -1791,9 +1791,10 @@ body.role-gsostaff .equip-table .col-repairs,
 body.role-gsostaff #view-equipment .equip-table .col-actions,
 body.role-gsostaff button[onclick*="openChainModal"],
 body.role-gsostaff button[onclick*="openRepairModal"],
-body.role-gsostaff button[onclick*="openAddPersonnelModal"],
 body.role-gsostaff button[onclick*="openEditPersonnelModal"],
 body.role-gsostaff button[onclick*="openEditPersonalModal"],
+body.role-gsostaff button[onclick*="deleteOfficeSection"],
+body.role-gsostaff button[onclick*="deletePersonnel"],
 body.role-gsostaff button[onclick*="syncResetCache"],
 body.role-gsostaff .profile-actions{display:none!important}
 body.role-officehead .equip-table .col-transfer,
@@ -1813,13 +1814,11 @@ body.role-officehead #qrPrintBtn,
 body.role-officehead #addScannedAssetBtn{display:none!important}
 body:not(.role-oic) .eq-icon-btn.del{display:none!important}
 body.role-inspector button[onclick*="openEditOfficeModal"],
-body.role-gsostaff button[onclick*="openEditOfficeModal"],
 body.role-inspector button[onclick*="openEditAdminDeptModal"],
 body.role-gsostaff button[onclick*="openEditAdminDeptModal"],
 body.role-inspector button[onclick*="openEditNavOfficeModal"],
 body.role-gsostaff button[onclick*="openEditNavOfficeModal"],
 body.role-inspector button[onclick*="openAddOfficeModal"],
-body.role-gsostaff button[onclick*="openAddOfficeModal"],
 body.role-inspector button[onclick*="openAddNavOfficeModal"],
 body.role-gsostaff button[onclick*="openAddNavOfficeModal"]{display:none!important}
 

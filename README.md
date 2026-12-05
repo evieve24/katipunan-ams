@@ -192,7 +192,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | --- | --- | --- | --- |
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | View-only assets/inventory, read-only QR scanning, life cycle, maintenance report, notifications, sync |
-| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Manage assets/inventory, QR scanning, borrow, life cycle, forecasting, backup, notifications, sync |
+| `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Manage assets/inventory, QR scanning, borrow, lifecycle, forecasting, backup, notifications, sync, add/edit office sections, and add personnel |
 | `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped assets, personnel, sections, repairs, QR tags/scanning, life cycle, maintenance report, activity log, notifications, sync |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
@@ -805,14 +805,16 @@ require `Authorization: Bearer <token>`.
 - Role-based permissions (GSO-OIC, Inspectorate, GSO Staff, Office Head).
   GSO Office Personnel can manage assets and inventory, scan QR codes, manage
   borrow/issuance, monitor asset life cycle, use procurement forecasting,
-  create backups, receive notifications, and sync data. Municipal Office
+  create backups, receive notifications, sync data, add and edit office
+  sections, and add personnel records. Municipal Office
   Heads can add/edit assets, add/edit personnel and photos, add office
   sections, and record repairs inside their own office, and view its
   maintenance report and activity log. Deleting personnel, sections, or assets
   remains restricted to the GSO-OIC.
 - GSO Office Personnel do not have the Reports Center, GSO Records, activity
-  log, personnel or office management, transfer entry, repair entry, or system
-  settings. Their Settings entry is limited to the Backup panel.
+  log, user administration, transfer entry, repair entry, or general system
+  settings. They may add and edit office sections and add personnel records.
+  Their Settings entry is limited to the Backup panel.
 - Municipal Office Heads are limited to office-scoped asset management, QR
   tags and scanning, asset life cycle monitoring, the maintenance asset report,
   activity log, notifications, and sync. They may add/edit personnel and photos,
