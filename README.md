@@ -769,7 +769,10 @@ require `Authorization: Bearer <token>`.
 
 ## What is included
 
-- Dashboard with live counts, charts, alerts, and activity log.
+- Dashboard with live counts, charts, alerts, and activity log. Counts and the
+  Records Summary refresh after every add, edit, delete, transfer, repair,
+  borrow, return, restore, or personnel/section change. The Borrow tile counts
+  outstanding slips and shows the total slips in its sub-label.
 - Department → Office → Section hierarchy throughout the interface. The four
   departments are Municipal, Operational, Social Services, and Utility; offices
   belong to a department, and sections belong to an office.

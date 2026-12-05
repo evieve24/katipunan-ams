@@ -268,6 +268,7 @@ function openAddNavOfficeModal(){
   currentOGTab=targetTab;
   switchOGTab(targetTab,document.getElementById('og-tab-'+targetTab));
   rebuildNavSidebar();
+  refreshDashboardCounts();
   logAction(`Added office: ${name} to ${targetGroup.label}`);
   showSyncToast(`✅ ${name} added to ${targetGroup.label}`);
 }
@@ -279,6 +280,7 @@ function openEditNavOfficeModal(oid){
   o.icon=newIcon||o.icon;
   renderOGList();
   rebuildNavSidebar();
+  refreshDashboardCounts();
   logAction(`Edited office: ${o.name}`);
   showSyncToast(`✏️ ${o.name} updated`);
 }
@@ -288,6 +290,7 @@ function removeNavOffice(oid){
   navGroupMap[currentOGTab].officeIds=navGroupMap[currentOGTab].officeIds.filter(id=>id!==oid);
   renderOGList();
   rebuildNavSidebar();
+  refreshDashboardCounts();
   logAction(`Removed office from sidebar: ${o.name}`);
   showSyncToast(`🗑 ${o.name} removed from sidebar`);
 }
@@ -347,6 +350,7 @@ function addNewCategory(){
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
+  refreshDashboardCounts();
   logAction(`Added department: ${label}`);
   showSyncToast(`✅ Department "${label}" added`);
 }
@@ -360,6 +364,7 @@ function renameCategoryPrompt(key){
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
+  refreshDashboardCounts();
   logAction(`Renamed department to: ${g.label}`);
   showSyncToast(`✏️ Department renamed to "${g.label}"`);
 }
@@ -371,6 +376,7 @@ function deleteCategoryConfirm(key){
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
+  refreshDashboardCounts();
   logAction(`Deleted department: ${g.label}`);
   showSyncToast(`🗑 Department "${g.label}" deleted`);
 }
@@ -902,7 +908,7 @@ function goHome(){
   navStack=[];currentOfficeId=null;currentDeptId=null;currentStaff=null;
   setBreadcrumb([{label:'Dashboard'}]);showView('dashboard');
   setActiveNav(null);
-  try{updateDashStats();buildAlertsPanel();}catch(e){}
+  try{refreshDashboardCounts();}catch(e){}
 }
 function goBack(){
   const active=(document.querySelector('.view.active')||{}).id;
@@ -1348,7 +1354,7 @@ function applyQuickStatus(newStatus){
           eq.status=newStatus;
           logAction(`[QR Scan] Asset ${eqId} status updated: ${old} → ${newStatus}`);pushAssetUpdate(eqId,newStatus);
           queueSync('status_update',{assetId:eqId,staffId:s.id,oldStatus:old,newStatus,source:'qr_scan',timestamp:new Date().toISOString()});
-          buildAlertsPanel();buildStatusChart();updateDashStats();
+          refreshDashboardCounts();
           document.getElementById('scanResStatus').textContent=getStatusIcon(newStatus)+' '+newStatus;
           document.getElementById('quickStatusRow').style.display='none';
           showSyncToast(`✅ Status updated via QR scan: ${newStatus}`);
@@ -1408,7 +1414,7 @@ async function scanQRImage(file){
 }
 function initDashboard(){
   updateHeroTime();setInterval(updateHeroTime,60000);
-  buildAlertsPanel();buildStatusChart();updateDashStats();
+  refreshDashboardCounts();
   updateSyncBar();
 }
 function updateHeroTime(){
@@ -1529,6 +1535,12 @@ function updateDashStats(){
   try{renderDashOffices();}catch(e){console.error(e);}
   try{renderDashAssets();}catch(e){console.error(e);}
 }
+function refreshDashboardCounts(){
+  try{updateDashStats();}catch(e){}
+  try{buildAlertsPanel();}catch(e){}
+  try{buildStatusChart();}catch(e){}
+  try{renderDashRecords();}catch(e){}
+}
 function buildAlertsPanel(){
   const alerts=getAllEquipment().filter(e=>dashIsBad(e.status));
   const bell=document.getElementById('alertsBadge');if(bell)bell.textContent=alerts.length;
@@ -1548,10 +1560,13 @@ function renderDashRecords(){
   const overdue=borrows.filter(b=>getBorrowStatus(b)==='Overdue').length;
   const out=borrows.filter(b=>!b.returnedDate).length;
   const tile=(icon,label,n,sub,col,tab)=>`<div onclick="dashOpenRecords('${tab}')" style="cursor:pointer;border:1px solid var(--border);border-left:3px solid ${col};border-radius:10px;padding:10px 12px"><div style="font-size:1.35rem;font-weight:800;color:${col}">${n}</div><div style="font-size:0.74rem;font-weight:700;color:var(--text-dark)">${icon} ${label}</div><div class="pf-sub">${sub}</div></div>`;
+  const borrowSub=overdue
+    ?`${overdue} overdue · ${borrows.length} total`
+    :(out?`${out} outstanding · ${borrows.length} total`:`None outstanding · ${borrows.length} total`);
   if(tiles)tiles.innerHTML=
     tile('🔄','Transfers',cnt(tr),'Total records','#2c5f8a','transfers')+
     tile('🔧','Repairs',cnt(rp),'Total records','#b7791f','repairs')+
-    tile('📤','Borrow',borrows.length,overdue?`${overdue} overdue`:(out?`${out} not yet returned`:'None outstanding'),overdue?'#c0392b':'#2d7d46','borrows');
+    tile('📤','Borrow',out,borrowSub,overdue?'#c0392b':'#2d7d46','borrows');
   if(!list)return;
   const eqMap={};getAllEquipment().forEach(e=>eqMap[e.id]=e);
   const ev=[];
@@ -2331,7 +2346,7 @@ function updateEqStatus(staffId,eqId,newStatus){
   found.eq.status=newStatus;
   logAction(`Asset ${eqId} status changed: ${old} → ${newStatus}`);pushAssetUpdate(eqId,newStatus);
   queueSync('status_update',{assetId:eqId,staffId,oldStatus:old,newStatus,timestamp:new Date().toISOString()});
-  buildAlertsPanel();buildStatusChart();updateDashStats();
+  refreshDashboardCounts();
   updateProfileStatusCounts();
   showSyncToast(`✏️ Status updated: ${newStatus}`);
 }
@@ -3344,7 +3359,7 @@ function confirmDeleteEquipment(){
           updateRecycleBinCount();
           logAction(`Deleted equipment ${eqId} (${deleted.name}) — moved to Recycle Bin`);
           showSyncToast(`🗑 ${deleted.name} moved to Recycle Bin`);
-          buildAlertsPanel();buildStatusChart();updateDashStats();
+          refreshDashboardCounts();
           if(currentStaff&&currentStaff.id===staffId)showProfile(currentStaff);
           return;
         }
@@ -3424,7 +3439,7 @@ function restoreFromBin(i){
     recycleBin.splice(i,1);
     localStorage.setItem('mets_recycle',JSON.stringify(recycleBin));
     updateRecycleBinCount();
-    buildAlertsPanel();buildStatusChart();updateDashStats();
+    refreshDashboardCounts();
     rebuildNavSidebar();
     logAction(`Restored office section: ${item.name} to ${item._sourceOfficeName||sourceOffice}`);
     showSyncToast(`↩️ Section "${item.name}" restored`);
@@ -3467,7 +3482,7 @@ function restoreFromBin(i){
     updateRecycleBinCount();
     logAction(`Restored equipment ${eqId} (${eqName}) to ${staff.name} from Recycle Bin`);
     showSyncToast(`↩️ ${eqName} restored to ${staff.name}`);
-    buildAlertsPanel();buildStatusChart();updateDashStats();
+    refreshDashboardCounts();
     renderRecycleBin();
   } else {
     alert('Could not find a staff member to restore this equipment to. Please add the staff member first.');
@@ -3688,7 +3703,7 @@ async function saveAddEquipment(){
   document.getElementById('addEquipmentModal').classList.remove('open');
   logAction(`Added equipment ${id} (${name})`);
   showSyncToast(`✅ Equipment ${name} added`);
-  buildAlertsPanel();buildStatusChart();updateDashStats();
+  refreshDashboardCounts();
   if(currentStaff&&currentStaff.id===addEqTargetStaffId)showProfile(currentStaff);
 }
 
@@ -3858,7 +3873,7 @@ async function saveEditEquipment(){
   document.getElementById('editEquipmentModal').classList.remove('open');
   logAction(`Edited equipment ${origId} (${eq.name})`);
   showSyncToast(`✏️ ${eq.name} updated`);
-  buildAlertsPanel();buildStatusChart();updateDashStats();
+  refreshDashboardCounts();
   if(currentStaff)showProfile(currentStaff);
 }
 
@@ -4148,6 +4163,7 @@ async function saveAddOffice(){
     recordOfficeSectionAdd(officeId,newDept);
     logAction(`Added section: ${name} to Admin Office`);
     showSyncToast(`✅ ${name} added`);
+    refreshDashboardCounts();
     renderMunicipalView();
     return;
   }
@@ -4156,6 +4172,7 @@ async function saveAddOffice(){
   recordOfficeSectionAdd(officeId,newDept);
   logAction(`Added section: ${name} to ${officeData[officeId].name}`);
   showSyncToast(`✅ ${name} added`);
+  refreshDashboardCounts();
   showOfficeDept(officeId);
 }
 function openEditOfficeModal(officeId,deptId){
@@ -4197,6 +4214,7 @@ async function saveEditOffice(){
     recordOfficeSectionEdit(officeId,deptId,{name:dept.name,desc:dept.desc,icon:dept.icon});
     logAction(`Edited admin section: ${dept.name}`);
     showSyncToast(`✏️ ${dept.name} updated`);
+    refreshDashboardCounts();
     renderMunicipalView();
     return;
   }
@@ -4208,6 +4226,7 @@ async function saveEditOffice(){
   recordOfficeSectionEdit(officeId,deptId,{name:dept.name,desc:dept.desc,icon:dept.icon});
   logAction(`Edited section: ${dept.name}`);
   showSyncToast(`✏️ ${dept.name} updated`);
+  refreshDashboardCounts();
   showOfficeDept(officeId);
 }
 function openEditAdminDeptModal(deptId){
@@ -4272,6 +4291,7 @@ function deleteOfficeSection(officeId,deptId){
   delete staffData[deptId];
   logAction(`Moved section to Recycle Bin: ${dept.name} from ${office.name}`);
   showSyncToast(`🗑 ${dept.name} moved to Recycle Bin`);
+  refreshDashboardCounts();
   showOfficeDept(officeId);
 }
 
@@ -4324,7 +4344,7 @@ async function saveAddPersonnel(){
   document.getElementById('addPersModal').classList.remove('open');
   logAction(`Added personnel: ${name} to ${deptId}`);
   showSyncToast(`✅ ${name} added`);
-  buildAlertsPanel();buildStatusChart();updateDashStats();
+  refreshDashboardCounts();
   showStaff(deptId);
 }
 function openEditPersonnelModal(deptId,staffId){
@@ -4375,6 +4395,7 @@ async function saveEditPersonnel(){
   document.getElementById('editPersModal').classList.remove('open');
   logAction(`Edited personnel: ${staff.name}`);
   showSyncToast(`✏️ ${staff.name} updated`);
+  refreshDashboardCounts();
   showStaff(deptId);
 }
 function deletePersonnel(deptId,staffId){
@@ -4395,7 +4416,7 @@ function deletePersonnel(deptId,staffId){
   if(typeof persistAssets==='function')persistAssets();
   logAction(`Deleted personnel: ${staff.name} from ${deptId}`);
   showSyncToast(`🗑 ${staff.name} deleted`);
-  buildAlertsPanel();buildStatusChart();updateDashStats();
+  refreshDashboardCounts();
   showStaff(deptId);
 }
 
@@ -4413,7 +4434,7 @@ function deleteEquipmentByEqId(eqId,deptId){
       updateRecycleBinCount();
       logAction(`Deleted equipment ${eqId} from master list`);
       showSyncToast(`🗑 ${deleted.name} moved to Recycle Bin`);
-      buildAlertsPanel();buildStatusChart();updateDashStats();
+      refreshDashboardCounts();
       renderEquipmentMaster();
       return;
     }
@@ -4758,9 +4779,7 @@ function saveTransferRecord(eqId,eqName,ownerName){
   const modal=document.getElementById('chainModal');
   if(modal)modal.classList.remove('open');
   try{if(document.getElementById('view-equipment')?.classList.contains('active')&&typeof renderEquipmentMaster==='function')renderEquipmentMaster();}catch(e){}
-  try{if(typeof updateDashStats==='function')updateDashStats();}catch(e){}
-  try{if(typeof buildAlertsPanel==='function')buildAlertsPanel();}catch(e){}
-  try{if(typeof buildStatusChart==='function')buildStatusChart();}catch(e){}
+  try{refreshDashboardCounts();}catch(e){}
   try{if(document.getElementById('view-gsorecords')?.classList.contains('active')&&typeof renderGSOTab==='function')renderGSOTab(currentGSOTab);}catch(e){}
   try{if(document.getElementById('view-profile')?.classList.contains('active')&&typeof showProfile==='function'&&currentStaff)showProfile(currentStaff);}catch(e){}
   try{if(document.getElementById('view-dept')?.classList.contains('active')&&typeof showStaff==='function'&&currentDeptId)showStaff(currentDeptId);}catch(e){}
@@ -4933,9 +4952,7 @@ async function saveRepairRecord(eqId,eqName,mode){
   if(modal)modal.classList.remove('open');
   updateGSORecordsBadge();
   try{if(typeof renderEquipmentMaster==='function')renderEquipmentMaster();}catch(e){}
-  try{if(typeof updateDashStats==='function')updateDashStats();}catch(e){}
-  try{if(typeof buildAlertsPanel==='function')buildAlertsPanel();}catch(e){}
-  try{if(typeof buildStatusChart==='function')buildStatusChart();}catch(e){}
+  try{refreshDashboardCounts();}catch(e){}
   try{if(document.getElementById('view-profile')?.classList.contains('active')&&typeof showProfile==='function'&&currentStaff)showProfile(currentStaff);}catch(e){}
   try{if(document.getElementById('view-gsorecords')?.classList.contains('active')&&typeof renderGSOTab==='function')renderGSOTab(currentGSOTab);}catch(e){}
 }
@@ -5046,6 +5063,7 @@ function saveBorrowRecord(eqId,eqName,ownerName){
   ['bwBorrower','bwOffice','bwPurpose','bwOfficer'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   ['bwDateOut','bwExpReturn'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   updateGSORecordsBadge();
+  refreshDashboardCounts();
 }
 function markBorrowReturned(eqId,idx){
   const records=getBorrows(eqId);
@@ -5059,6 +5077,7 @@ function markBorrowReturned(eqId,idx){
   showSyncToast(`✅ Item returned — Slip ${records[idx].slip}`);
   document.getElementById('borrowTimeline').innerHTML=renderBorrowTimeline(eqId,records);
   updateGSORecordsBadge();
+  refreshDashboardCounts();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -6129,6 +6148,7 @@ function saveUpdate() {
     st&&(st.style.color='#fff');
   }
   ms_showToast('✅ Update saved to mets_log');
+  refreshDashboardCounts();
   goTo('step-success');
 }
 
@@ -6307,7 +6327,7 @@ function saveScannedAsset(){
   const box=document.getElementById('scannerAreaBox');
   if(box)box.classList.remove('detected');
   showSyncToast(navigator.onLine?'✅ Asset saved — syncing now':'✅ Asset saved on this phone — will sync when online');
-  try{buildAlertsPanel();buildStatusChart();updateDashStats();}catch(e){}
+  try{refreshDashboardCounts();}catch(e){}
   if(navigator.onLine&&window.KatScanQueue){try{window.KatScanQueue.flush();}catch(e){}}
   goTo('step-scan');
   autoStartMobileScanner(200);
