@@ -801,11 +801,12 @@ require `Authorization: Bearer <token>`.
 - Department → Office → Section hierarchy throughout the interface. The four
   built-in departments are Municipal, Operational, Social Services, and Utility;
   offices belong to a department, and sections belong to an office. Additional
-  departments and offices created in Settings persist in shared state. Offices
-  appear in the sidebar under their department with a section count; Add Office
-  in Settings asks for the target department and office details. The Settings
-  card does not list offices, and self-service Change Password was removed;
-  passwords are managed through User Administration and Forgot Password.
+  departments and offices persist in shared state. **Manage Offices** in Settings
+  opens a modal to add, rename, or delete offices by department, while **Manage
+  Departments** handles the department list. Offices appear as plain sidebar
+  links under their department with a section count. Self-service Change Password
+  was removed; passwords are managed through User Administration and Forgot
+  Password.
 - Offices, sections, personnel profiles, and equipment records.
 - Equipment master list with QR tag generation, photos, and status.
 - QR scanning (camera) plus location capture (geolocation).

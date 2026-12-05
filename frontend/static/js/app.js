@@ -367,9 +367,7 @@ function persistOfficeGroupStore(){
     if(customIds.length)store.assignments[key]=customIds;
   });
   Object.keys(officeData).forEach(id=>{
-    if(!DEFAULT_OFFICE_IDS.has(id)){
-      store.offices[id]={name:officeData[id].name,icon:officeData[id].icon};
-    }
+    store.offices[id]={name:officeData[id].name,icon:officeData[id].icon};
   });
   try{localStorage.setItem('mets_office_groups',JSON.stringify(store));}catch(e){}
 }
@@ -381,7 +379,10 @@ function applyStoredOfficeGroups(){
     }
   });
   Object.entries(store.offices||{}).forEach(([id,office])=>{
-    if(!officeData[id]){
+    if(officeData[id]){
+      if(office.name)officeData[id].name=office.name;
+      if(office.icon)officeData[id].icon=office.icon;
+    }else{
       officeData[id]={name:office.name||id,icon:office.icon||'🏢',depts:[]};
     }
   });
@@ -463,6 +464,110 @@ function deleteCategoryConfirm(key){
   refreshDashboardCounts();
   logAction(`Deleted department: ${g.label}`);
   showSyncToast(`🗑 Department "${g.label}" deleted`);
+}
+
+// ── OFFICE MANAGER ────────────────────────────────────────
+function openOfficeManagerModal(){
+  const sel=document.getElementById('officeMgrDeptSelect');
+  if(!sel)return;
+  sel.innerHTML=Object.entries(navGroupMap).map(([key,group])=>
+    `<option value="${key}">${group.icon||'🏢'} ${group.label}</option>`
+  ).join('');
+  const preferred=navGroupMap[currentOGTab]?currentOGTab:(Object.keys(navGroupMap)[0]||'');
+  sel.value=preferred;
+  const nameEl=document.getElementById('newOfficeName');
+  const iconEl=document.getElementById('newOfficeIcon');
+  if(nameEl)nameEl.value='';
+  if(iconEl)iconEl.value='';
+  renderOfficeMgrList();
+  document.getElementById('officeManagerModal').style.display='flex';
+}
+function closeOfficeManagerModal(){
+  const modal=document.getElementById('officeManagerModal');
+  if(modal)modal.style.display='none';
+}
+function renderOfficeMgrList(){
+  const sel=document.getElementById('officeMgrDeptSelect');
+  const list=document.getElementById('officeMgrList');
+  if(!sel||!list)return;
+  const dept=sel.value;
+  const group=navGroupMap[dept];
+  if(!group){list.innerHTML='<div style="color:var(--text-light);font-size:0.8rem;">No department selected.</div>';return;}
+  const rows=(group.officeIds||[]).map(oid=>{
+    const o=officeData[oid];if(!o)return'';
+    const count=(o.depts||[]).length;
+    const deleteBtn=DEFAULT_OFFICE_IDS.has(oid)
+      ?''
+      :`<button class="settings-btn danger" onclick="deleteOfficeFromManager('${oid}')" style="padding:4px 8px;font-size:0.7rem;">🗑 Delete</button>`;
+    return`<div style="display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+      <span style="font-size:1.2rem;line-height:1">${dashEsc(o.icon||'🏢')}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:0.82rem;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${dashEsc(o.name||oid)}</div>
+        <div class="setting-sub" style="margin-top:1px">${count} section${count!==1?'s':''}</div>
+      </div>
+      <button class="settings-btn" onclick="renameOfficeFromManager('${oid}')" style="padding:4px 8px;font-size:0.7rem;">✏️ Rename</button>
+      ${deleteBtn}
+    </div>`;
+  }).filter(Boolean).join('');
+  list.innerHTML=rows||'<div style="color:var(--text-light);font-size:0.8rem;">No offices in this department yet.</div>';
+}
+function addOfficeFromManager(){
+  const sel=document.getElementById('officeMgrDeptSelect');
+  const dept=sel?sel.value:'';
+  const group=navGroupMap[dept];
+  if(!group){alert('Select a department first.');return;}
+  const nameEl=document.getElementById('newOfficeName');
+  const iconEl=document.getElementById('newOfficeIcon');
+  const name=nameEl?nameEl.value.trim():'';
+  if(!name){alert('Office name is required.');return;}
+  if((group.officeIds||[]).some(id=>String((officeData[id]||{}).name||'').toLowerCase()===name.toLowerCase())){
+    alert('An office with this name already exists in this department.');
+    return;
+  }
+  let baseId=name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')||'office';
+  let cleanId=baseId,seq=2;
+  while(officeData[cleanId])cleanId=baseId+'_'+seq++;
+  const icon=(iconEl?iconEl.value.trim():'')||'🏢';
+  officeData[cleanId]={name,icon,depts:[]};
+  group.officeIds.push(cleanId);
+  currentOGTab=dept;
+  persistOfficeGroupStore();
+  if(nameEl)nameEl.value='';
+  if(iconEl)iconEl.value='';
+  rebuildNavSidebarFull();
+  refreshDashboardCounts();
+  renderOfficeMgrList();
+  logAction(`Added office: ${name} to ${group.label}`);
+  showSyncToast(`✅ ${name} added to ${group.label}`);
+}
+function renameOfficeFromManager(oid){
+  openEditNavOfficeModal(oid);
+  renderOfficeMgrList();
+}
+function deleteOfficeFromManager(oid){
+  const o=officeData[oid];if(!o)return;
+  if(DEFAULT_OFFICE_IDS.has(oid)){
+    alert('Built-in offices cannot be deleted. You can rename them instead.');
+    return;
+  }
+  const sections=(o.depts||[]).length;
+  const hasPersonnel=(o.depts||[]).some(d=>(staffData[d.id]||[]).length>0);
+  if(sections||hasPersonnel){
+    alert('Remove this office\'s sections and personnel first, then delete the office.');
+    return;
+  }
+  if(!confirm(`Delete office "${o.name}"? This cannot be undone.`))return;
+  Object.keys(navGroupMap).forEach(key=>{
+    navGroupMap[key].officeIds=(navGroupMap[key].officeIds||[]).filter(id=>id!==oid);
+  });
+  delete officeData[oid];
+  delete staffData[oid];
+  persistOfficeGroupStore();
+  rebuildNavSidebarFull();
+  refreshDashboardCounts();
+  renderOfficeMgrList();
+  logAction(`Deleted office: ${o.name}`);
+  showSyncToast(`🗑 ${o.name} deleted`);
 }
 function rebuildOGTabs(){
   const container=document.querySelector('#view-settings .og-tab-btn')?.parentElement;
