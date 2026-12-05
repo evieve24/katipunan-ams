@@ -645,37 +645,7 @@
         <div class="settings-card">
           <h3>🔐 Security</h3>
 
-          <!-- Password section -->
-          <div id="locktype-pw-section">
-            <div class="setting-row" style="margin-top:4px;">
-              <div><div class="setting-label">Change Password</div><div class="setting-sub">Update the password of the account you are logged in with</div></div>
-            </div>
-            <div class="pin-change-row" style="flex-direction:column;gap:7px;align-items:stretch;">
-              <input type="text" id="changeUsername" placeholder="Username" maxlength="64" autocomplete="username">
-              <div style="position:relative;width:100%;">
-                <input type="password" id="currentPassword" placeholder="Current password" maxlength="64" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding-right:38px;">
-                <button type="button" id="currentPwEyeBtn" onclick="toggleSettingsCurrentPwVisibility()" title="Show/Hide Password" aria-label="Show or hide current password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
-                  <svg id="currentPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
-                </button>
-              </div>
-              <div style="position:relative;width:100%;">
-                <input type="password" id="newPassword" placeholder="New password (min 8 characters)" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
-                <button type="button" id="newPwEyeBtn" onclick="toggleSettingsNewPwVisibility()" title="Show/Hide Password" aria-label="Show or hide new password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
-                  <svg id="newPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
-                </button>
-              </div>
-              <div style="position:relative;width:100%;">
-                <input type="password" id="confirmPassword" placeholder="Confirm new password" maxlength="64" style="width:100%;box-sizing:border-box;padding-right:38px;">
-                <button type="button" id="confirmPwEyeBtn" onclick="toggleSettingsConfirmPwVisibility()" title="Show/Hide Password" aria-label="Show or hide confirm password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:6px;cursor:pointer;color:#d9b95c;display:flex;align-items:center;justify-content:center;padding:4px;">
-                  <svg id="confirmPwEyeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
-                </button>
-              </div>
-              <button class="settings-btn" onclick="changePassword()" style="align-self:flex-end;">Save Password</button>
-            </div>
-            <div id="pw-change-msg" style="font-size:0.72rem;margin-top:4px;padding:0 2px;"></div>
-          </div>
-
-          <div class="setting-row" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+          <div class="setting-row" style="margin-top:4px;">
             <div><div class="setting-label">Auto-Lock Timer</div><div class="setting-sub">Lock after inactivity</div></div>
             <select class="settings-input" style="width:120px" id="lockTimerSel" onchange="saveLockTimer()">
               <option value="0">Disabled</option>
@@ -733,10 +703,7 @@
               <div class="setting-label">Add Office</div>
               <div class="setting-sub">Choose a department, then add its office</div>
             </div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-              <select id="addOfficeDeptSelect" class="settings-input" style="width:170px;min-width:150px"></select>
-              <button class="settings-btn" onclick="addOfficeFromSettings()">＋ Add</button>
-            </div>
+            <button class="settings-btn" onclick="openAddNavOfficeModal()">＋ Add</button>
           </div>
           <!-- Category Management row -->
           <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">

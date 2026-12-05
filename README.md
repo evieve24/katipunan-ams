@@ -802,9 +802,10 @@ require `Authorization: Bearer <token>`.
   built-in departments are Municipal, Operational, Social Services, and Utility;
   offices belong to a department, and sections belong to an office. Additional
   departments and offices created in Settings persist in shared state. Offices
-  appear in the sidebar under their department with section count and
-  Edit/Remove controls; the Settings card only provides the department selector
-  and Add Office action.
+  appear in the sidebar under their department with a section count; Add Office
+  in Settings asks for the target department and office details. The Settings
+  card does not list offices, and self-service Change Password was removed;
+  passwords are managed through User Administration and Forgot Password.
 - Offices, sections, personnel profiles, and equipment records.
 - Equipment master list with QR tag generation, photos, and status.
 - QR scanning (camera) plus location capture (geolocation).

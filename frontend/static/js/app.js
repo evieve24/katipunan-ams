@@ -253,7 +253,22 @@ function renderOGList(){
 }
 
 function openAddNavOfficeModal(source){
-  const targetTab=(source&&navGroupMap[source])?source:currentOGTab;
+  let targetTab=(source&&navGroupMap[source])?source:null;
+  if(!targetTab){
+    const groups=Object.entries(navGroupMap);
+    if(!groups.length){alert('No departments are available. Add a department first.');return;}
+    if(groups.length===1){
+      targetTab=groups[0][0];
+    }else{
+      const defaultIndex=Math.max(0,groups.findIndex(([key])=>key===currentOGTab));
+      const menu=groups.map(([key,g],i)=>`${i+1}. ${g.label}`).join('\n');
+      const choice=prompt('Which department should the new office be added to?\n\n'+menu+'\n\nEnter the department number:',String(defaultIndex+1));
+      if(choice===null)return;
+      const index=parseInt(choice,10)-1;
+      if(!Number.isInteger(index)||index<0||index>=groups.length){alert('Please choose a valid department number.');return;}
+      targetTab=groups[index][0];
+    }
+  }
   const targetGroup=navGroupMap[targetTab];
   if(!targetGroup){alert('Select a department first.');return;}
   const name=prompt('Office name:');if(!name||!name.trim())return;
@@ -316,17 +331,9 @@ function removeNavOffice(oid){
 function officeNavItemHTML(oid){
   const o=officeData[oid];if(!o)return'';
   const count=(o.depts||[]).length;
-  const manageable=!!(typeof curRole==='function'&&curRole()&&curRole().perm==='oic');
-  const trailing=manageable
-    ?`<span class="nav-office-actions" onclick="event.stopPropagation()">
-        <button type="button" class="nav-office-btn" title="Edit office" aria-label="Edit office" onclick="openEditNavOfficeModal('${oid}')">✏️</button>
-        <button type="button" class="nav-office-btn danger" title="Remove office" aria-label="Remove office" onclick="removeNavOffice('${oid}')">🗑</button>
-      </span>`
-    :`<span class="count">${count}</span>`;
   return`<div class="nav-item nav-office-item" onclick="showOfficeDept('${oid}')">
     <span class="icon">${o.icon}</span>
     <span class="label nav-office-label">${o.name}<small>${count} section${count!==1?'s':''}</small></span>
-    ${trailing}
   </div>`;
 }
 function rebuildNavSidebar(){
