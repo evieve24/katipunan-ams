@@ -3725,6 +3725,8 @@ function openEditEquipmentModal(staffId,eqId){
   document.getElementById('editEqModel').value=eq.model||'';
   document.getElementById('editEqSerial').value=eq.serial;
   const statusSel=document.getElementById('editEqStatus');
+  const role=typeof curRole==='function'?curRole():null;
+  const statusLocked=!!(role&&role.perm==='officehead');
   if(statusSel){
     let underOpt=Array.from(statusSel.options).find(o=>o.value==='Under Maintenance');
     if(eq.status==='Under Maintenance'){
@@ -3739,10 +3741,23 @@ function openEditEquipmentModal(staffId,eqId){
       statusSel.title='Complete the repair from the Repairs button to change status.';
     }else{
       if(underOpt)underOpt.remove();
-      statusSel.disabled=false;
-      statusSel.title='';
+      statusSel.disabled=statusLocked;
+      statusSel.title=statusLocked?'Status changes are managed by the GSO.':'';
     }
     statusSel.value=eq.status;
+  }
+  const statusNote=document.getElementById('editEqStatusNote');
+  if(statusNote){
+    if(statusLocked){
+      statusNote.style.display='block';
+      statusNote.textContent='Status changes are managed by the GSO.';
+    }else if(eq.status==='Under Maintenance'){
+      statusNote.style.display='block';
+      statusNote.textContent='Complete the active repair to change status.';
+    }else{
+      statusNote.style.display='none';
+      statusNote.textContent='';
+    }
   }
   document.getElementById('editEqCategory').value=eq.category||'Semi-Expendable';
   populateLocationSelect('editEqLocation',eq.location||'Not Set');
@@ -6138,6 +6153,18 @@ function saveUpdate() {
       `<i class="ti ti-alert-triangle" style="font-size:11px"></i> Mismatch`:
       `<i class="ti ti-check" style="font-size:11px"></i> Matched`;
     lc.style.color=isMismatch?'var(--red-text)':'var(--green-text)';
+  }
+  setText('succ-remarks', remarks || '—');
+  const successPhotoRow=document.getElementById('succ-photo-row');
+  const successPhoto=document.getElementById('succ-photo');
+  if (successPhotoRow && successPhoto){
+    if (photo){
+      successPhoto.src=photo;
+      successPhotoRow.style.display='flex';
+    }else{
+      successPhoto.removeAttribute('src');
+      successPhotoRow.style.display='none';
+    }
   }
   const si=document.getElementById('successIcon'), st=document.getElementById('successTitle');
   if (isMismatch){

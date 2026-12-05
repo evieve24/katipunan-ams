@@ -416,6 +416,11 @@ Default Project/
   selected. The mobile scanner itself has no Start, Stop, Scan Again, camera
   selector, upload, demo, or Close-row controls; use the topbar **✕** to exit.
   After detection, tap **View Asset Details** to open the asset.
+- Office Heads and Inspectorate Personnel can scan and view asset details, but
+  the **Update Status** action is hidden for them. Only GSO roles can save
+  status changes.
+- After an update, the **Asset Updated Successfully** summary shows the new
+  status, remarks, and the attached photo when one was captured.
 - The **desktop QR modal** provides a camera selector, **Start**, **Stop**, and
   **Scan Again**.
 - The scanner is tuned for speed: QR-only decoding, native
@@ -817,10 +822,11 @@ require `Authorization: Bearer <token>`.
   Their Settings entry is limited to the Backup panel.
 - Municipal Office Heads are limited to office-scoped asset management, QR
   tags and scanning, asset life cycle monitoring, the maintenance asset report,
-  activity log, notifications, and sync. They may add/edit personnel and photos,
-  add sections, and record repairs inside their office. Reports, procurement
-  forecasting, borrow, deleting personnel or sections, and backup are not
-  available.
+  activity log, notifications, and sync. They may scan and view asset details,
+  add/edit personnel and photos, add sections, and record repairs inside their
+  office, but they cannot update asset status; status changes remain with the
+  GSO. Reports, procurement forecasting, borrow, deleting personnel or
+  sections, and backup are not available.
 - Inspectorate Personnel are strictly view-only: asset and inventory views,
   read-only QR scanning to view asset details, asset life cycle monitoring,
   maintenance asset report, notifications, and sync status. They cannot update

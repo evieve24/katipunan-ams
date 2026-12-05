@@ -1665,6 +1665,12 @@ class Handler(BaseHTTPRequestHandler):
                     if duplicate:
                         self._error(409, f"Asset ID already exists: {asset_id}")
                         return
+                # Status changes on an existing asset are reserved for the GSO.
+                # An Office Head may edit other asset details but the current
+                # condition is preserved.
+                asset["status"] = str(
+                    existing.get("status") or asset["status"]
+                )
                 existing.update(asset)
                 result = existing
             now = iso_now()

@@ -359,7 +359,7 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
     addoffice:['saveAddOffice','openAddOfficeModal'],
     editoffice:['saveEditOffice','openEditOfficeModal'],
     borrow:['openBorrowModal','saveBorrowRecord','markBorrowReturned'],
-    qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus'],export:['exportActivityLogCSV'],
+    qr:['openQRModal'],updatestatus:['quickUpdateStatus','applyQuickStatus','saveUpdate'],export:['exportActivityLogCSV'],
     delete:['deleteEquipment','confirmDeleteEquipment','deletePersonnel','deleteOfficeSection','deleteEquipmentByEqId','emptyRecycleBin'],
     transfer:['saveTransferRecord'],repair:['saveRepairRecord'],
     backup:['backupToHardDrive','backupToGoogleDrive','openGDriveProfile'],restore:['restoreFromBackup'],
@@ -780,7 +780,7 @@ window.resetPasswordCredentials=function(){
     document.querySelectorAll('button[onclick*="openAddPersonnelModal"]').forEach(b=>{b.style.display=can('addpersonnel')?'':'none';});
     document.querySelectorAll('button[onclick*="openAddEquipmentModal"]').forEach(b=>{b.style.display=can('addasset')?'':'none';});
     document.querySelectorAll('#topGDriveBtn,.sc-profile-btn').forEach(el=>{el.style.display=can('backup')?'':'none';});
-    document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,#step-update .scan-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
+    document.querySelectorAll('#quickUpdateBtn,#quickStatusRow,#mobileUpdateStatusBtn,#step-update .scan-btn,#step-update .save-btn').forEach(e=>{if(!can('updatestatus'))e.style.display='none';else e.style.display='';});
     const al=document.querySelector('#view-activitylog button[onclick*="exportActivityLogCSV"]');if(al)al.style.display=can('export')?'':'none';
     const inspector=u.perm==='inspector';
     const gsoStaff=u.perm==='gsostaff';

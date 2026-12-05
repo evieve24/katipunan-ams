@@ -1598,6 +1598,8 @@ mark{background:#fff3cd;color:var(--navy);border-radius:2px;padding:0 2px;}
 .succ-row:first-child{border-top:none}
 .succ-row .sk{color:rgba(168,184,212,.6)}
 .succ-row .sv{font-weight:600;color:rgba(255,255,255,.9)}
+.succ-row .sv.succ-multiline{max-width:68%;text-align:right;word-break:break-word;white-space:pre-wrap}
+.succ-photo{max-width:150px;max-height:110px;border-radius:8px;border:1px solid rgba(255,255,255,.15);display:block;margin-left:auto;object-fit:cover}
 .done-btn{background:#0e1a38;color:var(--gold);border:.5px solid rgba(201,168,76,.3);border-radius:10px;padding:12px;font-size:12px;font-weight:600;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--font)}
 
 /* ─── LOGIN OVERLAY ─── */
@@ -1811,7 +1813,11 @@ body.role-officehead button[onclick*="syncSaveUrl"],
 body.role-officehead button[onclick*="syncResetCache"],
 body.role-officehead #qrDownloadBtn,
 body.role-officehead #qrPrintBtn,
-body.role-officehead #addScannedAssetBtn{display:none!important}
+body.role-officehead #addScannedAssetBtn,
+body.role-officehead #mobileUpdateStatusBtn,
+body.role-inspector #mobileUpdateStatusBtn,
+body.role-officehead #step-update .save-btn,
+body.role-inspector #step-update .save-btn{display:none!important}
 body:not(.role-oic) .eq-icon-btn.del{display:none!important}
 body.role-inspector button[onclick*="openEditOfficeModal"],
 body.role-inspector button[onclick*="openEditAdminDeptModal"],
