@@ -5064,6 +5064,7 @@ function saveBorrowRecord(eqId,eqName,ownerName){
   ['bwDateOut','bwExpReturn'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   updateGSORecordsBadge();
   refreshDashboardCounts();
+  try{if(document.getElementById('view-gsorecords')?.classList.contains('active')&&typeof renderGSOTab==='function')renderGSOTab(currentGSOTab);}catch(e){}
 }
 function markBorrowReturned(eqId,idx){
   const records=getBorrows(eqId);
@@ -5078,6 +5079,7 @@ function markBorrowReturned(eqId,idx){
   document.getElementById('borrowTimeline').innerHTML=renderBorrowTimeline(eqId,records);
   updateGSORecordsBadge();
   refreshDashboardCounts();
+  try{if(document.getElementById('view-gsorecords')?.classList.contains('active')&&typeof renderGSOTab==='function')renderGSOTab(currentGSOTab);}catch(e){}
 }
 
 // ══════════════════════════════════════════════════════════
