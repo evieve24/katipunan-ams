@@ -358,17 +358,19 @@ function readOfficeGroupStore(){
   try{return JSON.parse(localStorage.getItem('mets_office_groups')||'{}')||{};}catch(e){return{};}
 }
 function persistOfficeGroupStore(){
-  const store={departments:{},offices:{},assignments:{}};
+  const store={departments:{},offices:{},assignments:{},groups:{},deleted:[]};
   Object.entries(navGroupMap).forEach(([key,group])=>{
     if(!DEFAULT_NAV_KEYS.includes(key)){
       store.departments[key]={label:group.label,icon:group.icon};
     }
+    store.groups[key]=(group.officeIds||[]).filter(id=>officeData[id]);
     const customIds=(group.officeIds||[]).filter(id=>!DEFAULT_OFFICE_IDS.has(id)&&officeData[id]);
     if(customIds.length)store.assignments[key]=customIds;
   });
   Object.keys(officeData).forEach(id=>{
     store.offices[id]={name:officeData[id].name,icon:officeData[id].icon};
   });
+  store.deleted=[...DEFAULT_OFFICE_IDS].filter(id=>!officeData[id]);
   try{localStorage.setItem('mets_office_groups',JSON.stringify(store));}catch(e){}
 }
 function applyStoredOfficeGroups(){
@@ -386,13 +388,24 @@ function applyStoredOfficeGroups(){
       officeData[id]={name:office.name||id,icon:office.icon||'🏢',depts:[]};
     }
   });
-  Object.entries(store.assignments||{}).forEach(([key,ids])=>{
-    const group=navGroupMap[key];
-    if(!group)return;
-    (Array.isArray(ids)?ids:[]).forEach(id=>{
-      if(id&&officeData[id]&&!group.officeIds.includes(id))group.officeIds.push(id);
-    });
+  (Array.isArray(store.deleted)?store.deleted:[]).forEach(id=>{
+    if(DEFAULT_OFFICE_IDS.has(id))delete officeData[id];
   });
+  if(store.groups&&typeof store.groups==='object'){
+    Object.entries(navGroupMap).forEach(([key,group])=>{
+      if(Object.prototype.hasOwnProperty.call(store.groups,key)){
+        group.officeIds=(Array.isArray(store.groups[key])?store.groups[key]:[]).filter(id=>officeData[id]);
+      }
+    });
+  }else{
+    Object.entries(store.assignments||{}).forEach(([key,ids])=>{
+      const group=navGroupMap[key];
+      if(!group)return;
+      (Array.isArray(ids)?ids:[]).forEach(id=>{
+        if(id&&officeData[id]&&!group.officeIds.includes(id))group.officeIds.push(id);
+      });
+    });
+  }
 }
 
 // ── CATEGORY MANAGER ──────────────────────────────────────
@@ -520,9 +533,6 @@ function renderOfficeMgrList(){
   const rows=ids.map(oid=>{
     const o=officeData[oid];if(!o)return'';
     const count=(o.depts||[]).length;
-    const deleteBtn=DEFAULT_OFFICE_IDS.has(oid)
-      ?''
-      :`<button class="settings-btn danger" onclick="deleteOfficeFromManager('${oid}')" style="padding:4px 8px;font-size:0.7rem;">🗑 Delete</button>`;
     return`<div style="display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
       <span style="font-size:1.2rem;line-height:1">${dashEsc(o.icon||'🏢')}</span>
       <div style="flex:1;min-width:0;">
@@ -530,7 +540,7 @@ function renderOfficeMgrList(){
         <div class="setting-sub" style="margin-top:1px">${count} section${count!==1?'s':''}</div>
       </div>
       <button class="settings-btn" onclick="renameOfficeFromManager('${oid}')" style="padding:4px 8px;font-size:0.7rem;">✏️ Rename</button>
-      ${deleteBtn}
+      <button class="settings-btn danger" onclick="deleteOfficeFromManager('${oid}')" style="padding:4px 8px;font-size:0.7rem;">🗑 Delete</button>
     </div>`;
   }).filter(Boolean).join('');
   list.innerHTML=rows||`<div style="color:var(--text-light);font-size:0.8rem;">No ${dept==='__unassigned__'?'unassigned ':''}offices${dept==='__unassigned__'?'':' in this department'} yet.</div>`;
@@ -570,10 +580,6 @@ function renameOfficeFromManager(oid){
 }
 function deleteOfficeFromManager(oid){
   const o=officeData[oid];if(!o)return;
-  if(DEFAULT_OFFICE_IDS.has(oid)){
-    alert('Built-in offices cannot be deleted. You can rename them instead.');
-    return;
-  }
   const sections=(o.depts||[]).length;
   const hasPersonnel=(o.depts||[]).some(d=>(staffData[d.id]||[]).length>0);
   if(sections||hasPersonnel){
@@ -584,6 +590,12 @@ function deleteOfficeFromManager(oid){
   Object.keys(navGroupMap).forEach(key=>{
     navGroupMap[key].officeIds=(navGroupMap[key].officeIds||[]).filter(id=>id!==oid);
   });
+  try{
+    const changes=readOfficeChanges();
+    if(changes.sections)delete changes.sections[oid];
+    if(changes.edits)delete changes.edits[oid];
+    writeOfficeChanges(changes);
+  }catch(e){}
   delete officeData[oid];
   delete staffData[oid];
   persistOfficeGroupStore();
