@@ -625,7 +625,21 @@ body{
 .eq-category-pill.ppe{background:rgba(201,168,76,0.15);color:var(--gold);border-color:rgba(201,168,76,0.28);}
 /* Legend row below table */
 .eq-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;}
-.eq-legend-chip{display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;font-weight:600;padding:3px 10px;border-radius:12px;}
+.eq-legend-chip{display:inline-flex;align-items:center;gap:5px;font-size:0.7rem;font-weight:700;padding:4px 11px;border-radius:12px;}
+/* Light-mode legend colors: dark text on clear tinted backgrounds. */
+.eq-legend-chip.eq-usable{background:#e4f4e8;color:#1f6b3b;border:1px solid #9ac9a8;}
+.eq-legend-chip.eq-maintenance{background:#e6f0fb;color:#1f4e8c;border:1px solid #9fbde3;}
+.eq-legend-chip.eq-unusable{background:#fde9e6;color:#9f2318;border:1px solid #e0a39b;}
+.eq-legend-chip.eq-repair{background:#fff3d4;color:#7a5300;border:1px solid #ddbc62;}
+.eq-legend-chip.eq-lost{background:#f9e2e2;color:#7d0000;border:1px solid #d59a9a;}
+.eq-legend-chip.eq-missing{background:#f3edd2;color:#5f4700;border:1px solid #cdbb7d;}
+/* Keep the established dark-mode palette. */
+[data-theme="dark"] .eq-legend-chip.eq-usable{background:rgba(45,125,70,0.18);color:#6ee7a0;border-color:rgba(45,125,70,0.3);}
+[data-theme="dark"] .eq-legend-chip.eq-maintenance{background:rgba(43,108,176,0.20);color:#90cdf4;border-color:rgba(43,108,176,0.35);}
+[data-theme="dark"] .eq-legend-chip.eq-unusable{background:rgba(192,57,43,0.18);color:#f09595;border-color:rgba(192,57,43,0.3);}
+[data-theme="dark"] .eq-legend-chip.eq-repair{background:rgba(183,121,31,0.18);color:#fbd38d;border-color:rgba(183,121,31,0.3);}
+[data-theme="dark"] .eq-legend-chip.eq-lost{background:rgba(139,0,0,0.22);color:#ff9a9a;border-color:rgba(139,0,0,0.3);}
+[data-theme="dark"] .eq-legend-chip.eq-missing{background:rgba(122,92,0,0.22);color:#ffe066;border-color:rgba(122,92,0,0.3);}
 /* Dark mode overrides for new table */
 [data-theme="dark"] .equip-table td{color:rgba(210,220,240,0.88);}
 [data-theme="dark"] .equip-table tbody tr:hover td{background:rgba(201,168,76,0.05);}
