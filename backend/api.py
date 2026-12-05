@@ -51,6 +51,7 @@ from notifications import (
     list_notifications,
     mark_all_read,
     mark_read,
+    office_for_dept,
     publish_notifications,
     unread_count,
 )
@@ -1493,9 +1494,14 @@ class Handler(BaseHTTPRequestHandler):
             if found is None:
                 self._error(404, f"Asset not found: {asset_id}")
                 return
-            before_snapshot = asset_snapshot(found, found_person, found_dept)
+            found_office = office_for_dept(state, found_dept)
+            before_snapshot = asset_snapshot(
+                found, found_person, found_dept, found_office
+            )
             found.update(changes)
-            after_snapshot = asset_snapshot(found, found_person, found_dept)
+            after_snapshot = asset_snapshot(
+                found, found_person, found_dept, found_office
+            )
             event = diff_asset_snapshot(
                 before_snapshot, after_snapshot, asset_id, "asset_patch"
             )

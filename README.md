@@ -529,11 +529,13 @@ Signing out leaves existing backups in Drive and keeps LGU server sync active.
 
 ## Role-based notifications
 
-Every asset and inventory transaction notifies one account for each of the
-four roles: GSO-OIC (`admin`), Inspectorate Personnel (`inspector`), GSO Office
-Personnel (`gsostaff`), and Municipal Office Head (`officehead`). This covers
-adding, editing, removing, restoring, scanning, status changes, inventory
-updates, repairs, transfers, and borrow/issuance slips. Other events, such as
+Every asset and inventory transaction notifies the GSO-OIC (`admin`),
+Inspectorate Personnel (`inspector`), GSO Office Personnel (`gsostaff`), and
+every active Municipal Office Head account assigned to the affected office.
+This covers adding, editing, removing, restoring, scanning, status changes,
+inventory updates, repairs, transfers, and borrow/issuance slips. Office
+scoping includes sections added through section management, so assets in newly
+added sections still notify the correct Office Head. Other events, such as
 reports and backups, use the role and office scoping described below.
 
 Detected activities include:
@@ -580,9 +582,9 @@ under **User Administration**. When the Office Head signs in:
 - The dashboard, equipment list, search, life cycle, maintenance asset
   report, activity log, and notification alerts are limited to that office.
 - Asset API lookups for another office return `404 Not Found`.
-- New notifications are created for the Office Head of the affected office
-  only. If an office has no Office Head account yet, the GSO-OIC, Inspectorate,
-  and GSO Staff representatives still receive the transaction.
+- New notifications are created for every active Office Head assigned to the
+  affected office. If an office has no active Office Head account, the GSO-OIC,
+  Inspectorate, and GSO Staff representatives still receive the transaction.
 - Inside their own office, an Office Head can add and edit assets for a
   custodian, add and edit personnel and photos, add office sections, record
   repairs, scan QR codes, and view the maintenance report and activity log.

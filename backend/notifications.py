@@ -295,7 +295,33 @@ def _event(
     }
 
 
-def asset_snapshot(eq: dict, person: dict | None = None, dept: str = "") -> dict:
+def office_for_dept(state: dict[str, str], dept) -> str:
+    """Map a department id to its parent office, including added sections."""
+    value = _text(dept)
+    if not value:
+        return ""
+    key = dept_office_key(value)
+    if key:
+        return key
+    changes = state_json(state, "mets_office_changes", {})
+    sections = changes.get("sections") if isinstance(changes, dict) else {}
+    if isinstance(sections, dict):
+        for office, items in sections.items():
+            for section in items if isinstance(items, list) else []:
+                if (
+                    isinstance(section, dict)
+                    and _text(section.get("id")) == value
+                ):
+                    return _text(office)
+    return ""
+
+
+def asset_snapshot(
+    eq: dict,
+    person: dict | None = None,
+    dept: str = "",
+    office: str | None = None,
+) -> dict:
     person = person if isinstance(person, dict) else {}
     return {
         "name": _text(eq.get("name")),
@@ -310,7 +336,7 @@ def asset_snapshot(eq: dict, person: dict | None = None, dept: str = "") -> dict
         "remarks": _text(eq.get("remarks")),
         "owner": _text(person.get("name") or eq.get("ownerName")),
         "dept": _text(dept),
-        "office": dept_office_key(dept),
+        "office": _text(office) if office is not None else dept_office_key(dept),
         "lastScanDate": _text(eq.get("lastScanDate")),
         "lastScannedLocation": _text(eq.get("lastScannedLocation")),
     }
@@ -324,6 +350,7 @@ def asset_map(state: dict[str, str]) -> dict[str, dict]:
     for dept, people in staff.items():
         if not isinstance(people, list):
             continue
+        office = office_for_dept(state, dept)
         for person in people:
             if not isinstance(person, dict):
                 continue
@@ -333,7 +360,9 @@ def asset_map(state: dict[str, str]) -> dict[str, dict]:
                 asset_id = _text(eq.get("id"))
                 if not asset_id:
                     continue
-                assets[asset_id] = asset_snapshot(eq, person, str(dept))
+                assets[asset_id] = asset_snapshot(
+                    eq, person, str(dept), office
+                )
     return assets
 
 
@@ -800,42 +829,44 @@ def _user_receives_event(user: dict, event_type: str, offices: set[str]) -> bool
 def _four_role_recipients(
     users: list[dict], actor_id, offices: set[str]
 ) -> list[int]:
-    """One account for each of the four roles, plus the actor if different.
+    """One central account per role, plus every Office Head for the office.
 
     Office Heads only receive transactions for the office selected when they
-    signed up. If no Office Head account exists for the affected office, the
-    other role accounts still receive the event.
+    signed up. Every active Office Head account assigned to the affected
+    office receives the event, so shared office accounts stay in sync. If no
+    Office Head account exists for the office, the central roles still receive
+    the event.
     """
-    roles = ("oic", "inspector", "gsostaff", "officehead")
     preferred = {
         "oic": "admin",
         "inspector": "inspector",
         "gsostaff": "gsostaff",
-        "officehead": "officehead",
     }
-    chosen: dict[str, dict] = {}
-    for role in roles:
+    recipient_ids: list[int] = []
+    for role, username in preferred.items():
         candidates = [row for row in users if _text(row.get("role")) == role]
-        if role == "officehead":
-            candidates = [
-                row
-                for row in candidates
-                if _text(row.get("office")) in offices
-            ]
         if not candidates:
             continue
         pick = next(
             (
                 row
                 for row in candidates
-                if _text(row.get("username")) == preferred[role]
+                if _text(row.get("username")) == username
             ),
             None,
         )
         if pick is None:
             pick = sorted(candidates, key=lambda row: int(row.get("id") or 0))[0]
-        chosen[role] = pick
-    recipient_ids = [chosen[role]["id"] for role in roles if role in chosen]
+        recipient_ids.append(pick["id"])
+
+    for row in users:
+        if (
+            _text(row.get("role")) == "officehead"
+            and _text(row.get("office")) in offices
+            and row["id"] not in recipient_ids
+        ):
+            recipient_ids.append(row["id"])
+
     if actor_id and actor_id not in recipient_ids:
         actor_row = next(
             (row for row in users if row.get("id") == actor_id), None
