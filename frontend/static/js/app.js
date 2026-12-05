@@ -2605,12 +2605,6 @@ function publicAssetUrl(eqId){
   if(!base)return '';
   return base+'/asset.html?id='+encodeURIComponent(eqId);
 }
-function publicBaseIsLocal(){
-  try{
-    const url=new URL(publicAssetBaseUrl());
-    return /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(url.hostname);
-  }catch(e){return false;}
-}
 function scannedAssetIdFromRaw(raw){
   const text=String(raw||'').trim();
   if(!text)return '';
@@ -2678,31 +2672,6 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
   // Populate header
   document.getElementById('qrEqId').textContent=eqId;
   document.getElementById('qrEqName').textContent=`${eqName} · ${ownerName}`;
-  const loc=getLocationString();
-  document.getElementById('qrGeoInfo').textContent=loc?`📍 Geolocation: ${loc}`:'📍 Geolocation not enabled — click location indicator to enable';
-
-  // Map thumbnail
-  const mapWrap=document.getElementById('qrGeoMapWrap');
-  const mapThumb=document.getElementById('qrGeoMapThumb');
-  if(loc&&currentLocation&&mapWrap&&mapThumb){
-    mapWrap.style.display='block';
-    mapThumb.innerHTML=`<iframe src="https://maps.google.com/maps?q=${currentLocation.lat},${currentLocation.lng}&z=15&output=embed" allowfullscreen loading="lazy"></iframe>`;
-  }else if(mapWrap){mapWrap.style.display='none';}
-
-  const publicNote=document.getElementById('qrPublicNote');
-  if(publicNote){
-    if(!publicAssetBaseUrl()){
-      publicNote.style.display='block';
-      publicNote.textContent='Public verification link unavailable in this environment.';
-    }else if(publicBaseIsLocal()){
-      publicNote.style.display='block';
-      publicNote.textContent='This tag links to localhost. Open the app through the public HTTPS link before printing tags so phones can open the verification page.';
-    }else{
-      publicNote.style.display='none';
-      publicNote.textContent='';
-    }
-  }
-
   // Find equipment record
   let eq=null,staff=null;
   for(const list of Object.values(staffData)){

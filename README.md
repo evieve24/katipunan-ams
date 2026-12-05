@@ -370,10 +370,10 @@ Default Project/
   remarks, last scanned location, timestamps, coordinates, and scan history.
 - The in-app scanner accepts the new URL, older JSON tags, and a plain asset ID.
   Reprint older tags if you want normal phone cameras to open the public page.
-- Set `PUBLIC_BASE_URL` in `.env` to a stable public domain for printed tags. If
-  omitted, the current page origin is used; when generating tags from
-  `localhost`, open the app through the public HTTPS link first (the QR modal
-  warns about this).
+- Set `PUBLIC_BASE_URL` in `.env` to the public URL used in printed tags. The
+  local `.env` points at the current temporary tunnel for demos; update it when
+  the tunnel changes, or use a stable domain. If omitted, the current page
+  origin is used.
 - **Download QR** saves the tag as a 456×586 PNG with a banner and asset label.
   On phones it opens the Share/Save sheet when supported; otherwise it
   downloads `QR_<asset-id>.png`. The download button stays visible while the
