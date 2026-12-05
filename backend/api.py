@@ -29,6 +29,7 @@ from config import (
     GOOGLE_CLIENT_ID,
     MAX_BODY,
     OFFICE_LABELS,
+    PUBLIC_BASE_URL,
     ROLES,
     SENSITIVE_KEYS,
     SESSION_HOURS,
@@ -428,6 +429,15 @@ class Handler(BaseHTTPRequestHandler):
         # able to load it even when the saved session has expired.
         if path == "/api/config" and method == "GET":
             self._api_config_get(None)
+            return
+
+        # Public, read-only asset verification page data. Only safe fields are
+        # returned so a phone camera/Google scanner cannot read custody, price,
+        # serial number, remarks, or scan history.
+        if path.startswith("/api/public/assets/") and method == "GET":
+            self._api_public_asset(
+                unquote(path[len("/api/public/assets/") :])
+            )
             return
 
         if path == "/api/auth/login":
@@ -987,7 +997,14 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             con.close()
         client_id = (row["value"] if row else "") or GOOGLE_CLIENT_ID
-        self._json(200, {"ok": True, "googleClientId": client_id})
+        self._json(
+            200,
+            {
+                "ok": True,
+                "googleClientId": client_id,
+                "publicBaseUrl": PUBLIC_BASE_URL,
+            },
+        )
 
     def _api_config_set(self, user) -> None:
         if not self._require_admin(user):
@@ -1065,6 +1082,44 @@ class Handler(BaseHTTPRequestHandler):
             (row["updated_at"] if row else None),
             int((row["n"] or 0) if row else 0),
         )
+
+    def _api_public_asset(self, asset_id: str) -> None:
+        asset_id = str(asset_id or "").strip()
+        if not asset_id:
+            self._error(400, "Asset ID is required")
+            return
+        con = connect()
+        try:
+            row = con.execute(
+                "SELECT asset_id, asset_name, brand, model, category, `condition`,"
+                " location, acquisition_date, acquisition_cost, is_trashed"
+                " FROM assets WHERE asset_id = %s",
+                (asset_id,),
+            ).fetchone()
+            if not row or int(row.get("is_trashed") or 0):
+                self._error(404, "Asset not found")
+                return
+            try:
+                cost = float(row.get("acquisition_cost") or 0)
+            except (TypeError, ValueError):
+                cost = 0
+            category = str(row.get("category") or "").strip()
+            if not category:
+                category = "PPE" if cost >= 50000 else "Semi-Expendable"
+            asset = {
+                "id": str(row.get("asset_id") or ""),
+                "name": str(row.get("asset_name") or ""),
+                "brand": str(row.get("brand") or ""),
+                "model": str(row.get("model") or ""),
+                "category": category,
+                "status": str(row.get("condition") or ""),
+                "location": str(row.get("location") or ""),
+                "acquiredDate": str(row.get("acquisition_date") or ""),
+                "lgu": "LGU Katipunan",
+            }
+            self._json(200, {"ok": True, "asset": asset})
+        finally:
+            con.close()
 
     def _api_state_version(self, user) -> None:
         con = connect()
@@ -3286,7 +3341,7 @@ class Handler(BaseHTTPRequestHandler):
 
         # Pages live in frontend/templates; assets live in frontend/static.
         # The app is still served from the site root so existing URLs work.
-        if normalized in ("index.html", "login.html", "admin.html"):
+        if normalized in ("index.html", "login.html", "admin.html", "asset.html"):
             base = os.path.realpath(TEMPLATES_DIR)
             target = normalized
         elif normalized.startswith("static/"):

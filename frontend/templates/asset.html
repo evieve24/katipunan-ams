@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d1b3e">
+<title>Asset Verification — LGU Katipunan</title>
+<link rel="icon" type="image/png" sizes="192x192" href="static/images/icons/icon-192.png">
+<link rel="stylesheet" href="static/css/public-asset.css">
+</head>
+<body>
+<main class="pa-shell">
+  <header class="pa-header">
+    <div class="pa-seal">🏛️</div>
+    <div>
+      <div class="pa-kicker">Local Government Unit of Katipunan</div>
+      <h1>Asset Verification</h1>
+      <p>Zamboanga del Norte · Government Property</p>
+    </div>
+  </header>
+
+  <section class="pa-card" id="paCard" aria-live="polite">
+    <div class="pa-loading" id="paLoading">
+      <div class="pa-spinner" aria-hidden="true"></div>
+      <p>Checking asset record…</p>
+    </div>
+    <div class="pa-error" id="paError" hidden>
+      <div class="pa-error-icon">!</div>
+      <h2>Asset not available</h2>
+      <p id="paErrorText">This asset tag could not be verified. Please contact the General Services Office.</p>
+    </div>
+    <div id="paContent" hidden>
+      <div class="pa-asset-head">
+        <div>
+          <div class="pa-asset-label">Registered Asset</div>
+          <h2 id="paName">—</h2>
+          <div class="pa-asset-id" id="paId">—</div>
+        </div>
+        <span class="pa-status" id="paStatus">—</span>
+      </div>
+      <dl class="pa-details">
+        <div class="pa-row"><dt>Asset ID</dt><dd id="paDetailId">—</dd></div>
+        <div class="pa-row"><dt>Equipment</dt><dd id="paDetailName">—</dd></div>
+        <div class="pa-row"><dt>Brand</dt><dd id="paDetailBrand">—</dd></div>
+        <div class="pa-row"><dt>Model</dt><dd id="paDetailModel">—</dd></div>
+        <div class="pa-row"><dt>Category</dt><dd id="paDetailCategory">—</dd></div>
+        <div class="pa-row"><dt>Assigned Location</dt><dd id="paDetailLocation">—</dd></div>
+        <div class="pa-row"><dt>Date Acquired</dt><dd id="paDetailAcquired">—</dd></div>
+      </dl>
+      <div class="pa-note">
+        🔒 This verification page shows public asset information only. Custodian,
+        serial number, acquisition cost, remarks, and scan history are kept private.
+      </div>
+      <div class="pa-footer">
+        Property of the Local Government Unit of Katipunan, Zamboanga del Norte.<br>
+        For corrections or inquiries, contact the General Services Office.
+      </div>
+    </div>
+  </section>
+</main>
+<script src="static/js/public-asset.js"></script>
+</body>
+</html>

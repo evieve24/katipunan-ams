@@ -361,11 +361,19 @@ Default Project/
 
 ## QR tags and scanning
 
-- Each asset's **QR** button opens a printable government-property tag. The code
-  contains a compact JSON identity payload (asset ID, equipment name, serial,
-  brand, LGU). The app resolves the full asset details from its records after
-  scanning; an ID-only fallback keeps generation reliable for long or Unicode
-  asset names.
+- Each asset's **QR** button opens a printable government-property tag. New tags
+  encode a public verification URL (`/asset.html?id=...`) instead of exposing
+  asset data directly. Scanning with any phone camera or Google scanner opens a
+  read-only page showing the asset ID, equipment, brand, model, category,
+  assigned location, acquisition date, and status.
+- The public page deliberately hides custodian, serial number, acquisition cost,
+  remarks, last scanned location, timestamps, coordinates, and scan history.
+- The in-app scanner accepts the new URL, older JSON tags, and a plain asset ID.
+  Reprint older tags if you want normal phone cameras to open the public page.
+- Set `PUBLIC_BASE_URL` in `.env` to a stable public domain for printed tags. If
+  omitted, the current page origin is used; when generating tags from
+  `localhost`, open the app through the public HTTPS link first (the QR modal
+  warns about this).
 - **Download QR** saves the tag as a 456×586 PNG with a banner and asset label.
   On phones it opens the Share/Save sheet when supported; otherwise it
   downloads `QR_<asset-id>.png`. The download button stays visible while the
@@ -379,8 +387,9 @@ Default Project/
   - On a valid tag, the **Asset detected** banner shows the office and the
     location accuracy, and **View Asset Details** becomes active.
   - If the camera cannot start, the viewfinder shows **Scanner unavailable**.
-  - A full JSON payload or just the asset ID works; the app resolves the
-    remaining details from its own records.
+  - A public verification URL, a full JSON payload, or just the asset ID works;
+    the app extracts the asset ID and resolves the remaining details from its
+    own records.
 - Browsers only allow camera access on `localhost` or HTTPS. If the camera
   cannot start, the scanner shows **Scanner unavailable**; put the server
   behind HTTPS for LAN scanning.
@@ -731,6 +740,8 @@ require `Authorization: Bearer <token>`.
 | PUT | `/api/state` | Save state keys (`{"updates":{...}}`) |
 | POST | `/api/state/reset` | Wipe state (GSO-OIC, `{"confirm":"RESET"}`) |
 | GET | `/api/assets` | Flattened asset list (`q`, `status`, `dept`, `limit`, `offset`) |
+| GET | `/api/assets/next-id` | Globally unique next asset ID for a type prefix |
+| GET | `/api/public/assets/{id}` | Public read-only verification data (safe fields only) |
 | GET | `/api/assets/{id}` | Asset detail with repairs/transfers/borrows |
 | PATCH | `/api/assets/{id}` | Update status, location, amount, date, remarks, brand, model |
 | POST | `/api/officehead/assets` | Add an asset for a custodian in the Office Head's office |

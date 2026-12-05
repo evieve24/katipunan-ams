@@ -31,6 +31,21 @@ const officeData = {
 
 const staffData = {};
 
+// Public base URL used inside printable QR tags. The server can set this to a
+// stable domain; otherwise the current page origin is used.
+(function loadPublicQrConfig(){
+  try{
+    fetch('/api/config',{cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(data){
+        if(data&&data.publicBaseUrl){
+          window.KAT_PUBLIC_BASE_URL=String(data.publicBaseUrl).replace(/\/+$/,'');
+        }
+      })
+      .catch(function(){});
+  }catch(e){}
+})();
+
 // ══════════════════════════════════════════════════════════
 // STATE
 // ══════════════════════════════════════════════════════════
@@ -1262,10 +1277,10 @@ async function onQRScanSuccess(decodedText){
   try{
     const readOnlyScan=!!(curRole&&curRole()&&curRole().perm==='inspector');
     const scanLoc=await getScanLocation();   // geolocation captured at the moment of the scan
-    let data;
-    try{data=JSON.parse(decodedText);}
-    catch{data={id:String(decodedText||'').trim()};}
-    if(!data.id&&data.assetId)data.id=data.assetId;
+    let data={};
+    try{const parsed=JSON.parse(decodedText);if(parsed&&typeof parsed==='object')data=parsed;}catch(e){}
+    const scannedId=scannedAssetIdFromRaw(decodedText);
+    if(scannedId)data.id=scannedId;
     const found=katFindAsset(data.id);
     if(found.eq){
       data.name=found.eq.name||data.name;
@@ -2579,6 +2594,45 @@ function renderSearchResults(results,query,equipmentMatches){
 // QR CODE
 // ══════════════════════════════════════════════════════════
 // ── QR HELPERS ──────────────────────────────────────────────
+function publicAssetBaseUrl(){
+  const configured=String((window.KAT_PUBLIC_BASE_URL||'')).trim().replace(/\/+$/,'');
+  if(configured)return configured;
+  if(location.protocol==='http:'||location.protocol==='https:')return location.origin.replace(/\/+$/,'');
+  return '';
+}
+function publicAssetUrl(eqId){
+  const base=publicAssetBaseUrl();
+  if(!base)return '';
+  return base+'/asset.html?id='+encodeURIComponent(eqId);
+}
+function publicBaseIsLocal(){
+  try{
+    const url=new URL(publicAssetBaseUrl());
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(url.hostname);
+  }catch(e){return false;}
+}
+function scannedAssetIdFromRaw(raw){
+  const text=String(raw||'').trim();
+  if(!text)return '';
+  if(/^https?:\/\//i.test(text)){
+    try{
+      const url=new URL(text);
+      const queryId=url.searchParams.get('id')||url.searchParams.get('assetId')||url.searchParams.get('asset');
+      if(queryId)return decodeURIComponent(queryId).trim();
+      const m=url.pathname.match(/\/asset(?:\.html)?\/?([^/]+)$/i);
+      if(m)return decodeURIComponent(m[1]).trim();
+    }catch(e){}
+  }
+  try{
+    const data=JSON.parse(text);
+    if(data&&typeof data==='object'){
+      const id=data.id||data.assetId||data.asset_id||data.assetID;
+      if(id)return String(id).trim();
+    }
+  }catch(e){}
+  return text;
+}
+
 // Generates QR onto a hidden canvas at fixed 300×300, returns a PNG data-URL
 function generateQRDataURL(text,size){
   size=size||300;
@@ -2635,6 +2689,20 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
     mapThumb.innerHTML=`<iframe src="https://maps.google.com/maps?q=${currentLocation.lat},${currentLocation.lng}&z=15&output=embed" allowfullscreen loading="lazy"></iframe>`;
   }else if(mapWrap){mapWrap.style.display='none';}
 
+  const publicNote=document.getElementById('qrPublicNote');
+  if(publicNote){
+    if(!publicAssetBaseUrl()){
+      publicNote.style.display='block';
+      publicNote.textContent='Public verification link unavailable in this environment.';
+    }else if(publicBaseIsLocal()){
+      publicNote.style.display='block';
+      publicNote.textContent='This tag links to localhost. Open the app through the public HTTPS link before printing tags so phones can open the verification page.';
+    }else{
+      publicNote.style.display='none';
+      publicNote.textContent='';
+    }
+  }
+
   // Find equipment record
   let eq=null,staff=null;
   for(const list of Object.values(staffData)){
@@ -2669,10 +2737,10 @@ function openQRModal(eqId,eqName,ownerName,serial,staffId){
     updateGSORecordsBadge();
   }
 
-  // Build a compact QR payload. The tag only needs asset identity; the app
-  // resolves the rest from its records when scanned. A full detail payload can
-  // overflow the QR library once spaces and Unicode are URL-encoded.
-  const payload=JSON.stringify({
+  // New tags open a public verification page. The in-app scanner also accepts
+  // the older JSON payload and a plain asset ID for compatibility.
+  const publicUrl=publicAssetUrl(eqId);
+  const payload=publicUrl||JSON.stringify({
     id:eqId,name:eqName,serial,
     brand:eq&&eq.brand?eq.brand:'',
     lgu:'LGU Katipunan'
@@ -6501,13 +6569,10 @@ async function onQRDecoded(rawText, options) {
     currentGeo = fmtLoc(_scanLoc);
     setText('gpsCoords', currentGeo); setText('detectedGeo', currentGeo);
     setText('auditGps', currentGeo); setText('scannedGpsCoords', currentGeo);
-    let data;
-    try{data=JSON.parse(rawText);}
-    catch{data={id:String(rawText||'').trim()};}
-    if(!data.id&&data.assetId)data.id=data.assetId;
-    if(!data.id&&data.asset_id)data.id=data.asset_id;
-    if(!data.id&&data.assetID)data.id=data.assetID;
-    data.id=String(data.id||'').trim();
+    let data={};
+    try{const parsed=JSON.parse(rawText);if(parsed&&typeof parsed==='object')data=parsed;}catch(e){}
+    const scannedId=scannedAssetIdFromRaw(rawText);
+    data.id=String(scannedId||data.id||'').trim();
     const found=katFindAsset(data.id);
     // If the local copy is stale, check the server before offering Add Asset.
     let serverAsset=null;

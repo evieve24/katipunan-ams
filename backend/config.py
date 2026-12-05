@@ -63,6 +63,9 @@ DB_NAME = os.environ.get("DB_NAME", "katipunan_ams")
 # Public OAuth client ID for optional Google Drive uploads.
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 
+# Optional stable public URL used inside printable QR tags.
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+
 ROLES = {
     "oic": "GSO-OIC",
     "inspector": "Inspectorate Personnel",
