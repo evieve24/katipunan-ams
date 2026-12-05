@@ -799,8 +799,10 @@ require `Authorization: Bearer <token>`.
   Its sub-label separates under-maintenance assets from other issues. The Borrow
   tile counts outstanding slips and shows the total slips in its sub-label.
 - Department → Office → Section hierarchy throughout the interface. The four
-  departments are Municipal, Operational, Social Services, and Utility; offices
-  belong to a department, and sections belong to an office.
+  built-in departments are Municipal, Operational, Social Services, and Utility;
+  offices belong to a department, and sections belong to an office. Additional
+  departments and offices created in Settings persist in shared state and appear
+  immediately under the selected department in the sidebar.
 - Offices, sections, personnel profiles, and equipment records.
 - Equipment master list with QR tag generation, photos, and status.
 - QR scanning (camera) plus location capture (geolocation).

@@ -370,7 +370,7 @@ function denyMsg(what){const r=curRole();showSyncToast('🔒 '+((r&&r.role)||'Yo
     if(isGSOLoggedIn&&curRole()&&(!was||true)&&isGSOLoggedIn)logAction('Logged in: '+curRole().name+' ('+curRole().role+')');else logAction('Failed login attempt: '+(un||''));};
 })();
 
-const BK_KEYS=/^mets_(staffdata|log|recycle|photos|borrows|repairs|transfers|updates|custom|global|hidden|pf|demo|slip)/;
+const BK_KEYS=/^mets_(staffdata|log|recycle|photos|borrows|repairs|transfers|updates|custom|global|hidden|pf|demo|slip|office)/;
 function bkStore(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BK_KEYS.test(k))o[k]=localStorage.getItem(k);}
   try{o.mets_staffdata=JSON.stringify(staffData);}catch(e){}return o;}
 function bkReadZipJson(file){

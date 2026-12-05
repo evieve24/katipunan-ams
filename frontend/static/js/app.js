@@ -217,6 +217,8 @@ const navGroupMap={
   social:{label:'Social Services Department',icon:'❤️',officeIds:['dswd','mswd','seniors','owwa']},
   utilities:{label:'Utility Department',icon:'💡',officeIds:['water','market','gso']}
 };
+const DEFAULT_NAV_KEYS=Object.keys(navGroupMap);
+const DEFAULT_OFFICE_IDS=new Set(Object.keys(officeData));
 let currentOGTab='municipal';
 function switchOGTab(tab,btn){
   currentOGTab=tab;
@@ -249,15 +251,9 @@ function renderOGList(){
 }
 
 function openAddNavOfficeModal(){
-  const groups=Object.entries(navGroupMap);
-  if(!groups.length){alert('No departments are available. Add a department first.');return;}
-  const defaultIndex=Math.max(0,groups.findIndex(([key])=>key===currentOGTab));
-  const menu=groups.map(([key,g],i)=>`${i+1}. ${g.label}`).join('\n');
-  const choice=prompt('Which department should the new office be added to?\n\n'+menu+'\n\nEnter the department number:',String(defaultIndex+1));
-  if(choice===null)return;
-  const index=parseInt(choice,10)-1;
-  if(!Number.isInteger(index)||index<0||index>=groups.length){alert('Please choose a valid department number.');return;}
-  const targetTab=groups[index][0],targetGroup=groups[index][1];
+  const targetTab=currentOGTab;
+  const targetGroup=navGroupMap[targetTab];
+  if(!targetGroup){alert('Select a department first.');return;}
   const name=prompt('Office name:');if(!name||!name.trim())return;
   let baseId=name.trim().toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')||'office';
   let cleanId=baseId,seq=2;
@@ -265,9 +261,10 @@ function openAddNavOfficeModal(){
   const icon=prompt('Icon (emoji):','🏢')||'🏢';
   officeData[cleanId]={name:name.trim(),icon,depts:[]};
   navGroupMap[targetTab].officeIds.push(cleanId);
+  persistOfficeGroupStore();
   currentOGTab=targetTab;
   switchOGTab(targetTab,document.getElementById('og-tab-'+targetTab));
-  rebuildNavSidebar();
+  rebuildNavSidebarFull();
   refreshDashboardCounts();
   logAction(`Added office: ${name} to ${targetGroup.label}`);
   showSyncToast(`✅ ${name} added to ${targetGroup.label}`);
@@ -278,8 +275,9 @@ function openEditNavOfficeModal(oid){
   const newIcon=prompt('Icon (emoji):',o.icon);if(newIcon===null)return;
   o.name=newName||o.name;
   o.icon=newIcon||o.icon;
+  persistOfficeGroupStore();
   renderOGList();
-  rebuildNavSidebar();
+  rebuildNavSidebarFull();
   refreshDashboardCounts();
   logAction(`Edited office: ${o.name}`);
   showSyncToast(`✏️ ${o.name} updated`);
@@ -288,8 +286,9 @@ function removeNavOffice(oid){
   const o=officeData[oid];if(!o)return;
   if(!confirm(`Remove "${o.name}" from the sidebar group? The office data is kept but it won't appear in the sidebar.`))return;
   navGroupMap[currentOGTab].officeIds=navGroupMap[currentOGTab].officeIds.filter(id=>id!==oid);
+  persistOfficeGroupStore();
   renderOGList();
-  rebuildNavSidebar();
+  rebuildNavSidebarFull();
   refreshDashboardCounts();
   logAction(`Removed office from sidebar: ${o.name}`);
   showSyncToast(`🗑 ${o.name} removed from sidebar`);
@@ -310,6 +309,47 @@ function rebuildNavSidebar(){
       const o=officeData[oid];if(!o)return'';
       return`<div class="nav-item" onclick="showOfficeDept('${oid}')"><span class="icon">${o.icon}</span><span class="label">${o.name}</span><span class="count">${o.depts.length}</span></div>`;
     }).filter(Boolean).join('');
+  });
+}
+
+// Keep custom departments and offices across reloads and devices.
+function readOfficeGroupStore(){
+  try{return JSON.parse(localStorage.getItem('mets_office_groups')||'{}')||{};}catch(e){return{};}
+}
+function persistOfficeGroupStore(){
+  const store={departments:{},offices:{},assignments:{}};
+  Object.entries(navGroupMap).forEach(([key,group])=>{
+    if(!DEFAULT_NAV_KEYS.includes(key)){
+      store.departments[key]={label:group.label,icon:group.icon};
+    }
+    const customIds=(group.officeIds||[]).filter(id=>!DEFAULT_OFFICE_IDS.has(id)&&officeData[id]);
+    if(customIds.length)store.assignments[key]=customIds;
+  });
+  Object.keys(officeData).forEach(id=>{
+    if(!DEFAULT_OFFICE_IDS.has(id)){
+      store.offices[id]={name:officeData[id].name,icon:officeData[id].icon};
+    }
+  });
+  try{localStorage.setItem('mets_office_groups',JSON.stringify(store));}catch(e){}
+}
+function applyStoredOfficeGroups(){
+  const store=readOfficeGroupStore();
+  Object.entries(store.departments||{}).forEach(([key,group])=>{
+    if(!navGroupMap[key]){
+      navGroupMap[key]={label:group.label||key,icon:group.icon||'🏢',officeIds:[]};
+    }
+  });
+  Object.entries(store.offices||{}).forEach(([id,office])=>{
+    if(!officeData[id]){
+      officeData[id]={name:office.name||id,icon:office.icon||'🏢',depts:[]};
+    }
+  });
+  Object.entries(store.assignments||{}).forEach(([key,ids])=>{
+    const group=navGroupMap[key];
+    if(!group)return;
+    (Array.isArray(ids)?ids:[]).forEach(id=>{
+      if(id&&officeData[id]&&!group.officeIds.includes(id))group.officeIds.push(id);
+    });
   });
 }
 
@@ -347,6 +387,7 @@ function addNewCategory(){
   navGroupMap[key]={label,icon,officeIds:[]};
   document.getElementById('newCatLabel').value='';
   document.getElementById('newCatIcon').value='';
+  persistOfficeGroupStore();
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
@@ -361,6 +402,7 @@ function renameCategoryPrompt(key){
   const newIcon=prompt('New icon (emoji):',g.icon||'🏢')||g.icon||'🏢';
   g.label=newLabel.trim();
   g.icon=newIcon.trim();
+  persistOfficeGroupStore();
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
@@ -373,6 +415,7 @@ function deleteCategoryConfirm(key){
   if(!confirm(`Delete department "${g.label}"? The offices inside will be removed from the sidebar (office data is kept).`))return;
   delete navGroupMap[key];
   if(currentOGTab===key) currentOGTab=Object.keys(navGroupMap)[0]||'';
+  persistOfficeGroupStore();
   renderCatMgrList();
   rebuildOGTabs();
   rebuildNavSidebarFull();
@@ -1711,7 +1754,9 @@ function applyOfficeChanges(){
     });
   });
 }
+applyStoredOfficeGroups();
 applyOfficeChanges();
+try{rebuildOGTabs();rebuildNavSidebarFull();}catch(e){}
 function renderMunicipalView(){
   const depts=window.adminOfficeDepts;
   document.getElementById('municipal-list-content').innerHTML=depts.map(d=>`
