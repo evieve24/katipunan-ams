@@ -731,6 +731,7 @@ window.resetPasswordCredentials=function(){
   function roleUI(){
     const u=me();if(!u)return;
     document.body.className=document.body.className.replace(/\brole-\w+/g,'').trim()+' role-'+u.perm;
+    try{if(typeof rebuildNavSidebarFull==='function')rebuildNavSidebarFull();}catch(e){}
     const o=myOffice();
     document.querySelectorAll('.nav-item[onclick]').forEach(n=>{
       const c=n.getAttribute('onclick')||'',m=c.match(/showOfficeDept\('(\w+)'\)/);let hide=null;

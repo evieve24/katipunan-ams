@@ -227,8 +227,10 @@ function switchOGTab(tab,btn){
   renderOGList();
 }
 function renderOGList(){
+  const container=document.getElementById('og-list');
+  if(!container)return;
   const group=navGroupMap[currentOGTab];
-  if(!group){document.getElementById('og-list').innerHTML='';return;}
+  if(!group){container.innerHTML='';return;}
   const rows=group.officeIds.map(oid=>{
     const o=officeData[oid];if(!o)return'';
     const cnt=o.depts.length;
@@ -246,12 +248,12 @@ function renderOGList(){
       </div>
     </div>`;
   }).filter(Boolean).join('');
-  document.getElementById('og-list').innerHTML=rows||
+  container.innerHTML=rows||
     '<div class="setting-row"><div class="setting-label" style="color:var(--text-light)">No offices in this group yet.</div></div>';
 }
 
-function openAddNavOfficeModal(){
-  const targetTab=currentOGTab;
+function openAddNavOfficeModal(source){
+  const targetTab=(source&&navGroupMap[source])?source:currentOGTab;
   const targetGroup=navGroupMap[targetTab];
   if(!targetGroup){alert('Select a department first.');return;}
   const name=prompt('Office name:');if(!name||!name.trim())return;
@@ -264,10 +266,25 @@ function openAddNavOfficeModal(){
   persistOfficeGroupStore();
   currentOGTab=targetTab;
   switchOGTab(targetTab,document.getElementById('og-tab-'+targetTab));
+  renderAddOfficeDeptOptions();
   rebuildNavSidebarFull();
   refreshDashboardCounts();
   logAction(`Added office: ${name} to ${targetGroup.label}`);
   showSyncToast(`✅ ${name} added to ${targetGroup.label}`);
+}
+function addOfficeFromSettings(){
+  const sel=document.getElementById('addOfficeDeptSelect');
+  openAddNavOfficeModal(sel&&sel.value?sel.value:currentOGTab);
+}
+function renderAddOfficeDeptOptions(){
+  const sel=document.getElementById('addOfficeDeptSelect');
+  if(!sel)return;
+  const previous=sel.value||currentOGTab;
+  sel.innerHTML=Object.entries(navGroupMap).map(([key,group])=>
+    `<option value="${key}">${group.icon||'🏢'} ${group.label}</option>`
+  ).join('');
+  if(navGroupMap[previous])sel.value=previous;
+  else if(navGroupMap[currentOGTab])sel.value=currentOGTab;
 }
 function openEditNavOfficeModal(oid){
   const o=officeData[oid];if(!o)return;
@@ -285,13 +302,32 @@ function openEditNavOfficeModal(oid){
 function removeNavOffice(oid){
   const o=officeData[oid];if(!o)return;
   if(!confirm(`Remove "${o.name}" from the sidebar group? The office data is kept but it won't appear in the sidebar.`))return;
-  navGroupMap[currentOGTab].officeIds=navGroupMap[currentOGTab].officeIds.filter(id=>id!==oid);
+  const groupKey=Object.keys(navGroupMap).find(key=>(navGroupMap[key].officeIds||[]).includes(oid))||currentOGTab;
+  if(!navGroupMap[groupKey])return;
+  navGroupMap[groupKey].officeIds=navGroupMap[groupKey].officeIds.filter(id=>id!==oid);
   persistOfficeGroupStore();
   renderOGList();
+  renderAddOfficeDeptOptions();
   rebuildNavSidebarFull();
   refreshDashboardCounts();
   logAction(`Removed office from sidebar: ${o.name}`);
   showSyncToast(`🗑 ${o.name} removed from sidebar`);
+}
+function officeNavItemHTML(oid){
+  const o=officeData[oid];if(!o)return'';
+  const count=(o.depts||[]).length;
+  const manageable=!!(typeof curRole==='function'&&curRole()&&curRole().perm==='oic');
+  const trailing=manageable
+    ?`<span class="nav-office-actions" onclick="event.stopPropagation()">
+        <button type="button" class="nav-office-btn" title="Edit office" aria-label="Edit office" onclick="openEditNavOfficeModal('${oid}')">✏️</button>
+        <button type="button" class="nav-office-btn danger" title="Remove office" aria-label="Remove office" onclick="removeNavOffice('${oid}')">🗑</button>
+      </span>`
+    :`<span class="count">${count}</span>`;
+  return`<div class="nav-item nav-office-item" onclick="showOfficeDept('${oid}')">
+    <span class="icon">${o.icon}</span>
+    <span class="label nav-office-label">${o.name}<small>${count} section${count!==1?'s':''}</small></span>
+    ${trailing}
+  </div>`;
 }
 function rebuildNavSidebar(){
   // Rebuild the sidebar nav groups dynamically
@@ -305,11 +341,9 @@ function rebuildNavSidebar(){
     const childrenEl=document.getElementById('navchildren-'+tab);
     if(!childrenEl)return;
     const ids=navGroupMap[tab].officeIds;
-    childrenEl.innerHTML=ids.map(oid=>{
-      const o=officeData[oid];if(!o)return'';
-      return`<div class="nav-item" onclick="showOfficeDept('${oid}')"><span class="icon">${o.icon}</span><span class="label">${o.name}</span><span class="count">${o.depts.length}</span></div>`;
-    }).filter(Boolean).join('');
+    childrenEl.innerHTML=ids.map(officeNavItemHTML).filter(Boolean).join('');
   });
+  renderAddOfficeDeptOptions();
 }
 
 // Keep custom departments and offices across reloads and devices.
@@ -425,20 +459,18 @@ function deleteCategoryConfirm(key){
 }
 function rebuildOGTabs(){
   const container=document.querySelector('#view-settings .og-tab-btn')?.parentElement;
-  if(!container)return;
+  if(!container){renderAddOfficeDeptOptions();return;}
   container.innerHTML=Object.entries(navGroupMap).map(([k,g])=>
     `<button class="og-tab-btn${currentOGTab===k?' active':''}" id="og-tab-${k}" onclick="switchOGTab('${k}',this)">${g.icon||'🏢'} ${g.label}</button>`
   ).join('');
+  renderAddOfficeDeptOptions();
 }
 function rebuildNavSidebarFull(){
   // Rebuild the entire sidebar nav groups section dynamically
   const sidebarNav=document.getElementById('sidebar-nav-groups');
   if(!sidebarNav){rebuildNavSidebar();return;}
   sidebarNav.innerHTML=Object.entries(navGroupMap).map(([k,g])=>{
-    const items=g.officeIds.map(oid=>{
-      const o=officeData[oid];if(!o)return'';
-      return`<div class="nav-item" onclick="showOfficeDept('${oid}')"><span class="icon">${o.icon}</span><span class="label">${o.name}</span><span class="count">${o.depts.length}</span></div>`;
-    }).filter(Boolean).join('');
+    const items=g.officeIds.map(officeNavItemHTML).filter(Boolean).join('');
     return`<div class="nav-group">
       <div class="nav-group-header${currentOGTab===k?' open':''}" onclick="toggleNavGroup(this)">
         <span style="font-size:0.9rem">${g.icon||'🏢'}</span>
@@ -449,6 +481,7 @@ function rebuildNavSidebarFull(){
     </div>`;
   }).join('');
   renderOGList();
+  renderAddOfficeDeptOptions();
 }
 
 // Pre-fill Settings admin profile inputs when settings is shown
@@ -461,6 +494,7 @@ function showSettings(){
     const activeBtn=document.getElementById('og-tab-'+currentOGTab);
     if(activeBtn)activeBtn.classList.add('active');
     renderOGList();
+    renderAddOfficeDeptOptions();
   },50);
   setTimeout(()=>{
     const sn=document.getElementById('adminEditName');if(sn)sn.value=localStorage.getItem('mets_admin_name')||'';

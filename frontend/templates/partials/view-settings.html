@@ -89,22 +89,16 @@
         <!-- OFFICE GROUPS MANAGEMENT CARD - square card matching other cards -->
         <div class="settings-card">
           <h3>🏛️ Department &amp; Office Management</h3>
-          <!-- Compact tab buttons -->
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;">
-            <button class="og-tab-btn active" id="og-tab-municipal"   onclick="switchOGTab('municipal',this)">🏢 Municipal</button>
-            <button class="og-tab-btn"        id="og-tab-operations"  onclick="switchOGTab('operations',this)">🚧 Operational</button>
-            <button class="og-tab-btn"        id="og-tab-social"      onclick="switchOGTab('social',this)">❤️ Social Services</button>
-            <button class="og-tab-btn"        id="og-tab-utilities"   onclick="switchOGTab('utilities',this)">💡 Utility</button>
-          </div>
-          <!-- Office list (scrollable) -->
-          <div id="og-list" style="max-height:140px;overflow-y:auto;margin-bottom:10px;"></div>
           <!-- Add Office row -->
           <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
             <div>
               <div class="setting-label">Add Office</div>
-              <div class="setting-sub">Add an office to the selected department</div>
+              <div class="setting-sub">Choose a department, then add its office</div>
             </div>
-            <button class="settings-btn" onclick="openAddNavOfficeModal()">＋ Add</button>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+              <select id="addOfficeDeptSelect" class="settings-input" style="width:170px;min-width:150px"></select>
+              <button class="settings-btn" onclick="addOfficeFromSettings()">＋ Add</button>
+            </div>
           </div>
           <!-- Category Management row -->
           <div class="setting-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
