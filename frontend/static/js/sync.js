@@ -195,7 +195,7 @@ function lcRender(){
   const ss=document.getElementById('lcStageSel');if(ss)ss.value=lcState.stage;
   document.getElementById('lcSummary').innerHTML=Object.keys(LC_STAGES).filter(k=>k!=='nodata').map(k=>
     `<div class="pf-stat" style="border-left-color:${LC_STAGES[k].color};cursor:pointer" onclick="lcSet('stage','${k}')"><div class="v" style="color:${LC_STAGES[k].color}">${c(k)}</div><div class="l">${LC_STAGES[k].label}</div><div class="s">${all.length?Math.round(c(k)/all.length*100):0}% of assets</div></div>`).join('');
-  el.innerHTML=rows.length?`<table class="pf-table" style="min-width:0"><thead><tr><th>Stage</th><th>Asset</th><th>Accountable</th><th>Acquired</th><th>Useful life</th><th>Remaining</th><th>Current condition</th><th>Repair history</th><th>Maintenance cost</th><th></th></tr></thead><tbody>`+
+  el.innerHTML=rows.length?`<table class="pf-table" style="min-width:0"><thead><tr><th>Stage</th><th>Asset</th><th>Accountable</th><th>Acquired</th><th>Useful life</th><th>Remaining</th><th>Current condition</th><th>Repair history</th><th>Maintenance cost</th><th>Action</th></tr></thead><tbody>`+
     rows.map((a,i)=>{
       return `<tr><td><span class="gso-chip ${LC_STAGES[a.stage].cls}">${LC_STAGES[a.stage].label}</span></td>
       <td><b>${pfEsc(a.eq.name)}</b><div class="pf-sub">${pfEsc(a.eq.id)} · ${pfEsc(a.eq.brand||'—')}${a.eq.model?' '+pfEsc(a.eq.model):''}</div></td><td>${pfEsc(a.owner)}</td>

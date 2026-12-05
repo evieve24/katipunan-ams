@@ -168,7 +168,7 @@ function pfRender(){
   // table
   if(!rows.length){el.innerHTML=`<div class="empty-state"><div class="es-icon">🛒</div><p>No assets match the current filters</p></div>`;}
   else el.innerHTML=`<table class="pf-table"><thead><tr>
-    <th>Priority</th><th>Asset</th><th>Accountable</th><th>Condition</th><th>Acquired</th><th>Useful life</th><th>Remaining life</th><th>Repairs</th><th>Score</th><th>Forecast</th><th>Est. cost</th><th></th></tr></thead><tbody>`+
+    <th>Priority</th><th>Asset</th><th>Accountable</th><th>Condition</th><th>Acquired</th><th>Useful life</th><th>Remaining life</th><th>Repairs</th><th>Score</th><th>Forecast</th><th>Est. cost</th><th>Action</th></tr></thead><tbody>`+
     rows.map((a,i)=>{
       const scol=a.p==='critical'?'#c0392b':a.p==='high'?'#b7791f':a.p==='medium'?'#2b5ca8':'#2d7d46';
       const stCls=a.st==='Serviceable'?'gso-chip-green':a.st==='Under Maintenance'?'gso-chip-blue':a.st==='Damaged'?'gso-chip-orange':'gso-chip-red';
