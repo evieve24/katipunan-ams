@@ -794,10 +794,10 @@ require `Authorization: Bearer <token>`.
 - Dashboard with live counts, charts, alerts, and activity log. Counts and the
   Records Summary refresh after every add, edit, delete, transfer, repair,
   borrow, return, restore, or personnel/section change. The Repairs tile counts
-  active repair records only while the asset remains Under Maintenance, and
-  shows the total repair records in its sub-label, so marking an asset
-  Serviceable immediately reduces the open count. The Borrow tile counts
-  outstanding slips and shows the total slips in its sub-label.
+  assets that are not Serviceable (under maintenance, damaged, unserviceable,
+  lost, or missing), so marking any asset Serviceable immediately reduces it.
+  Its sub-label separates under-maintenance assets from other issues. The Borrow
+  tile counts outstanding slips and shows the total slips in its sub-label.
 - Department → Office → Section hierarchy throughout the interface. The four
   departments are Municipal, Operational, Social Services, and Utility; offices
   belong to a department, and sections belong to an office.

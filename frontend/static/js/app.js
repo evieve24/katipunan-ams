@@ -1586,21 +1586,24 @@ function renderDashRecords(){
   const tr=dashStore('mets_transfers'),rp=dashStore('mets_repairs'),bw=dashStore('mets_borrows');
   const cnt=o=>Object.values(o).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0);
   const eqMap={};getAllEquipment().forEach(e=>eqMap[e.id]=e);
-  const repairs=Object.entries(rp).flatMap(([id,a])=>(Array.isArray(a)?a:[]).map(r=>({...r,eqId:id})));
-  const openRepairs=repairs.filter(r=>r&&r.status==='Under Maintenance'&&!r.completedAt&&eqMap[r.eqId]?.status==='Under Maintenance').length;
+  const eqList=Object.values(eqMap);
+  const maint=eqList.filter(e=>e.status==='Under Maintenance').length;
+  const needRepair=eqList.filter(e=>dashIsBad(e.status)).length;
+  const otherIssues=needRepair-maint;
+  const repairParts=[];
+  if(maint)repairParts.push(`${maint} under maintenance`);
+  if(otherIssues)repairParts.push(`${otherIssues} other issue${otherIssues===1?'':'s'}`);
+  const repairSub=repairParts.length?repairParts.join(' · '):'All assets serviceable';
   const borrows=Object.entries(bw).flatMap(([id,a])=>(Array.isArray(a)?a:[]).map(b=>({...b,eqId:id})));
   const overdue=borrows.filter(b=>getBorrowStatus(b)==='Overdue').length;
   const out=borrows.filter(b=>!b.returnedDate).length;
   const tile=(icon,label,n,sub,col,tab)=>`<div onclick="dashOpenRecords('${tab}')" style="cursor:pointer;border:1px solid var(--border);border-left:3px solid ${col};border-radius:10px;padding:10px 12px"><div style="font-size:1.35rem;font-weight:800;color:${col}">${n}</div><div style="font-size:0.74rem;font-weight:700;color:var(--text-dark)">${icon} ${label}</div><div class="pf-sub">${sub}</div></div>`;
-  const repairSub=openRepairs
-    ?`${openRepairs} open · ${repairs.length} total`
-    :`None open · ${repairs.length} total`;
   const borrowSub=overdue
     ?`${overdue} overdue · ${borrows.length} total`
     :(out?`${out} outstanding · ${borrows.length} total`:`None outstanding · ${borrows.length} total`);
   if(tiles)tiles.innerHTML=
     tile('🔄','Transfers',cnt(tr),'Total records','#2c5f8a','transfers')+
-    tile('🔧','Repairs',openRepairs,repairSub,openRepairs?'#b7791f':'#2d7d46','repairs')+
+    tile('🔧','Repairs',needRepair,repairSub,needRepair?'#b7791f':'#2d7d46','repairs')+
     tile('📤','Borrow',out,borrowSub,overdue?'#c0392b':'#2d7d46','borrows');
   if(!list)return;
   const ev=[];
