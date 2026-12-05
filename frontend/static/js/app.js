@@ -454,7 +454,18 @@ function renameCategoryPrompt(key){
 }
 function deleteCategoryConfirm(key){
   const g=navGroupMap[key];if(!g)return;
-  if(!confirm(`Delete department "${g.label}"? The offices inside will be removed from the sidebar (office data is kept).`))return;
+  if(!confirm(`Delete department "${g.label}"? Empty custom offices inside will also be deleted. Offices with sections or personnel are kept as unassigned.`))return;
+  const removedOffices=[];
+  (g.officeIds||[]).forEach(oid=>{
+    if(DEFAULT_OFFICE_IDS.has(oid))return;
+    const o=officeData[oid];if(!o)return;
+    const sections=(o.depts||[]).length;
+    const hasPersonnel=(o.depts||[]).some(d=>(staffData[d.id]||[]).length>0);
+    if(!sections&&!hasPersonnel){
+      delete officeData[oid];
+      removedOffices.push(o.name);
+    }
+  });
   delete navGroupMap[key];
   if(currentOGTab===key) currentOGTab=Object.keys(navGroupMap)[0]||'';
   persistOfficeGroupStore();
@@ -463,17 +474,20 @@ function deleteCategoryConfirm(key){
   rebuildNavSidebarFull();
   refreshDashboardCounts();
   logAction(`Deleted department: ${g.label}`);
-  showSyncToast(`🗑 Department "${g.label}" deleted`);
+  showSyncToast(`🗑 Department "${g.label}" deleted${removedOffices.length?` · ${removedOffices.length} empty office(s) removed`:''}`);
 }
 
 // ── OFFICE MANAGER ────────────────────────────────────────
 function openOfficeManagerModal(){
   const sel=document.getElementById('officeMgrDeptSelect');
   if(!sel)return;
+  const assigned=new Set();
+  Object.values(navGroupMap).forEach(group=>(group.officeIds||[]).forEach(id=>assigned.add(id)));
+  const orphans=Object.keys(officeData).filter(id=>!assigned.has(id));
   sel.innerHTML=Object.entries(navGroupMap).map(([key,group])=>
     `<option value="${key}">${group.icon||'🏢'} ${group.label}</option>`
-  ).join('');
-  const preferred=navGroupMap[currentOGTab]?currentOGTab:(Object.keys(navGroupMap)[0]||'');
+  ).join('')+(orphans.length?`<option value="__unassigned__">📦 Unassigned offices (${orphans.length})</option>`:'');
+  const preferred=orphans.length?'__unassigned__':(navGroupMap[currentOGTab]?currentOGTab:(Object.keys(navGroupMap)[0]||''));
   sel.value=preferred;
   const nameEl=document.getElementById('newOfficeName');
   const iconEl=document.getElementById('newOfficeIcon');
@@ -491,9 +505,19 @@ function renderOfficeMgrList(){
   const list=document.getElementById('officeMgrList');
   if(!sel||!list)return;
   const dept=sel.value;
-  const group=navGroupMap[dept];
-  if(!group){list.innerHTML='<div style="color:var(--text-light);font-size:0.8rem;">No department selected.</div>';return;}
-  const rows=(group.officeIds||[]).map(oid=>{
+  const addBox=document.getElementById('officeMgrAddBox');
+  if(addBox)addBox.style.display=dept==='__unassigned__'?'none':'';
+  let ids=[];
+  if(dept==='__unassigned__'){
+    const assigned=new Set();
+    Object.values(navGroupMap).forEach(group=>(group.officeIds||[]).forEach(id=>assigned.add(id)));
+    ids=Object.keys(officeData).filter(id=>!assigned.has(id));
+  }else{
+    const group=navGroupMap[dept];
+    if(!group){list.innerHTML='<div style="color:var(--text-light);font-size:0.8rem;">No department selected.</div>';return;}
+    ids=group.officeIds||[];
+  }
+  const rows=ids.map(oid=>{
     const o=officeData[oid];if(!o)return'';
     const count=(o.depts||[]).length;
     const deleteBtn=DEFAULT_OFFICE_IDS.has(oid)
@@ -509,7 +533,7 @@ function renderOfficeMgrList(){
       ${deleteBtn}
     </div>`;
   }).filter(Boolean).join('');
-  list.innerHTML=rows||'<div style="color:var(--text-light);font-size:0.8rem;">No offices in this department yet.</div>';
+  list.innerHTML=rows||`<div style="color:var(--text-light);font-size:0.8rem;">No ${dept==='__unassigned__'?'unassigned ':''}offices${dept==='__unassigned__'?'':' in this department'} yet.</div>`;
 }
 function addOfficeFromManager(){
   const sel=document.getElementById('officeMgrDeptSelect');

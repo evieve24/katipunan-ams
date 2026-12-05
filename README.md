@@ -802,7 +802,9 @@ require `Authorization: Bearer <token>`.
   built-in departments are Municipal, Operational, Social Services, and Utility;
   offices belong to a department, and sections belong to an office. Additional
   departments and offices persist in shared state. **Manage Offices** in Settings
-  opens a modal to add, rename, or delete offices by department, while **Manage
+  opens a modal to add, rename, or delete offices by department, and includes an
+  **Unassigned offices** list for cleanup. Deleting a department removes its
+  empty custom offices and keeps offices with data as unassigned. **Manage
   Departments** handles the department list. Offices appear as plain sidebar
   links under their department with a section count. Self-service Change Password
   was removed; passwords are managed through User Administration and Forgot
