@@ -593,7 +593,7 @@ window.resetPasswordCredentials=function(){
       +'<div style="font-size:1rem;font-weight:700;color:var(--gold);margin-bottom:4px">Create Account</div>'
       +'<div style="font-size:0.74rem;color:#8899bb;margin-bottom:6px">'+RN[perm]+'</div>'
       +'<div style="font-size:0.7rem;color:#a8b8d4;line-height:1.5;margin-bottom:12px">'
-      +(perm==='officehead'?'Sign up using the office you handle. The GSO-OIC must approve your account before you can sign in.':'The GSO-OIC must approve your account before you can sign in.')
+      +(perm==='officehead'?'Each office can have only one Municipal Office Head account. If the head has changed, ask the GSO-OIC to update the existing account instead of creating another. The GSO-OIC must approve the account before you can sign in.':'The GSO-OIC must approve your account before you can sign in.')
       +'</div>'
       +(perm==='officehead'?'<select id="suOffice" style="'+st+'">'+officeOpts()+'</select>':'')+'<input id="suName" placeholder="Full name" style="'+st+'"><input id="suUser" placeholder="Username" autocomplete="off" style="'+st+'">'
       +'<input id="suPw" type="password" placeholder="Password (min. 8 characters)" style="'+st+'"><input id="suPw2" type="password" placeholder="Confirm password" style="'+st+'">'

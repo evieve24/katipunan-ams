@@ -574,8 +574,21 @@ exact time, details, and a previous/updated field table.
 ## Office Head sign-up and access
 
 Municipal Office Head accounts must sign up from the login screen and select
-the office they handle. The account stays inactive until a GSO-OIC approves it
-under **User Administration**. When the Office Head signs in:
+the office they handle. Each office may have only one Office Head account.
+Sign-up and account creation are blocked when that office already has an
+Office Head account, whether active, pending, or disabled. The account stays
+inactive until a GSO-OIC approves it under **User Administration**.
+
+When a head retires or resigns, the GSO-OIC opens **User Administration** and
+uses **Replace / edit** on the existing Office Head account to update its name,
+username, password, and active status for the new head. Active sessions for the
+previous head are revoked when the account is changed. This keeps the office
+history and notifications with the correct office. The GSO-OIC is the only role
+that can update an Office Head account. Existing duplicate accounts created
+before this rule are flagged in User Administration; disable or delete the
+extras so only one account remains per office.
+
+When the Office Head signs in:
 
 - `/api/state` returns only that office's staff, assets, photos, repairs,
   borrows, transfers, recycle-bin items, updates, and activity log.

@@ -762,6 +762,14 @@ class Handler(BaseHTTPRequestHandler):
             if exists:
                 self._error(409, "That username is already taken")
                 return
+            if role == "officehead":
+                conflict = self._office_head_conflict(con, office)
+                if conflict:
+                    self._error(
+                        409,
+                        self._office_head_message(office, conflict["username"]),
+                    )
+                    return
             salt, digest = hash_password(password)
             con.execute(
                 "INSERT INTO users (username, password_salt, password_hash, name,"
@@ -2790,8 +2798,11 @@ class Handler(BaseHTTPRequestHandler):
             return None, "Full name is required"
         if role not in ROLES:
             return None, "Role must be one of: " + ", ".join(ROLES)
-        if role == "officehead" and not office:
-            return None, "Office is required for a Municipal Office Head"
+        if role == "officehead":
+            if not office:
+                return None, "Office is required for a Municipal Office Head"
+            if office not in OFFICE_LABELS:
+                return None, "Select a valid office for the Municipal Office Head"
         return {
             "username": username,
             "name": name,
@@ -2799,6 +2810,30 @@ class Handler(BaseHTTPRequestHandler):
             "office": office,
             "password": password,
         }, None
+
+    def _office_head_conflict(
+        self, con, office, exclude_id=None, active_only=False
+    ):
+        sql = (
+            "SELECT id, username FROM users"
+            " WHERE role = 'officehead' AND office = %s"
+        )
+        params: list = [office]
+        if exclude_id is not None:
+            sql += " AND id <> %s"
+            params.append(exclude_id)
+        if active_only:
+            sql += " AND active = 1"
+        sql += " ORDER BY id LIMIT 1"
+        return con.execute(sql, params).fetchone()
+
+    def _office_head_message(self, office, username="") -> str:
+        label = OFFICE_LABELS.get(office or "", office or "That office")
+        account = f" (@{username})" if username else ""
+        return (
+            f"{label} already has a Municipal Office Head account{account}. "
+            "The GSO-OIC must update that existing account for the new head."
+        )
 
     def _api_users_create(self, user) -> None:
         if not self._require_admin(user):
@@ -2818,6 +2853,18 @@ class Handler(BaseHTTPRequestHandler):
             if exists:
                 self._error(409, "That username is already taken")
                 return
+            if payload["role"] == "officehead":
+                conflict = self._office_head_conflict(
+                    con, payload["office"]
+                )
+                if conflict:
+                    self._error(
+                        409,
+                        self._office_head_message(
+                            payload["office"], conflict["username"]
+                        ),
+                    )
+                    return
             salt, digest = hash_password(payload["password"])
             cur = con.execute(
                 "INSERT INTO users (username, password_salt, password_hash, name, role, office, active, created_at)"
@@ -2867,6 +2914,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._error(404, "User not found")
                 return
             activated = "active" in body and bool(body["active"]) and not row["active"]
+            new_role = str(body.get("role", row["role"]) or "").strip()
+            new_office = str(body.get("office", row["office"]) or "").strip() or None
+            new_active = bool(body.get("active", row["active"]))
             fields = []
             params: list = []
             if "name" in body:
@@ -2876,6 +2926,23 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 fields.append("name = %s")
                 params.append(name)
+            if "username" in body:
+                username = str(body["username"]).strip()
+                if not re.fullmatch(r"[A-Za-z0-9._-]{3,32}", username):
+                    self._error(
+                        400,
+                        "Username must be 3-32 characters using letters, numbers, . _ or -",
+                    )
+                    return
+                exists = con.execute(
+                    "SELECT 1 FROM users WHERE username = %s AND id <> %s",
+                    (username, target_id),
+                ).fetchone()
+                if exists:
+                    self._error(409, "That username is already taken")
+                    return
+                fields.append("username = %s")
+                params.append(username)
             if "role" in body:
                 role = str(body["role"]).strip()
                 if role not in ROLES:
@@ -2886,6 +2953,45 @@ class Handler(BaseHTTPRequestHandler):
             if "office" in body:
                 fields.append("office = %s")
                 params.append(str(body["office"]).strip() or None)
+            if new_role == "officehead":
+                if new_office not in OFFICE_LABELS:
+                    self._error(
+                        400,
+                        "Select a valid office for the Municipal Office Head",
+                    )
+                    return
+                role_changed = (
+                    "role" in body and new_role != str(row["role"] or "")
+                )
+                office_changed = (
+                    "office" in body
+                    and (new_office or None) != (row["office"] or None)
+                )
+                if role_changed or office_changed:
+                    conflict = self._office_head_conflict(
+                        con, new_office, exclude_id=target_id
+                    )
+                    if conflict:
+                        self._error(
+                            409,
+                            self._office_head_message(
+                                new_office, conflict["username"]
+                            ),
+                        )
+                        return
+                if "active" in body and new_active:
+                    active_conflict = self._office_head_conflict(
+                        con, new_office, exclude_id=target_id, active_only=True
+                    )
+                    if active_conflict:
+                        label = OFFICE_LABELS.get(new_office, new_office)
+                        self._error(
+                            409,
+                            f"{label} already has an active Municipal Office"
+                            f" Head account (@{active_conflict['username']})."
+                            " Disable or delete that account first.",
+                        )
+                        return
             if "active" in body:
                 active = 1 if body["active"] else 0
                 if not active and row["id"] == user["id"]:
@@ -2921,9 +3027,13 @@ class Handler(BaseHTTPRequestHandler):
             if not fields:
                 self._error(400, "No supported fields supplied")
                 return
+            invalidate_sessions = any(
+                key in body
+                for key in ("name", "username", "role", "office", "active", "password")
+            )
             params.append(target_id)
             con.execute(f"UPDATE users SET {', '.join(fields)} WHERE id = %s", params)
-            if "password" in body:
+            if invalidate_sessions:
                 con.execute("DELETE FROM sessions WHERE user_id = %s", (target_id,))
             audit(
                 con,

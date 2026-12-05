@@ -5,6 +5,9 @@
   var token = '';
   var me = null;
   var $ = function (id) { return document.getElementById(id); };
+  var usersById = {};
+  var officeBaseOptions = [];
+  var assignedOfficeHeads = {};
 
   try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
 
@@ -62,21 +65,70 @@
     }).catch(function () {});
   }
 
+  function applyOfficeHeadState(users) {
+    assignedOfficeHeads = {};
+    var groups = {};
+    users.forEach(function (user) {
+      if (user.role !== 'officehead' || !user.office) return;
+      groups[user.office] = groups[user.office] || [];
+      groups[user.office].push(user);
+    });
+    Object.keys(groups).forEach(function (office) {
+      assignedOfficeHeads[office] = groups[office][0];
+    });
+    Array.prototype.forEach.call($('cOffice').options, function (option) {
+      if (!option.dataset.base) option.dataset.base = option.textContent;
+      var conflict = assignedOfficeHeads[option.value];
+      option.disabled = !!conflict;
+      option.textContent = option.dataset.base + (conflict ? ' — already assigned' : '');
+    });
+    var duplicates = Object.keys(groups).filter(function (office) {
+      return groups[office].length > 1;
+    });
+    var notice = $('officeHeadNotice');
+    if (!duplicates.length) {
+      notice.style.display = 'none';
+      notice.textContent = '';
+      return;
+    }
+    notice.style.display = 'block';
+    notice.innerHTML = '<b>⚠ Multiple Office Head accounts detected:</b> ' +
+      duplicates.map(function (office) {
+        return escapeHtml(groups[office][0].office_label || office) +
+          ' (' + groups[office].length + ' accounts)';
+      }).join(', ') +
+      '. Keep one active account and use <b>Disable</b> or <b>Delete</b> on the extras.';
+  }
+
   function loadUsers() {
     api('/api/users').then(function (data) {
       var body = $('usersBody');
+      usersById = {};
+      var headCounts = {};
+      data.users.forEach(function (user) {
+        usersById[user.id] = user;
+        if (user.role === 'officehead' && user.office) {
+          headCounts[user.office] = (headCounts[user.office] || 0) + 1;
+        }
+      });
+      applyOfficeHeadState(data.users);
       if (!data.users.length) {
         body.innerHTML = '<tr><td colspan="5" class="empty">No accounts yet</td></tr>';
         return;
       }
       body.innerHTML = data.users.map(function (user) {
         var isMe = me && user.id === me.id;
+        var duplicateHead =
+          user.role === 'officehead' &&
+          user.office &&
+          headCounts[user.office] > 1;
         return '<tr>' +
           '<td><b>' + escapeHtml(user.name) + '</b><div class="muted">@' + escapeHtml(user.username) + (isMe ? ' · you' : '') + '</div></td>' +
           '<td><span class="pill ' + roleClass(user.role) + '">' + escapeHtml(user.role_label) + '</span></td>' +
-          '<td>' + escapeHtml(user.office_label || '—') + '</td>' +
+          '<td>' + escapeHtml(user.office_label || '—') + (duplicateHead ? ' <span class="pill off">Duplicate</span>' : '') + '</td>' +
           '<td><span class="pill ' + (user.active ? 'on' : 'off') + '">' + (user.active ? 'Active' : 'Pending / disabled') + '</span>' + (user.password_reset_allowed ? ' <span class="pill on">Reset allowed</span>' : '') + '</td>' +
           '<td><div class="row-actions">' +
+            '<button class="btn small" data-action="edit" data-id="' + user.id + '">' + (user.role === 'officehead' ? 'Replace / edit' : 'Edit') + '</button>' +
             '<button class="btn small" data-action="password" data-id="' + user.id + '" data-name="' + escapeHtml(user.username) + '">Set password</button>' +
             '<button class="btn small" data-action="allow-reset" data-id="' + user.id + '" data-name="' + escapeHtml(user.username) + '" data-allowed="' + (user.password_reset_allowed ? '1' : '0') + '">' + (user.password_reset_allowed ? 'Revoke reset' : 'Allow reset') + '</button>' +
             (isMe ? '' : '<button class="btn small" data-action="toggle" data-id="' + user.id + '" data-active="' + (user.active ? '1' : '0') + '">' + (user.active ? 'Disable' : 'Enable') + '</button>') +
@@ -127,8 +179,60 @@
     });
   }
 
+  function initOfficeOptions() {
+    officeBaseOptions = Array.prototype.map.call($('cOffice').options, function (option) {
+      return { value: option.value, label: option.dataset.base || option.textContent };
+    });
+    $('eOffice').innerHTML = officeBaseOptions.map(function (option) {
+      return '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>';
+    }).join('');
+  }
+
+  function syncEditOfficeRow() {
+    $('eOfficeRow').style.display = $('eRole').value === 'officehead' ? '' : 'none';
+  }
+
+  function openEditUser(id) {
+    var user = usersById[id];
+    if (!user) return;
+    $('eId').value = user.id;
+    $('eName').value = user.name || '';
+    $('eUser').value = user.username || '';
+    $('eRole').value = user.role;
+    $('eOffice').value = user.office || 'mayors';
+    $('ePass').value = '';
+    $('eActive').checked = !!user.active;
+    $('eActive').disabled = !!(me && user.id === me.id);
+    $('editUserTitle').textContent = user.role === 'officehead'
+      ? 'Update Municipal Office Head'
+      : 'Edit account';
+    $('editUserHint').innerHTML = user.role === 'officehead'
+      ? 'Use this when the head retires or resigns. Change the name, username, and password to transfer this office account to the new head. The account keeps its office history and notifications.'
+      : '';
+    $('editUserMsg').className = 'msg';
+    $('editUserMsg').textContent = '';
+    syncEditOfficeRow();
+    $('editUserModal').classList.add('open');
+  }
+
+  function closeEditUser() {
+    $('editUserModal').classList.remove('open');
+  }
+
   $('cRole').addEventListener('change', function () {
-    $('officeRow').style.display = this.value === 'officehead' ? '' : 'none';
+    var isOfficeHead = this.value === 'officehead';
+    $('officeRow').style.display = isOfficeHead ? '' : 'none';
+    $('officeHeadCreateHint').style.display = isOfficeHead ? 'block' : 'none';
+  });
+
+  $('eRole').addEventListener('change', syncEditOfficeRow);
+  $('editUserClose').addEventListener('click', closeEditUser);
+  $('editUserCancel').addEventListener('click', closeEditUser);
+  $('editUserModal').addEventListener('click', function (event) {
+    if (event.target === this) closeEditUser();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeEditUser();
   });
 
   $('createForm').addEventListener('submit', function (event) {
@@ -143,6 +247,14 @@
       role: $('cRole').value,
       office: $('cRole').value === 'officehead' ? $('cOffice').value : null
     };
+    if (payload.role === 'officehead' && assignedOfficeHeads[payload.office]) {
+      var existing = assignedOfficeHeads[payload.office];
+      msg.className = 'msg err';
+      msg.textContent = (existing.office_label || payload.office) +
+        ' already has a Municipal Office Head account (@' + existing.username +
+        '). Use Replace / edit on that account for the new head.';
+      return;
+    }
     var btn = $('createBtn');
     btn.disabled = true;
     api('/api/users', {
@@ -155,6 +267,7 @@
       $('createForm').reset();
       $('cRole').value = 'gsostaff';
       $('officeRow').style.display = 'none';
+      $('officeHeadCreateHint').style.display = 'none';
       loadUsers();
       loadStats();
       loadAudit();
@@ -170,7 +283,9 @@
     if (!button) return;
     var action = button.dataset.action;
     var id = button.dataset.id;
-    if (action === 'password') {
+    if (action === 'edit') {
+      openEditUser(Number(id));
+    } else if (action === 'password') {
       var newPassword = prompt('New password for @' + button.dataset.name + ' (at least 8 characters):');
       if (!newPassword) return;
       api('/api/users/' + id, {
@@ -204,6 +319,44 @@
         .then(function () { toast('Account deleted'); loadUsers(); loadStats(); loadAudit(); })
         .catch(function (err) { toast(err.message, true); });
     }
+  });
+
+  $('editUserForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var id = Number($('eId').value);
+    var msg = $('editUserMsg');
+    var role = $('eRole').value;
+    msg.className = 'msg';
+    msg.textContent = '';
+    var payload = {
+      name: $('eName').value.trim(),
+      username: $('eUser').value.trim(),
+      role: role,
+      office: role === 'officehead' ? $('eOffice').value : null,
+      active: $('eActive').checked
+    };
+    var password = $('ePass').value;
+    if (password) payload.password = password;
+    var btn = $('editUserSave');
+    btn.disabled = true;
+    api('/api/users/' + id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (data) {
+      closeEditUser();
+      toast(
+        data.user.role === 'officehead'
+          ? 'Office Head account updated'
+          : 'Account updated'
+      );
+      loadUsers();
+      loadStats();
+      loadAudit();
+    }).catch(function (err) {
+      msg.className = 'msg err';
+      msg.textContent = err.message;
+    }).then(function () { btn.disabled = false; });
   });
 
   $('refreshAudit').addEventListener('click', loadAudit);
@@ -263,5 +416,6 @@
   });
 
   $('logoutBtn').addEventListener('click', function () { signOut(false); });
+  initOfficeOptions();
   loadSession();
 })();

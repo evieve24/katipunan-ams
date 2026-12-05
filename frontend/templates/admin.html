@@ -41,6 +41,7 @@
           <h3>User accounts</h3>
           <span class="muted" id="userCount">—</span>
         </div>
+        <div class="notice warn" id="officeHeadNotice" style="display:none"></div>
         <div class="table-scroll">
           <table>
             <thead><tr><th>User</th><th>Role</th><th>Office</th><th>Status</th><th>Actions</th></tr></thead>
@@ -92,8 +93,14 @@
                 <option value="owwa">OWWA</option>
                 <option value="water">Water System</option>
                 <option value="market">Market Office</option>
+                <option value="municipal">Admin Office</option>
                 <option value="gso" selected>General Services Office</option>
               </select>
+            </div>
+            <div class="hint" id="officeHeadCreateHint" style="display:none;margin-bottom:11px">
+              Each office can have only one Municipal Office Head account. If
+              the head retires or resigns, use <b>Replace / edit</b> on the
+              existing account instead of creating another one.
             </div>
             <button class="btn gold" type="submit" id="createBtn" style="width:100%;justify-content:center">Create account</button>
             <div class="msg" id="createMsg"></div>
@@ -114,6 +121,39 @@
         </div>
       </div>
     </aside>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editUserModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="editUserTitle">Edit account</h3>
+      <button type="button" class="btn small" id="editUserClose" aria-label="Close">✕</button>
+    </div>
+    <div class="hint" id="editUserHint" style="margin-bottom:12px"></div>
+    <form id="editUserForm">
+      <input type="hidden" id="eId">
+      <div class="form-row"><label for="eName">Full name</label><input id="eName" required></div>
+      <div class="form-row"><label for="eUser">Username</label><input id="eUser" autocomplete="off" required></div>
+      <div class="form-row"><label for="eRole">Role</label>
+        <select id="eRole">
+          <option value="oic">GSO-OIC (administrator)</option>
+          <option value="inspector">Inspectorate Personnel</option>
+          <option value="gsostaff">GSO Office Personnel</option>
+          <option value="officehead">Municipal Office Head</option>
+        </select>
+      </div>
+      <div class="form-row" id="eOfficeRow" style="display:none"><label for="eOffice">Office</label>
+        <select id="eOffice"></select>
+      </div>
+      <div class="form-row"><label for="ePass">New password (optional)</label><input id="ePass" type="password" placeholder="Leave blank to keep the current password"></div>
+      <label class="check-row"><input type="checkbox" id="eActive"> Account is active</label>
+      <div class="msg" id="editUserMsg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="editUserCancel">Cancel</button>
+        <button type="submit" class="btn gold" id="editUserSave">Save changes</button>
+      </div>
+    </form>
   </div>
 </div>
 
