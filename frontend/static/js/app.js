@@ -6162,14 +6162,18 @@ function saveUpdate() {
   setText('succ-remarks', remarks || '—');
   const successPhotoRow=document.getElementById('succ-photo-row');
   const successPhoto=document.getElementById('succ-photo');
+  const successPhotoEmpty=document.getElementById('succ-photo-empty');
   if (successPhotoRow && successPhoto){
     if (photo){
       successPhoto.src=photo;
-      successPhotoRow.style.display='flex';
+      successPhoto.style.display='block';
+      if(successPhotoEmpty)successPhotoEmpty.style.display='none';
     }else{
       successPhoto.removeAttribute('src');
-      successPhotoRow.style.display='none';
+      successPhoto.style.display='none';
+      if(successPhotoEmpty)successPhotoEmpty.style.display='inline';
     }
+    successPhotoRow.style.display='flex';
   }
   const si=document.getElementById('successIcon'), st=document.getElementById('successTitle');
   if (isMismatch){

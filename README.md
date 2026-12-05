@@ -193,7 +193,7 @@ tables. Default login accounts are seeded by the Python server on first start.
 | `admin` | `Katipunan@2026` | GSO-OIC | Full system + user administration |
 | `inspector` | `Inspector@2026` | Inspectorate Personnel | View-only assets/inventory, read-only QR scanning, life cycle, maintenance report, notifications, sync |
 | `gsostaff` | `GSOStaff@2026` | GSO Office Personnel | Manage assets/inventory, QR scanning, borrow, lifecycle, forecasting, backup, notifications, sync, add/edit office sections, and add personnel |
-| `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped assets, personnel, sections, repairs, QR tags/scanning, life cycle, maintenance report, activity log, notifications, sync |
+| `officehead` | `OfficeHead@2026` | Municipal Office Head | Office-scoped assets, personnel, sections, repairs, QR scanning, life cycle, maintenance report, activity log, notifications, sync; can add assets and scan/view details, but cannot edit existing asset information or status |
 
 > **Change these passwords before deployment.** The GSO-OIC can create,
 > disable, delete, and reset accounts from **User administration**, or allow a
@@ -603,12 +603,13 @@ When the Office Head signs in:
 - New notifications are created for every active Office Head assigned to the
   affected office. If an office has no active Office Head account, the GSO-OIC,
   Inspectorate, and GSO Staff representatives still receive the transaction.
-- Inside their own office, an Office Head can add and edit assets for a
-  custodian, add and edit personnel and photos, add office sections, record
-  repairs, scan QR codes, and view the maintenance report and activity log.
-  These operations use dedicated server routes. Deleting personnel, sections,
-  or assets, reports, forecasting, borrow, and backup remain unavailable. Their
-  scoped local copy is never uploaded over the full shared state.
+- Inside their own office, an Office Head can add new assets for a custodian,
+  add and edit personnel and photos, add office sections, record repairs, scan
+  QR codes, and view the maintenance report and activity log. Existing asset
+  information and status cannot be edited by an Office Head; those changes use
+  GSO routes. Deleting personnel, sections, or assets, reports, forecasting,
+  borrow, and backup remain unavailable. Their scoped local copy is never
+  uploaded over the full shared state.
 
 The seeded `officehead` account is a Mayor's Office demo account and follows
 the same Mayor's Office restriction.
@@ -824,11 +825,12 @@ require `Authorization: Bearer <token>`.
   Their Settings entry is limited to the Backup panel.
 - Municipal Office Heads are limited to office-scoped asset management, QR
   tags and scanning, asset life cycle monitoring, the maintenance asset report,
-  activity log, notifications, and sync. They may scan and view asset details,
-  add/edit personnel and photos, add sections, and record repairs inside their
-  office, but they cannot update asset status; status changes remain with the
-  GSO. Reports, procurement forecasting, borrow, deleting personnel or
-  sections, and backup are not available.
+  activity log, notifications, and sync. They may add new assets, scan and view
+  asset details, add/edit personnel and photos, add sections, and record
+  repairs inside their office. They cannot edit existing asset information or
+  update asset status; those changes remain with the GSO. Reports, procurement
+  forecasting, borrow, deleting personnel or sections, and backup are not
+  available.
 - Inspectorate Personnel are strictly view-only: asset and inventory views,
   read-only QR scanning to view asset details, asset life cycle monitoring,
   maintenance asset report, notifications, and sync status. They cannot update

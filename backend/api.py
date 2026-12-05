@@ -1566,6 +1566,9 @@ class Handler(BaseHTTPRequestHandler):
         if action not in ("add", "edit"):
             self._error(400, "Action must be add or edit")
             return
+        if action == "edit":
+            self._error(403, "Only the GSO-OIC can update asset information")
+            return
         dept = str(body.get("dept") or "").strip()
         staff_id = str(body.get("staffId") or "").strip()
         asset_id = str(raw_asset.get("id") or "").strip()
