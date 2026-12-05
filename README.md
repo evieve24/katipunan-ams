@@ -229,7 +229,7 @@ Default Project/
 │   │   ├── partials/         # One HTML source file per page section/modal
 │   │   ├── index.html        # Generated single-page UI (served by the app)
 │   │   ├── login.html       # Optional standalone sign-in page
-│   │   └── admin.html       # User administration / audit / backups
+│   │   └── admin.html       # User administration
 │   └── static/
 │       ├── manifest.json    # PWA install metadata
 │       ├── sw.js            # Service worker (API calls are never cached)
@@ -290,7 +290,7 @@ Default Project/
 | `backend/data/katipunan.db` | Legacy SQLite database, kept as a backup after the migration. |
 | `frontend/templates/index.html` | Generated application markup assembled from `index.layout.html` and `partials/`. |
 | `frontend/templates/login.html` | Optional standalone sign-in page; the main app signs in from its landing screen. |
-| `frontend/templates/admin.html` | User administration, audit log, backup/restore (GSO-OIC only). |
+| `frontend/templates/admin.html` | User administration and account management (GSO-OIC only). |
 | `frontend/static/css/app.css` | All application styles, themes, print styles, and responsive rules. |
 | `frontend/static/js/app.js` | v71 core: data model, dashboard, assets, personnel, reports, and UI logic. |
 | `frontend/static/js/bootstrap.js` | Server session bootstrap, state hydration, and write-through autosave. |
@@ -692,10 +692,10 @@ can be dropped or recreated without affecting the system.
   & 'C:\xampp\mysql\bin\mysqldump.exe' -u root katipunan_ams > katipunan_ams.sql
   ```
 
-- Back up from the app too: sign in as GSO-OIC and open **User administration →
-  Backup & restore → Download backup**.
-- Restore a JSON backup with **Choose file** on the same page. Choose OK to
-  replace everything, or Cancel to merge keys.
+- Back up from the app too: sign in as GSO-OIC and use **Settings → Google Drive
+  backup**, or request a full JSON server snapshot from `GET /api/export` with a
+  bearer token.
+- Restore a JSON snapshot with `POST /api/import` (`{"state": ..., "replace": true}`).
 - Reset all server state (GSO-OIC only):
   `POST /api/state/reset` with body `{"confirm":"RESET"}` and a bearer token.
 

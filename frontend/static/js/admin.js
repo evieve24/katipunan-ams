@@ -6,8 +6,29 @@
   var me = null;
   var $ = function (id) { return document.getElementById(id); };
   var usersById = {};
-  var officeBaseOptions = [];
-  var assignedOfficeHeads = {};
+  var officeBaseOptions = [
+    { value: 'mayors', label: "Mayor's Office" },
+    { value: 'budget', label: 'Budget Office' },
+    { value: 'mpc', label: 'Municipal Planning & Development Office' },
+    { value: 'accounting', label: 'Accounting Office' },
+    { value: 'treasury', label: "Treasurer's Office" },
+    { value: 'engineering', label: 'Engineering Office' },
+    { value: 'assessor', label: "Assessor's Office" },
+    { value: 'civilreg', label: 'Civil Registrar' },
+    { value: 'rhu', label: 'Rural Health Unit (RHU)' },
+    { value: 'bfp', label: 'Bureau of Fire Protection' },
+    { value: 'pnp', label: 'PNP Office' },
+    { value: 'motorpool', label: 'Motorpool' },
+    { value: 'ldrrmo', label: 'LDRRMO' },
+    { value: 'dswd', label: 'DSWD' },
+    { value: 'mswd', label: 'MSWD' },
+    { value: 'seniors', label: 'Senior Citizens Office' },
+    { value: 'owwa', label: 'OWWA' },
+    { value: 'water', label: 'Water System' },
+    { value: 'market', label: 'Market Office' },
+    { value: 'municipal', label: 'Admin Office' },
+    { value: 'gso', label: 'General Services Office' }
+  ];
 
   try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
 
@@ -66,21 +87,11 @@
   }
 
   function applyOfficeHeadState(users) {
-    assignedOfficeHeads = {};
     var groups = {};
     users.forEach(function (user) {
       if (user.role !== 'officehead' || !user.office) return;
       groups[user.office] = groups[user.office] || [];
       groups[user.office].push(user);
-    });
-    Object.keys(groups).forEach(function (office) {
-      assignedOfficeHeads[office] = groups[office][0];
-    });
-    Array.prototype.forEach.call($('cOffice').options, function (option) {
-      if (!option.dataset.base) option.dataset.base = option.textContent;
-      var conflict = assignedOfficeHeads[option.value];
-      option.disabled = !!conflict;
-      option.textContent = option.dataset.base + (conflict ? ' — already assigned' : '');
     });
     var duplicates = Object.keys(groups).filter(function (office) {
       return groups[office].length > 1;
@@ -140,22 +151,6 @@
     }).catch(function (err) { toast(err.message, true); });
   }
 
-  function loadAudit() {
-    api('/api/audit?limit=80').then(function (data) {
-      var list = $('auditList');
-      if (!data.items.length) {
-        list.innerHTML = '<div class="empty">No server activity yet</div>';
-        return;
-      }
-      list.innerHTML = data.items.map(function (item) {
-        return '<div class="audit-item"><b>' + escapeHtml(item.action.replace(/_/g, ' ')) + '</b>' +
-          (item.detail ? ' · ' + escapeHtml(item.detail) : '') +
-          '<div class="audit-meta">' + escapeHtml(item.username || 'anonymous') + ' · ' +
-          escapeHtml(new Date(item.at).toLocaleString('en-PH')) + '</div></div>';
-      }).join('');
-    }).catch(function (err) { toast(err.message, true); });
-  }
-
   function loadSession() {
     if (!token) { location.replace('login.html'); return; }
     api('/api/auth/me').then(function (data) {
@@ -170,7 +165,6 @@
       }
       loadStats();
       loadUsers();
-      loadAudit();
     }).catch(function (err) {
       if (err.message !== 'Session expired') {
         $('heroUser').textContent = 'Cannot reach the backend: ' + err.message;
@@ -180,9 +174,6 @@
   }
 
   function initOfficeOptions() {
-    officeBaseOptions = Array.prototype.map.call($('cOffice').options, function (option) {
-      return { value: option.value, label: option.dataset.base || option.textContent };
-    });
     $('eOffice').innerHTML = officeBaseOptions.map(function (option) {
       return '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>';
     }).join('');
@@ -219,12 +210,6 @@
     $('editUserModal').classList.remove('open');
   }
 
-  $('cRole').addEventListener('change', function () {
-    var isOfficeHead = this.value === 'officehead';
-    $('officeRow').style.display = isOfficeHead ? '' : 'none';
-    $('officeHeadCreateHint').style.display = isOfficeHead ? 'block' : 'none';
-  });
-
   $('eRole').addEventListener('change', syncEditOfficeRow);
   $('editUserClose').addEventListener('click', closeEditUser);
   $('editUserCancel').addEventListener('click', closeEditUser);
@@ -233,49 +218,6 @@
   });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') closeEditUser();
-  });
-
-  $('createForm').addEventListener('submit', function (event) {
-    event.preventDefault();
-    var msg = $('createMsg');
-    msg.className = 'msg';
-    msg.textContent = '';
-    var payload = {
-      name: $('cName').value.trim(),
-      username: $('cUser').value.trim(),
-      password: $('cPass').value,
-      role: $('cRole').value,
-      office: $('cRole').value === 'officehead' ? $('cOffice').value : null
-    };
-    if (payload.role === 'officehead' && assignedOfficeHeads[payload.office]) {
-      var existing = assignedOfficeHeads[payload.office];
-      msg.className = 'msg err';
-      msg.textContent = (existing.office_label || payload.office) +
-        ' already has a Municipal Office Head account (@' + existing.username +
-        '). Use Replace / edit on that account for the new head.';
-      return;
-    }
-    var btn = $('createBtn');
-    btn.disabled = true;
-    api('/api/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (data) {
-      msg.className = 'msg ok';
-      msg.textContent = 'Account created for ' + data.user.name + '.';
-      $('createForm').reset();
-      $('cRole').value = 'gsostaff';
-      $('officeRow').style.display = 'none';
-      $('officeHeadCreateHint').style.display = 'none';
-      loadUsers();
-      loadStats();
-      loadAudit();
-      toast('Account created');
-    }).catch(function (err) {
-      msg.className = 'msg err';
-      msg.textContent = err.message;
-    }).then(function () { btn.disabled = false; });
   });
 
   $('usersBody').addEventListener('click', function (event) {
@@ -292,7 +234,7 @@
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: newPassword })
-      }).then(function () { toast('Password updated'); loadUsers(); loadAudit(); })
+      }).then(function () { toast('Password updated'); loadUsers(); })
         .catch(function (err) { toast(err.message, true); });
     } else if (action === 'allow-reset') {
       var allowReset = button.dataset.allowed !== '1';
@@ -303,7 +245,6 @@
       }).then(function () {
         toast(allowReset ? 'Password reset allowed for @' + button.dataset.name : 'Password reset permission removed');
         loadUsers();
-        loadAudit();
       }).catch(function (err) { toast(err.message, true); });
     } else if (action === 'toggle') {
       var nextActive = button.dataset.active !== '1';
@@ -311,12 +252,12 @@
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: nextActive })
-      }).then(function () { toast(nextActive ? 'Account enabled' : 'Account disabled'); loadUsers(); loadAudit(); })
+      }).then(function () { toast(nextActive ? 'Account enabled' : 'Account disabled'); loadUsers(); })
         .catch(function (err) { toast(err.message, true); });
     } else if (action === 'delete') {
       if (!confirm('Delete the account @' + button.dataset.name + '?\n\nThis cannot be undone.')) return;
       api('/api/users/' + id, { method: 'DELETE' })
-        .then(function () { toast('Account deleted'); loadUsers(); loadStats(); loadAudit(); })
+        .then(function () { toast('Account deleted'); loadUsers(); loadStats(); })
         .catch(function (err) { toast(err.message, true); });
     }
   });
@@ -352,67 +293,10 @@
       );
       loadUsers();
       loadStats();
-      loadAudit();
     }).catch(function (err) {
       msg.className = 'msg err';
       msg.textContent = err.message;
     }).then(function () { btn.disabled = false; });
-  });
-
-  $('refreshAudit').addEventListener('click', loadAudit);
-
-  $('exportBtn').addEventListener('click', function () {
-    fetch('/api/export', { headers: { Authorization: 'Bearer ' + token } })
-      .then(function (response) {
-        if (!response.ok) throw new Error('Export failed (HTTP ' + response.status + ')');
-        return response.blob();
-      })
-      .then(function (blob) {
-        var url = URL.createObjectURL(blob);
-        var link = document.createElement('a');
-        link.href = url;
-        link.download = 'katipunan-ams-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        $('backupMsg').className = 'msg ok';
-        $('backupMsg').textContent = 'Backup downloaded.';
-        loadAudit();
-      })
-      .catch(function (err) {
-        $('backupMsg').className = 'msg err';
-        $('backupMsg').textContent = err.message;
-      });
-  });
-
-  $('importFile').addEventListener('change', function () {
-    var file = this.files && this.files[0];
-    if (!file) return;
-    var replace = confirm('Replace all server state with this backup?\n\nOK = replace everything\nCancel = merge/overwrite matching keys only');
-    var reader = new FileReader();
-    reader.onload = function () {
-      var payload;
-      try { payload = JSON.parse(reader.result); } catch (e) {
-        $('backupMsg').className = 'msg err';
-        $('backupMsg').textContent = 'That file is not valid JSON.';
-        return;
-      }
-      api('/api/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state: payload.state || payload, replace: replace })
-      }).then(function (data) {
-        $('backupMsg').className = 'msg ok';
-        $('backupMsg').textContent = 'Imported ' + data.imported + ' state keys.';
-        loadStats(); loadAudit();
-      }).catch(function (err) {
-        $('backupMsg').className = 'msg err';
-        $('backupMsg').textContent = err.message;
-      });
-      $('importFile').value = '';
-    };
-    reader.readAsText(file);
   });
 
   $('logoutBtn').addEventListener('click', function () { signOut(false); });

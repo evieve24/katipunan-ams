@@ -30,8 +30,6 @@
   .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
   .stat .n{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--navy)}
   .stat .l{font-size:.7rem;color:var(--muted);margin-top:2px}
-  .grid{display:grid;grid-template-columns:1.5fr .9fr;gap:16px;align-items:start}
-  .grid > *{min-width:0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 24px rgba(13,27,62,.08);overflow:hidden;margin-bottom:16px;min-width:0}
   .table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .table-scroll table{min-width:620px}
@@ -60,11 +58,6 @@
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .msg{min-height:18px;font-size:.72rem;margin-top:8px;line-height:1.4}
   .msg.ok{color:var(--green)} .msg.err{color:var(--red)}
-  .audit-list{max-height:380px;overflow:auto;font-size:.7rem}
-  .audit-item{padding:8px 0;border-bottom:1px solid #eee7d8}
-  .audit-item:last-child{border-bottom:none}
-  .audit-item b{color:var(--text);font-weight:600}
-  .audit-meta{color:var(--muted);font-size:.63rem;margin-top:2px}
   .empty{padding:26px;text-align:center;color:var(--muted);font-size:.75rem}
   .toast{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--navy);color:#e2e8f0;border:1px solid var(--gold-dim);border-radius:10px;padding:11px 16px;font-size:.76rem;box-shadow:0 12px 32px rgba(0,0,0,.3);opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;max-width:360px}
   .toast.show{opacity:1;transform:translateY(0)}
@@ -79,12 +72,10 @@
   .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
   .check-row{display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:600;color:var(--mid);margin:10px 0;text-transform:none;letter-spacing:0}
   .check-row input{width:auto}
-  .backup-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .denied{max-width:520px;margin:80px auto;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:36px;box-shadow:0 10px 40px rgba(13,27,62,.12)}
   .denied h2{font-family:'Playfair Display',serif;color:var(--red);margin-bottom:8px}
-  input[type=file]{font-size:.72rem;padding:7px}
   .hint{font-size:.66rem;color:var(--muted);margin-top:4px;line-height:1.5}
-  @media (max-width:900px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:620px){
     .stats{grid-template-columns:1fr}
     .form-grid{grid-template-columns:1fr}
