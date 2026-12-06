@@ -792,13 +792,15 @@ require `Authorization: Bearer <token>`.
 
 ## What is included
 
-- Dashboard with live counts, charts, alerts, and activity log. Counts and the
-  Records Summary refresh after every add, edit, delete, transfer, repair,
-  borrow, return, restore, or personnel/section change. The Repairs tile counts
-  assets that are not Serviceable (under maintenance, damaged, unserviceable,
-  lost, or missing), so marking any asset Serviceable immediately reduces it.
-  Its sub-label separates under-maintenance assets from other issues. The Borrow
-  tile counts outstanding slips and shows the total slips in its sub-label.
+- Dashboard with live totals for offices, sections, personnel, equipment, and
+  assets needing attention. Every total is recalculated from the shared office,
+  section, personnel, and asset data and refreshes automatically after any add,
+  edit, delete, transfer, repair, borrow, return, restore, or personnel/section
+  change. The Needs Attention card counts assets that are not Serviceable
+  (under maintenance, damaged, unserviceable, lost, or missing), so marking any
+  asset Serviceable immediately reduces it. The Records Summary also refreshes,
+  separates under-maintenance assets from other issues, and counts outstanding
+  borrow slips with the total in its sub-label.
 - Department → Office → Section hierarchy throughout the interface. The four
   built-in departments are Municipal, Operational, Social Services, and Utility;
   offices belong to a department, and sections belong to an office. Additional

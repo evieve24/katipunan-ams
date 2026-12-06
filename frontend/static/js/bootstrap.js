@@ -193,6 +193,9 @@
   Storage.prototype.setItem = function (key, value) {
     nativeSet.call(this, key, value);
     try {
+      window.dispatchEvent(new CustomEvent('kat-data-changed', { detail: { key: key } }));
+    } catch (e) {}
+    try {
       if (this === window.localStorage && isSyncedKey(key) && !readOnly && !window.__KAT_REMOTE_HYDRATE__) {
         dirty[key] = true;
         saveDirty();
@@ -205,6 +208,9 @@
 
   Storage.prototype.removeItem = function (key) {
     nativeRemove.call(this, key);
+    try {
+      window.dispatchEvent(new CustomEvent('kat-data-changed', { detail: { key: key } }));
+    } catch (e) {}
     try {
       if (this === window.localStorage && isSyncedKey(key) && !readOnly && !window.__KAT_REMOTE_HYDRATE__) {
         dirty[key] = true;

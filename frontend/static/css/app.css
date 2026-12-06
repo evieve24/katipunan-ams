@@ -456,6 +456,10 @@ body{
 .hero-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,0.08);border:1px solid rgba(201,168,76,0.3);padding:4px 10px;border-radius:20px;font-size:0.68rem;color:#c8d5ec;}
 
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+#view-dashboard .stats-row{grid-template-columns:repeat(5,minmax(0,1fr));}
+@media(max-width:1100px){#view-dashboard .stats-row{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:900px){#view-dashboard .stats-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:620px){#view-dashboard .stats-row{grid-template-columns:1fr;}}
 .stat-card{background:var(--card);border-radius:var(--radius);padding:16px 18px;border:1px solid var(--border);box-shadow:var(--shadow);transition:background 0.3s,border 0.3s;}
 .stat-card .stat-icon{font-size:1.4rem;margin-bottom:6px;}
 .stat-card .stat-num{font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--navy);font-weight:700;}

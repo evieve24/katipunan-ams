@@ -1739,10 +1739,6 @@ function renderDashOffices(){
   if(!grid&&!tbl)return;
   const rows=dashOfficeRows();
   const real=rows.filter(r=>r.id!=='_other');
-  const offEl=document.getElementById('dashTotalOff');if(offEl)offEl.textContent=real.length;
-  const sec=real.reduce((n,r)=>n+r.sections,0);
-  const offSub=document.getElementById('dashTotalOffSub');if(offSub)offSub.textContent=sec+' sections';
-  const staffEl=document.getElementById('dashTotalStaff');if(staffEl)staffEl.textContent=rows.reduce((n,r)=>n+r.staff,0);
   if(grid)grid.innerHTML=real.map((r,i)=>{
     const col=DASH_OFFICE_COLORS[r.id]||avatarColors[i%avatarColors.length];
     const bad=r.dmg+r.unsvc+r.lost+r.miss+r.maint;
@@ -1773,13 +1769,19 @@ function renderDashAssets(){
     `</tbody></table>`+(rows.length>shown.length?`<div style="text-align:center;padding:10px"><button class="pf-btn primary" onclick="dashAssetMore()">Show more (${rows.length-shown.length} remaining)</button></div>`:'');
 }
 function updateDashStats(){
+  const rows=dashOfficeRows();
+  const real=rows.filter(r=>r.id!=='_other');
+  const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  setText('dashTotalOff',real.length);
+  setText('dashTotalSections',real.reduce((n,r)=>n+r.sections,0));
+  setText('dashTotalStaff',rows.reduce((n,r)=>n+r.staff,0));
   const allEq=getAllEquipment();
   const n=st=>allEq.filter(e=>e.status===st).length;
   const svc=n('Serviceable'),maint=n('Under Maintenance'),unsvc=n('Unserviceable'),dmg=n('Damaged'),lost=n('Lost'),miss=n('Missing');
   const none=allEq.length-svc-maint-unsvc-dmg-lost-miss;
   const attention=dmg+unsvc+lost+miss+maint;
-  document.getElementById('dashTotalEq').textContent=allEq.length;
-  document.getElementById('dashRepairEq').textContent=attention;
+  setText('dashTotalEq',allEq.length);
+  setText('dashRepairEq',attention);
   const sub=document.getElementById('dashRepairSub');
   if(sub)sub.textContent=attention?`${maint} under maintenance · ${dmg} damaged · ${unsvc} unserviceable · ${lost+miss} lost/missing`:'All assets accounted for';
   const ids=['slcSvc','slcMaint','slcUnsvc','slcDmg','slcLost','slcMiss','slcNone'];
@@ -1795,6 +1797,23 @@ function refreshDashboardCounts(){
   try{buildStatusChart();}catch(e){}
   try{renderDashRecords();}catch(e){}
 }
+var _dashRefreshTimer=null;
+function scheduleDashboardRefresh(){
+  clearTimeout(_dashRefreshTimer);
+  _dashRefreshTimer=setTimeout(function(){try{refreshDashboardCounts();}catch(e){}},120);
+}
+window.addEventListener('kat-data-changed',function(event){
+  var key=event&&event.detail&&event.detail.key;
+  if(!key||key.indexOf('mets_')!==0)return;
+  if(/^mets_(staffdata|office_groups|office_changes|repairs|borrows|transfers|updates)$/.test(key))scheduleDashboardRefresh();
+});
+window.addEventListener('storage',function(event){
+  if(event&&event.key&&event.key.indexOf('mets_')===0)scheduleDashboardRefresh();
+});
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden)scheduleDashboardRefresh();
+});
+window.addEventListener('focus',scheduleDashboardRefresh);
 function buildAlertsPanel(){
   const alerts=getAllEquipment().filter(e=>dashIsBad(e.status));
   const bell=document.getElementById('alertsBadge');if(bell)bell.textContent=alerts.length;
