@@ -97,6 +97,11 @@ def _office_dept_ids(state: dict[str, str], office: str) -> set[str]:
     return dept_ids
 
 
+def _office_can_manage_dept(state: dict[str, str], office: str, dept: str) -> bool:
+    """Allow built-in sections even before their first personnel record exists."""
+    return dept in _office_dept_ids(state, office) or dept_office_key(dept) == office
+
+
 def _filter_state_for_office(state: dict[str, str], user: dict) -> dict[str, str]:
     """Return only the signed-in Office Head's office data.
 
@@ -1622,7 +1627,7 @@ class Handler(BaseHTTPRequestHandler):
         con = connect()
         try:
             before_state = get_state(con)
-            if dept not in _office_dept_ids(before_state, office):
+            if not _office_can_manage_dept(before_state, office, dept):
                 self._error(403, "You can only add assets inside your own office")
                 return
             staff = state_json(before_state, "mets_staffdata", {})
@@ -1724,7 +1729,7 @@ class Handler(BaseHTTPRequestHandler):
         con = connect()
         try:
             before_state = get_state(con)
-            if dept not in _office_dept_ids(before_state, office):
+            if not _office_can_manage_dept(before_state, office, dept):
                 self._error(403, "You can only manage personnel inside your own office")
                 return
             staff = state_json(before_state, "mets_staffdata", {})
