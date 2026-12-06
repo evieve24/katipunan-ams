@@ -63,8 +63,9 @@
   window.__KAT_TOKEN__ = token;
   window.__KAT_ONLINE__ = reachable;
   window.__KAT_STATE_VERSION__ = reachable ? stateVersion : '';
-  // Municipal Office Heads receive a read-only, office-scoped snapshot. Do not
-  // try to upload that snapshot back as if it were the full shared state.
+  // Municipal Office Heads receive an office-scoped snapshot. Do not upload
+  // that snapshot back as the full shared state; their changes use the scoped
+  // /api/officehead routes.
   var readOnly = !!(user && (user.role === 'officehead' || user.role === 'inspector'));
   window.__KAT_READ_ONLY__ = readOnly;
 

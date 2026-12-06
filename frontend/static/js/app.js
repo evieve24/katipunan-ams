@@ -1772,7 +1772,10 @@ function updateDashStats(){
   const rows=dashOfficeRows();
   const real=rows.filter(r=>r.id!=='_other');
   const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
-  setText('dashTotalOff',real.length);
+  // The Admin Office is a grouping of municipal admin sections, not a
+  // separately registered office. Count it only for a municipal Office Head.
+  const totalOffices=officeHeadScope()==='municipal'?1:real.filter(r=>r.id!=='municipal').length;
+  setText('dashTotalOff',totalOffices);
   setText('dashTotalSections',real.reduce((n,r)=>n+r.sections,0));
   setText('dashTotalStaff',rows.reduce((n,r)=>n+r.staff,0));
   const allEq=getAllEquipment();
@@ -4009,8 +4012,6 @@ function openEditEquipmentModal(staffId,eqId){
   document.getElementById('editEqModel').value=eq.model||'';
   document.getElementById('editEqSerial').value=eq.serial;
   const statusSel=document.getElementById('editEqStatus');
-  const role=typeof curRole==='function'?curRole():null;
-  const statusLocked=!!(role&&role.perm==='officehead');
   if(statusSel){
     let underOpt=Array.from(statusSel.options).find(o=>o.value==='Under Maintenance');
     if(eq.status==='Under Maintenance'){
@@ -4025,17 +4026,14 @@ function openEditEquipmentModal(staffId,eqId){
       statusSel.title='Complete the repair from the Repairs button to change status.';
     }else{
       if(underOpt)underOpt.remove();
-      statusSel.disabled=statusLocked;
-      statusSel.title=statusLocked?'Status changes are managed by the GSO.':'';
+      statusSel.disabled=false;
+      statusSel.title='';
     }
     statusSel.value=eq.status;
   }
   const statusNote=document.getElementById('editEqStatusNote');
   if(statusNote){
-    if(statusLocked){
-      statusNote.style.display='block';
-      statusNote.textContent='Status changes are managed by the GSO.';
-    }else if(eq.status==='Under Maintenance'){
+    if(eq.status==='Under Maintenance'){
       statusNote.style.display='block';
       statusNote.textContent='Complete the active repair to change status.';
     }else{

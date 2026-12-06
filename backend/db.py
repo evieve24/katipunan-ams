@@ -401,6 +401,11 @@ def ensure_database() -> None:
                 f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}`"
                 " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
             )
+            # Full state snapshots can exceed MariaDB's default 1 MB packet.
+            try:
+                cur.execute("SET GLOBAL max_allowed_packet = 67108864")
+            except Exception as exc:
+                print(f"  [schema] Could not raise max_allowed_packet: {exc}")
     finally:
         con.close()
 

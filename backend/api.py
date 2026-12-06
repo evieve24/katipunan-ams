@@ -466,8 +466,9 @@ class Handler(BaseHTTPRequestHandler):
         if user is None:
             return
 
-        # Municipal Office Head is read-only. Enforce this on the server, not
-        # only by hiding buttons in the interface.
+        # Municipal Office Heads may change data only through their scoped
+        # office routes. Shared-state writes, reports, users, and backups stay
+        # blocked on the server, not only in the interface.
         if (user.get("role") == "officehead"
                 and method in ("POST", "PUT", "PATCH", "DELETE")):
             allowed = (
@@ -492,7 +493,8 @@ class Handler(BaseHTTPRequestHandler):
             if not allowed:
                 self._error(
                     403,
-                    "Municipal Office Head accounts have read-only access",
+                    "Municipal Office Head accounts can only change data"
+                    " inside their own office",
                 )
                 return
 
@@ -1566,9 +1568,6 @@ class Handler(BaseHTTPRequestHandler):
         if action not in ("add", "edit"):
             self._error(400, "Action must be add or edit")
             return
-        if action == "edit":
-            self._error(403, "Only the GSO-OIC can update asset information")
-            return
         dept = str(body.get("dept") or "").strip()
         staff_id = str(body.get("staffId") or "").strip()
         asset_id = str(raw_asset.get("id") or "").strip()
@@ -1668,12 +1667,6 @@ class Handler(BaseHTTPRequestHandler):
                     if duplicate:
                         self._error(409, f"Asset ID already exists: {asset_id}")
                         return
-                # Status changes on an existing asset are reserved for the GSO.
-                # An Office Head may edit other asset details but the current
-                # condition is preserved.
-                asset["status"] = str(
-                    existing.get("status") or asset["status"]
-                )
                 existing.update(asset)
                 result = existing
             now = iso_now()
