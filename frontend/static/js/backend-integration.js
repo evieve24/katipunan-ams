@@ -333,7 +333,13 @@
     var login = document.getElementById('loginScreen');
     if (login) login.classList.add('hidden');
     try { window._doPostLogin(user.name); } catch (e) { console.warn('KAT post-login failed', e); }
-    try { var ad = document.getElementById('adminDeptDisplay'); if (ad) ad.textContent = user.office_label || roleLabel; } catch (e) {}
+    try {
+      var displayRole = user.role === 'officehead'
+        ? (user.office_label || roleLabel)
+        : roleLabel;
+      var ad = document.getElementById('adminDeptDisplay');
+      if (ad) ad.textContent = displayRole;
+    } catch (e) {}
     try { if (typeof updateDDLoginState === 'function') updateDDLoginState(); } catch (e) {}
   };
   window.showRoleSelect = function () {};

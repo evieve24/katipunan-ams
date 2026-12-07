@@ -211,7 +211,15 @@ function _doPostLogin(uname) {
   const ab = document.getElementById('adminNameDisplay');
   if (ab) ab.textContent = uname || localStorage.getItem('mets_admin_name') || 'Admin';
   const ad = document.getElementById('adminDeptDisplay');
-  if (ad) ad.textContent = localStorage.getItem('mets_admin_dept') || 'General Services Office';
+  if (ad) {
+    const current = window.KAT_USER || null;
+    const roleText = current
+      ? (current.role === 'officehead'
+          ? (current.office_label || current.role_label || current.role)
+          : (current.role_label || current.role))
+      : (localStorage.getItem('mets_admin_dept') || 'General Services Office');
+    ad.textContent = roleText || 'General Services Office';
+  }
   const av = document.getElementById('adminAvatarInitials');
   if (av) av.textContent = (uname || 'A').substring(0, 3).toUpperCase();
 }
