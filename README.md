@@ -263,6 +263,7 @@ Default Project/
 │   ├── DFD_DIAGRAM.md       # Visual updated DFD (core + final-system extensions)
 │   ├── SCANNER_GEOLOCATION.md  # Scanner, GPS, map, offline queue, and scan-history design
 │   ├── PANEL_DEMO_SCRIPT.md  # Role-by-role panel demonstration script
+│   ├── PANEL_DEMO_SCRIPT.pdf # Downloadable PDF version of the panel script
 │   ├── dfd_views.sql        # DFD-named read-only views (D1-D14)
 │   ├── katipunan_ams_install.sql  # Complete CREATE DATABASE + table + view installation script
 │   └── katipunan_ams_schema.sql  # Generated MariaDB schema (no data)
@@ -312,6 +313,7 @@ Default Project/
 | `docs/DFD_DIAGRAM.md` | Visual updated DFD: core D1–D11 plus the D12–D14 final-system extensions. |
 | `docs/SCANNER_GEOLOCATION.md` | Scanner, camera selection, GPS, maps, PWA offline queue, database, and testing details. |
 | `docs/PANEL_DEMO_SCRIPT.md` | Role-by-role panel demonstration script, comparison table, and Q&A guide. |
+| `docs/PANEL_DEMO_SCRIPT.pdf` | Downloadable PDF version of the panel demonstration script. |
 | `docs/dfd_views.sql` | Read-only views named after the DFD data stores (`D1 User Data` … `D14 Sync Data`). |
 | `docs/katipunan_ams_install.sql` | Complete installation script: creates `katipunan_ams`, all 17 tables, and the DFD views; safe to re-run. |
 | `docs/katipunan_ams_schema.sql` | Generated DDL for the live schema (tables, keys, foreign keys). |
