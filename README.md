@@ -799,14 +799,12 @@ require `Authorization: Bearer <token>`.
   assets needing attention. Every total is recalculated from the shared office,
   section, personnel, and asset data and refreshes automatically after any add,
   edit, delete, transfer, repair, borrow, return, restore, or personnel/section
-  change. Total Offices counts registered offices; the Admin Office card groups
-  municipal admin sections and is included in the section/personnel/equipment
-  totals but not counted as a separate registered office. The Needs Attention
-  card counts assets that are not Serviceable (under maintenance, damaged,
-  unserviceable, lost, or missing), so marking any asset Serviceable immediately
-  reduces it. The Records Summary also refreshes, separates under-maintenance
-  assets from other issues, and counts outstanding borrow slips with the total
-  in its sub-label.
+  change. Total Offices counts every office card shown on the dashboard,
+  including the Admin Office grouping. The Needs Attention card counts assets
+  that are not Serviceable (under maintenance, damaged, unserviceable, lost, or
+  missing), so marking any asset Serviceable immediately reduces it. The
+  Records Summary also refreshes, separates under-maintenance assets from other
+  issues, and counts outstanding borrow slips with the total in its sub-label.
 - Department → Office → Section hierarchy throughout the interface. The four
   built-in departments are Municipal, Operational, Social Services, and Utility;
   offices belong to a department, and sections belong to an office. Additional

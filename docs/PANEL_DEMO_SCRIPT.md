@@ -393,8 +393,8 @@ It prevents duplicate accountability. When a head changes, the GSO-OIC replaces 
 **Can Office Heads edit assets and personnel?**  
 Yes. They can add and edit equipment and personnel inside their own office, including the first personnel record in an empty section.
 
-**Why does the dashboard show 20 offices instead of 21?**  
-Twenty are registered offices. The Admin Office is a grouping for municipal admin sections, so it is shown separately and is not counted as a registered office.
+**Why does the dashboard show 21 offices?**  
+The count includes every office card shown on the dashboard. Twenty are the named offices, and the Admin Office grouping is counted as the 21st office card.
 
 **What are the limitations or future improvements?**  
 Possible improvements include scheduled backups, SMS or email alerts, a dedicated mobile app, procurement integration, and additional audit retention controls.

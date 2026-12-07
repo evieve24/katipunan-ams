@@ -1772,9 +1772,8 @@ function updateDashStats(){
   const rows=dashOfficeRows();
   const real=rows.filter(r=>r.id!=='_other');
   const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
-  // The Admin Office is a grouping of municipal admin sections, not a
-  // separately registered office. Count it only for a municipal Office Head.
-  const totalOffices=officeHeadScope()==='municipal'?1:real.filter(r=>r.id!=='municipal').length;
+  // Count every office card shown on the dashboard, including the Admin Office.
+  const totalOffices=real.length;
   setText('dashTotalOff',totalOffices);
   setText('dashTotalSections',real.reduce((n,r)=>n+r.sections,0));
   setText('dashTotalStaff',rows.reduce((n,r)=>n+r.staff,0));
